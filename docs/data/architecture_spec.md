@@ -1,6 +1,7 @@
 # ElseForm | 01 · Veri mimarisi
 
-**v0.3 · Tasarım önerisi · Dayanak: SPEC.md v0.2**  
+**v0.4 · Tasarım önerisi · Dayanak: SPEC.md v0.2**
+
 Bu belge kayıtların kaynağını, sahipliğini ve yaşam döngüsünü tanımlar. İstemci davranışı 02’de, hafıza politikası 03’te tanımlanır.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
@@ -86,7 +87,7 @@ erDiagram
 | Kayıt | Ne saklanır? | Yetkili kaynak |
 |---|---|---|
 | Consent | user_id, amaç, kapsam, karar, zaman, geri çekme zamanı | Kullanıcının açık eylemi. Hassas bilgi için kayıt bazlı izin. |
-| Signal | event_id, user_id, card_id, kind, visible_ms, occurred_at, consent_id | Tıklama ve görünür süre. Aynı olay tekrar yazılmaz. Ham konuşma veya tercih metni içermez. |
+| Signal | event_id, user_id, card_id, kind, visible_ms, occurred_at, consent_id | Bilinçli detay açılışı ve görünür süre. Aynı olay tekrar yazılmaz. Ham konuşma, tercih veya taslak içeriği içermez. |
 | Thread / Message | Konuşma kapsamındaki çalışma bağlamı | Oturum sona erdiğinde temizlenir. Ayrı bir sohbet geçmişi özelliği onaylanmadıkça kalıcı tablo yok. |
 | Memory | owner_id, key, scope, value, source_kind, isteğe bağlı source_ref, sensitivity, consent_id, expires_at, version | Yalnızca yeniden hesaplanamayan açık veya doğrulanmış tercih ve süreli not. Aynı sahip, anahtar ve kapsam için tek güncel değer. |
 | MemoryEvent | Kayıt kimliği, işlem, yapan, zaman, sonuç, istek kimliği | Denetim kaydı. Eski veya yeni tercih metni ve fotoğraf içermez. |
@@ -97,9 +98,15 @@ erDiagram
 
 ### Davranış verisinin yaşam döngüsü
 
-- **Yazma** — Sunucu olay zamanını UTC olarak doğrular ve kullanıcıyı oturumdan belirler. Olay anında ve yazma anında aynı izin geçerli olmalıdır. Tekrar gönderim süreyi uzatmaz.
+- **Yazma** — Sunucu kişiselleştirme için yalnızca bilinçli, görünür detay açılışını ve istemcinin 02 §4’e göre ölçtüğü görünür süreyi Signal olarak kabul eder. Kullanıcı oturumdan belirlenir, olay zamanı UTC olarak doğrulanır ve olay anında ve yazma anında aynı izin aranır. API ve otomatik sayfalama olayları, ön yüklemeler ve pilot CardView kayıtları kişiselleştirme girdisi değildir. Tekrar gönderim süreyi uzatmaz.
 - **Okuma** — Yalnızca geçerli izinle ilişkili ve işlem sınırından yeni olaylar kullanılır. Pencere `now - 30 gün < occurred_at <= now` olarak uygulanır. Süre olay bazındadır. Yeni bir tıklama önceki olayın ömrünü yenilemez.
 - **Silme** — Tam 30 gün dolduğunda okuma kesilir. İzin geri alındığında erişim hemen kapanır. Arka plan işi geçersiz olayları ve türetilmiş kopyaları temizler. Yeniden izin verme eski verileri açmaz. Bu kural CardView, Trial, Bookmark ve açık tercihlere otomatik silme süresi getirmez.
+
+**Kaydetme ve deneme kanıtı** — Davranışa dayalı kişiselleştirmede mevcut Bookmark ve Trial kayıtları kaynak alınır. Yalnızca güncel izin döneminde, son 30 gün içinde ve işlem sınırından sonra oluşan kayıtlar kullanılır. `Trial.outcome` aynı denemenin niteliği olarak okunur. Sinyallerin niteliksel sınıfları 03 §4’tedir.
+
+### Taslak izolasyonu
+
+PoC’de taslak istemcide oturum kapsamında tutulur. Sunucu tarafında otomatik kayıt eklendiğinde taslak okuma ve yazma yetkisi sahibinin kart oluşturma akışıyla sınırlıdır. Taslak yazma ve otomatik kayıt, agent veya indeksleme işi üretmez. Arama, embedding ve öneri işlemleri yalnızca yayımlanmış kart içeriğini alır ve çalıştıkları anda yayın durumunu ve geçerli erişim sınırlarını denetler. Taslaklar, inceleme bekleyen ve reddedilen içerikler bu işlemlerin dışında kalır. Taslak içeriği Signal ve Memory kayıtlarına ya da tercih çıkarımına kaynak olamaz.
 
 ### Güncelleme ve açıklama sözleşmesi
 
@@ -144,4 +151,6 @@ FROM ranked WHERE rn = 1;
 - Kullanıcı A’nın kaydetmeleri, mesajları ve hafıza kanıtları B’nin özel sorgularında okunamaz.
 - Agent tabloları ayrı, eklemeli migration ile açılır. Özellik kapalıyken PoC akışları çalışır. Eski CardView olayları kişiselleştirmeye aktarılmaz.
 - Zaman kontrollü testte 30 gün dolmadan bir saniye önce olay kullanılabilir. Tam sınırda elenir. Temizlik işinin gecikmesi, yeni tıklama veya izin yenileme eski olayı geri getirmez.
+- Kaydetme ve deneme, geçerli izin ve zaman aralığıyla kendi kaynak kayıtlarından okunur. Bir denemenin olumlu sonucu ikinci bir etkileşim kaydı üretmez. Otomatik yükleme, sayfalama ve pilot görüntülemesi Signal üretmez.
+- Sunucuda otomatik kaydedilmiş taslak, bekleyen ve reddedilen kart agent aramasına, embedding ve öneri işlemlerine girmez. İndeksleme işi çalışmadan önce kart yayından kalkarsa işlem atlanır. Taslağa sahibinin formu dışından erişim reddedilir.
 - Pilot öncesi arşiv erişimi ve saklama süreleri, agent öncesi davranış izni, toplu kayıt görünürlüğü ve silme süreleri kesinleştirilir.

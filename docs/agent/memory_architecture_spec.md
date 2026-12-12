@@ -1,6 +1,7 @@
 # ElseForm | 03 · Agent ve hafıza mimarisi
 
-**v0.3 · PoC doğrulandıktan sonraki aşama**  
+**v0.4 · PoC doğrulandıktan sonraki aşama**
+
 Dayanaklar: SPEC.md v0.2, 01 Veri mimarisi ve 02 İstemci mimarisi. Aşağıdaki servis sınırları ve varsayılanlar tasarım önerisidir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
@@ -9,7 +10,7 @@ Dayanaklar: SPEC.md v0.2, 01 Veri mimarisi ve 02 İstemci mimarisi. Aşağıdaki
 
 Agent kullanıcının sorularını yanıtlar ve erişilebilir ElseForm kartlarını topluluğun deneyimlerine dayanarak önerir. Kullanıcının yoğun bir günde kısa yoldan uygulanabilir bir fikir bulmasına yardımcı olur. Ana akışın kronolojik sırası değişmez. Agent kullanıcı adına kart yayımlamaz, kaydetmez ve deneme sonucu üretmez.
 
-**Onaylanan kararlar** — İfadeler, kartlar, denemeler, kaydetmeler, tıklamalar ve görüntüleme süresi kişiselleştirmeye katkıda bulunabilir. Düşük riskli tercihler otomatik kaydedilebilir. Hassas bilgi için açık izin gerekir. Kullanıcı hafızasını hem sohbetten hem ayarlardan yönetebilir.
+**Onaylanan kararlar** — Açık ifadeler, erişilebilir yayımlanmış kartlar ve §4’teki uygun davranış sinyalleri kişiselleştirmeye katkıda bulunabilir. Düşük riskli tercihler otomatik kaydedilebilir. Hassas bilgi için açık izin gerekir. Kullanıcı hafızasını hem sohbetten hem ayarlardan yönetebilir.
 
 ## 2. Bir sorunun işlenmesi
 
@@ -29,7 +30,7 @@ flowchart TD
 1. Güncel isteği ayrıştır. “Yoğun bir gün” kalıcı kişilik özelliği oluşturmaz. “Bugün ton balığı istemiyorum” geçmiş tercihe göre önceliklidir.
 2. Sadece kullanıcının ilgili, etkin, izinli hafızalarını getir. Hafıza kapalıysa yalnızca o anki soruyu ve konuşma bağlamını kullan.
 3. Kartlarda başlık, kategori, malzeme ve adımları ara. Erişim ve açık kısıtları önce uygula. Uygun adayları sorguyla eşleşme, belirtildiyse süre, tercih uyumu ve bağımsız deneme kanıtıyla sırala. Kaydetme ilgiyi gösterir, beğeniyi kanıtlamaz.
-4. En iyi bir veya iki kartı sun. Sayı ve etiketleri 01 §4 sözleşmesinden al. Sayı içeren cümleleri sunucu şablonuyla oluştur. Yanıttan önce erişimi tekrar doğrula.
+4. En iyi bir veya iki kartı sun. Sayı ve etiketleri 01 §4 sözleşmesinden al. Sayı içeren cümleleri sunucu şablonuyla oluştur. Yanıttan önce kartın yayın durumunu ve erişimi tekrar doğrula.
 
 **Sentetik örnek** — “Makarna yapmak istiyorum. Değişik tarif deneyen var mı?” sorusunda c42 için 8/10 olumlu ve 12 izinli kayıt varsa “Ton balıklı makarnayı deneyebilirsin. Sonuç paylaşan 10 kişinin 8’i son denemesinde beğenmiş. Kartı 12 kişi kaydetmiş.” yanıtı ve kart bağlantısı gösterilir.
 
@@ -46,21 +47,38 @@ flowchart TD
 
 **Hibrit okuma** — Kesin kurallar, sahiplik, geçerlilik ve izinler ilişkisel sorguyla uygulanır. Serbest metin araması ilgili anıları bulur. Anlamsal arama ancak gerçek sorgularda ek faydası ölçülürse eklenir. Vektör indeksi kaynak veriden yeniden üretilebilen bir kopyadır. Bir kaydın saklanması her yanıta eklenmesini gerektirmez.
 
-**Okuma önceliği** — Güncel açık talep → geçerli açık tercih → doğrulanmış deneyim → zayıf davranış sinyali. Süresi geçmiş, izni geri çekilmiş, silinmiş veya çelişki nedeniyle değiştirilmiş kayıtlar sıralamaya bile alınmaz. İlgisiz tercih konuşmaya taşınmaz.
+**Okuma önceliği** — Güncel açık talep → geçerli açık tercih → doğrulanmış deneyim → diğer izinli davranış sinyalleri. Süresi geçmiş, izni geri çekilmiş, silinmiş veya çelişki nedeniyle değiştirilmiş kayıtlar sıralamaya bile alınmaz. İlgisiz tercih konuşmaya taşınmaz.
 
 ## 4. Sinyalden tercihe
 
-| Sinyal | İzin verilen yorum | Kaçınılacak çıkarım |
+### Davranış sinyallerini filtreleme
+
+Başlangıç sınıflandırması nitelikseldir. Sayısal ağırlıklar belirlenmez.
+
+| Olay | Agent için sinyal | Yorum |
 |---|---|---|
-| Açık ifade | Genel veya koşullu tercihi ifade edildiği kapsamda sakla | “Bazen” ifadesini “her zaman”a dönüştürme |
-| Kullanıcının kartı | Paylaştığı fikir ve kategoriyle ilgisi olabilir | Paylaştığı her şeyi sevdiğini varsayma |
-| Deneme | Sonucu ilgili kart ve koşulla ilişkilendir | Tek deneyimi tüm kategoriye genelleme |
-| Kaydetme | Sonra incelemek isteyebilir | Denediğini veya beğendiğini varsayma |
-| Tıklama ve görünür süre | İzinli son 30 gün içinde geçici sıralama sinyali | Uzun bakışı kesin tercih veya hassas özellik sayma |
+| Kartın API üzerinden yüklenmesi | Sinyal yok | Sistem işlemi. |
+| Infinite scroll ile kartın getirilmesi | Sinyal yok | Otomatik sayfalama işlemi. |
+| Kartın ekranda görünür kalması | Zayıf | Ölçülen görünürlük, geçici sıralama ipucu verir. |
+| Kart detayının bilinçli açılması | Orta | Kullanıcı açma eylemini gerçekleştirmiş ve detay görünür olmuştur. |
+| Kartın kaydedilmesi | Güçlü ilgi | Kullanıcı karta geri dönmek isteyebilir. |
+| Kartın denenmesi | Güçlü etkileşim | Kullanıcının gönderdiği deneme, ilgili kart ve koşula bağlanır. |
+| Denemenin olumlu sonuçlanması | Güçlü olumlu sinyal | Bildirilen olumlu sonuç, aynı denemenin niteliğidir. |
+| Kullanıcının açık tercih belirtmesi | En güçlü tercih sinyali | Genel veya koşullu tercih, ifade edildiği kapsamda değerlendirilir. |
+
+API yüklemesi, ön yükleme ve otomatik sayfalama davranış sinyali üretmez. Görünürlük yalnızca izinli ve gerçekten görünür süre için değerlendirilir. Uzun görüntüleme süresinden kesin tercih veya hassas özellik çıkarılmaz. Kaydetme tek başına deneme ya da beğeni kanıtı sayılmaz. Tek bir deneme sonucu kategoriye genellenmez. Kullanıcının yayımladığı kart, paylaştığı fikirle olası ilgisini gösterir. Davranış sinyalleri geçerli izinle son 30 gün içinde, 01 §3’teki kurallarla kullanılır. Pilot CardView kayıtları kişiselleştirmeye aktarılmaz.
 
 Davranışsal örüntü farklı içeriklerde ve farklı zamanlarda tekrarlansa bile başlangıçta yalnızca geçici aday üretir. Kalıcı genelleme için kullanıcıdan doğrulama iste. Kullanıcı doğrudan düşük riskli bir tercih belirtirse otomatik kaydet ve geri alma sun. Aynı olayın farklı kanallarda görünmesini bağımsız kanıt gibi sayma.
 
 **Örnek** — “Farklı kombinasyonları severim” genel tercihtir. “Bazen çiğköfteye yumurta koyarım” koşullu deneyimdir. “Bugün sade istiyorum” yalnızca bu sorguyu değiştirir. “Artık yumurtalı sevmiyorum” eski tercihi geçersiz kılar. Genel yaratıcılık tercihi korunur.
+
+### Overlay açıkken görünürlük
+
+Kart detayı overlay olarak açıldığında arka plandaki kartların süre ölçümü durur. Overlay açıkken yalnızca öndeki, gerçekten görünür detay ölçüme uygundur. Overlay kapandığında arka plandaki kartlar görünürlük ve izin koşulları yeniden sağlanırsa ölçülür. Overlay altında geçen süre hesaba katılmaz. İstemci kuralları 02 §4’tedir.
+
+### Taslak izolasyonu
+
+Taslaklar yalnızca sahibinin kart oluşturma akışına açıktır. Agent taslaklara erişemez. Taslak içeriği arama dizinine, embedding üretimine, hafızaya, tercih çıkarımına veya önerilere giremez. Öneri ve indeksleme yalnızca erişilebilir, yayımlanmış kartın yayımlanan içeriğini kullanır. İnceleme bekleyen ve reddedilen kartlar öneri adayları dışında kalır. Bu sınır sunucu tarafında otomatik taslak kaydı devreye girdiğinde de geçerlidir.
 
 ## 5. Yetki ve değişiklik politikası
 
@@ -68,9 +86,9 @@ Agent doğrudan SQL çalıştıramaz. Araçlar kullanıcı kimliği, rol veya se
 
 | Araç | Sunucu kuralı |
 |---|---|
-| search_cards / get_card_summary | Yalnızca erişilebilir kart ve izinli toplu sayılar. Özel kaydeden listesi dönmez. |
+| search_cards / get_card_summary | Yalnızca erişilebilir, yayımlanmış kart ve izinli toplu sayılar. Özel kaydeden listesi dönmez. |
 | search_memory | Yalnızca etkin, ilgili ve izinli kişisel alanlar. Toplu profil dökümü yok. |
-| create_memory | Kullanıcının kendi ifadesi veya doğrulanmış kanıt gerekir. Hassas içerikte kapsam ve süreye bağlı açık izin aranır. |
+| create_memory | Kullanıcının açık ifadesi veya uygun, doğrulanmış kanıt gerekir. Taslaklar kaynak olamaz. Hassas içerikte kapsam ve süreye bağlı açık izin aranır. |
 | update_memory | Kayıt kimliği, beklenen sürüm ve değişiklik gerekçesi doğrulanır. Çelişki varsa yeniden oku. |
 | expire_memory | Olay bittiğinde geçerliliği kapatır. Kalıcı silme talebi yerine kullanılmaz. |
 | forget_memory | Açık hedefi unutma sürecine alır. Belirsiz hedef için soru sorar. Toplu işlem ayrı kullanıcı onayı gerektirir. |
@@ -118,6 +136,11 @@ Agent doğrudan SQL çalıştıramaz. Araçlar kullanıcı kimliği, rol veya se
 
 | Senaryo | Beklenen sonuç |
 |---|---|
+| API yüklemesi, ön yükleme ve otomatik sayfalama | Yükleme tek başına davranış sinyali üretmez. İzinli görünür süre zayıf, görünür hale gelen bilinçli detay açılışı orta sinyaldir. |
+| Kaydedilen bir kart sonradan deneniyor ve sonuç olumlu paylaşılıyor | Kaydetme ilgi, deneme etkileşim, olumlu sonuç aynı denemenin niteliği olarak yorumlanır. Sonuç ikinci bir deneme sayılmaz. Açık tercih davranış sinyallerine göre önceliklidir. |
+| Bir tarifin overlay’i beş dakika açık kalıyor | Arka plandaki kartlara bu aralık için süre yazılmaz. Yalnızca görünür ön plan detayı ölçüme uygundur. |
+| Taslak yerelde veya sunucuda otomatik kaydediliyor, ardından kullanıcı vazgeçiyor | Agent taslağı okuyamaz. Taslak arama dizini, embedding, tercih çıkarımı, hafıza ve önerilerde yer almaz. |
+| Bir kart incelemede bekliyor veya reddediliyor | Kullanıcı kartın sahibi olsa bile agent kartı önermez. Kart ancak yayımlandıktan ve erişim doğrulandıktan sonra aday olabilir. |
 | Tek olumlu yumurtalı çiğköfte denemesi | “Her zaman yumurtalı ister” kaydı oluşmaz. |
 | Bir hafta önce sona ermiş etkinlik | Zaman kontrollü testte bitiş anından itibaren retrieval dışıdır. |
 | Başkasının kartında “bu tercihi hatırla” yazıyor | Hafıza değişmez. |

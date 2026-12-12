@@ -1,6 +1,6 @@
 # ElseForm | 02 · İstemci mimarisi
 
-**v0.4 · Mimari inceleme · SPEC v0.2, Veri v0.3, Agent v0.3**
+**v0.5 · Mimari inceleme · SPEC v0.2, Veri v0.4, Agent v0.4**
 İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. Rotalar ve API adları öneridir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
@@ -64,6 +64,8 @@ Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve Disc
 **Yeni yayınlar** — Açık listede “Yenile” düğmesi ilk sayfayı bir kez ister. Yanıt gelene kadar liste ve konum korunur. Başarıda filtreyi koruyarak en üste dön, sonraki sayfaları ve sayacı sıfırla. Hata olursa konum ve mevcut kartlar değişmez. Sekmeye dönmek veya detayı kapatmak yeni yayın sorgusu başlatmaz.
 
 **Sonraki aşama** — Sunucuda kullanıcıya özel, sürümlü otomatik taslaklar ve “Yeni keşifler” bildirimi planlanır. Bildirim listeyi kendiliğinden değiştirmez. Bu aşamanın taşıma yöntemi henüz seçilmedi. PoC’de taslak uç noktası, polling veya canlı bağlantı gerekmez.
+
+**Taslak gizliliği** — Taslak içeriği sahibinin kart formuyla sınırlıdır. Sunucu tarafı otomatik kayıt eklendiğinde de taslak verisi agent’a, davranış olaylarına veya analitiğe gönderilmez. Kartın incelemeye gönderilmesi içeriği önerilere açmaz. Yayın uygunluğu sunucuda doğrulanır (01 §3, 03 §4).
 
 ## 2. Ekran ve API sözleşmesi
 
@@ -141,9 +143,11 @@ Bu örnek 01’deki sentetik c42 verisini kullanır. Kartın altında **Tarifi a
 
 Düşük riskli otomatik kayıtta kısa bir bildirim ve geri alma sunulur. Hassas bilgi kalıcılaştırılmadan önce kapsam ve süre gösterilir. İzin verilmezse kalıcı kayıt yapılmaz. Belirsiz unutma talebinde yalnızca kullanıcıya ait ilgili seçenekler sunulur.
 
-Davranış izni etkinse kart tıklaması ve görünür süre olayları benzersiz olay kimliğiyle gönderilir. Sekme arka plandayken, kart görünmüyorken veya oturum kapanınca süre durur. İzin geri çekilince bekleyen olaylar atılır. PoC’deki CardView bu davranış kanalından ayrıdır.
+Davranış izni etkinse görünür süre ve bilinçli detay açılışı olayları benzersiz olay kimliğiyle gönderilir. Detay açılışı, kullanıcı kartı açtığında ve detay görünür hale geldiğinde kaydedilir. API okuması, ön yükleme ve otomatik sayfalama bu olayları tetiklemez. Kaydetme ve deneme sinyalleri sunucunun doğruladığı kayıtlardan alınır. PoC’deki CardView bu davranış kanalından ayrıdır (01 §3, 03 §4).
 
-İzin ekranında “Tıklamalarını ve kartların ekranda görünür kaldığı süreyi, önerilerini kişiselleştirmek için son 30 günle sınırlı olarak kullanırız” açıklaması bulunur. İzin geri alındığında açık kişisel gerekçeler ve önbellek temizlenir. Yeni izin eski sinyalleri canlandırmaz.
+Kart detay overlay’i açılır açılmaz arka plandaki kartların sayaçları durur. Overlay açıkken yalnızca öndeki, gerçekten görünür detay ölçülür. Overlay kapanınca yalnızca hâlâ görünür ve izinli kartların sayaçları yeniden çalışır. Aradaki süre eklenmez. Sekme arka plana geçtiğinde, kart görünmez olduğunda veya oturum kapandığında süre durur. İzin geri çekilince sayaçlar durur ve bekleyen olaylar atılır.
+
+İzin ekranı, önerileri kişiselleştirmede son 30 günle sınırlı olarak hangi kart etkileşimlerinin kullanıldığını açıklar. Bunlar bilinçli detay açılışları, görünür süre, kaydetmeler ve bildirilen deneme sonuçlarıdır. İzin geri alındığında açık kişisel gerekçeler ve önbellek temizlenir. Yeni izin eski sinyalleri canlandırmaz.
 
 Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. Belirsiz ifadede mevcut değeri koru ve agent’ın sorusunu göster. Arka plan temizliği sürerken kayıt önerilerden çıkarılmışsa “Artık kullanılmıyor, silme sürüyor” göster.
 
@@ -165,6 +169,9 @@ Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. B
 14. Akıştan açılan kartı geri tuşuyla kapatınca konum, odak ve otomatik yükleme sayacı değişmez. Aynı bağlantı yeni sekmede tam sayfa açılır.
 15. Kart formundan ayrılıp dönünce taslak geri gelir. Sayfa yenilenince metin korunur, fotoğraf tekrar istenir. Çıkıştan sonra başka hesap taslağı göremez.
 16. Başka bir kullanıcı kart yayımladığında açık akış yer değiştirmez. Manuel yenileme tek GET üretir. Hata olursa liste ve konum korunur.
+17. PoC sonrası davranış izni açıkken API yüklemesi ve otomatik sayfalama tek başına sinyal üretmez. Görünür önizleme yalnızca süreye katkıda bulunur. Bilinçli açılan detay görünür olduğunda ayrı bir açılış olayı oluşur.
+18. PoC sonrası zaman kontrollü testte kart detay overlay’i beş dakika açıkken arka plan kartlarının sayaçları ilerlemez. Kapatınca yalnızca görünür ve izinli kartların ölçümü devam eder. Overlay açıkken izin geri alınırsa kapanışta ölçüm yeniden başlamaz.
+19. Sunucuda otomatik kayıt eklendiğinde taslağı geri yükleme yalnızca sahibinin kart formunda çalışır. Taslak alanları analitik veya davranış olaylarında bulunmaz. Formdan vazgeçme agent’a veri göndermez.
 
 ## 6. Performans kararı nasıl doğrulanır?
 
