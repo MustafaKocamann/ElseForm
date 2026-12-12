@@ -1,31 +1,48 @@
-# ElseForm ile Gündelik Yaratıcılığı Kolektif Keşfe Dönüştürmek
-
-- **Hazırlayan (teknik ekip üyesi)** — Ad soyad
-- **Onaylayan (ekip lideri)** — Ad soyad, imza ve tarih bekleniyor
+# ElseForm — Gündelik Yaratıcılığın Kolektif Keşfi
 
 ## Problem
 
-İnsanların deneyerek bulduğu yaratıcı kombinasyonlar ve alternatif kullanım yöntemleri çoğu zaman kişisel deneyim olarak kalıyor, unutuluyor veya başkalarına ulaşmıyor. Bir fikir paylaşıldığında da onu denemek için gereken ayrıntılar ve başkalarının deneme sonuçları dağınık kalabiliyor.
+İnsanların gündelik yaşamda keşfettiği yaratıcı kombinasyonlar, alternatif kullanım yöntemleri ve pratik çözümler çoğu zaman kişisel deneyim olarak kalıyor veya unutuluyor. Paylaşılan fikirlerin uygulanabilirliği, deneme sonuçları ve zaman içinde nasıl geliştirildiği ise dağınık kalıyor.
 
-## Proposed outcome
+## Product Intent
 
-ElseForm’da kullanıcılar keşiflerini görsel bir kartla paylaşabilir. Başkaları kartları keşfedebilir, fikri deneyip sonucunu paylaşabilir veya kendi uyarlamasını kaynak karta bağlayabilir. Kartlar, alışılmadık yemek kombinasyonlarından ileri dönüşüm fikirlerine ve teknolojik ürünlerin alternatif kullanımlarına kadar uzanabilir.
+ElseForm, insanların gündelik keşiflerini görsel kartlarla paylaşabildiği, başkalarının fikirlerini deneyebildiği ve kendi uyarlamalarıyla geliştirebildiği sosyal bir keşif platformudur.
 
-POC’nin sınayacağı varsayım, bir kullanıcının başkasına ait karttan yola çıkarak fikri denemesi ve deneyimini paylaşmasıdır.
+Amaç, bireysel yaratıcılığı başkalarının deneyimleriyle gelişen kolektif bir bilgi ve ilham kaynağına dönüştürmektir.
 
-## Affected users and systems
+## Target Users
 
-- **Kullanıcılar** — Gündelik keşiflerini paylaşanlar ile bu fikirleri keşfeden, deneyen veya uyarlayanlar.
-- **İçerik ve keşif** — Kullanıcı başlık, görsel ve açıklama girerek kart oluşturur. Yayımlandığında kart kaydı başlığı, açıklamayı ve saklanan görsele bir referansı içerir. Kart keşif akışında gösterilir.
-- **Etkileşim** — Deneme sonucu kaynak karta bağlı bir kayıt olarak saklanır. Uyarlama, kaynak karta referans veren yeni bir karttır.
+- Gündelik yaşamda yaratıcı çözümler keşfedenler.
+- Yeni fikirler keşfetmek ve denemek isteyenler.
+- Mevcut fikirleri kendi ihtiyaçlarına göre uyarlayanlar.
 
-## Constraints
+## PoC Hypothesis
 
-- İlk POC, görsel kart yayımlama, akışta keşfetme ve deneme sonucu paylaşma akışıyla sınırlıdır.
-- Kart, bir başkasının fikri deneyebilmesi için gereken temel malzemeyi veya adımları kısa biçimde aktarabilmelidir.
+Kullanıcılar, uygulanabilir ve ilgi çekici bir fikirle karşılaştıklarında bu fikri deneyerek sonuçlarını platformda paylaşmaya istekli olacaktır.
+
+## PoC Scope
+
+- Görsel, başlık ve kısa uygulama açıklamasıyla kart oluşturma.
+- Keşif akışında diğer kullanıcıların kartlarını görüntüleme.
+- Bir karta bağlı deneme sonucu paylaşma ve görüntüleme.
+
+## Out of Scope
+
+- Fikir uyarlama ve versiyonlama (Remix).
+- Kişiselleştirilmiş öneri sistemi.
+- Takip, mesajlaşma ve gelişmiş sosyal özellikler.
+
+## Success Criteria
+
+İlk pilot çalışmada aşağıdaki başlangıç hedefleri değerlendirilecektir.
+
+- 14 günlük test süresi.
+- 30 aktif pilot kullanıcı.
+- En az 10 farklı kullanıcının başkasına ait bir fikri deneyerek sonuç paylaşması.
+- En az 5 farklı kaynak kartın denenmesi.
 
 ## Open Questions
 
-- İlk POC için hangi kullanıcı grubuyla ve hangi içerik türüyle başlamalıyız?
-- Deneme sonucu için kısa bir not yeterli mi, yoksa görsel de gerekli mi?
-- Hangi süre içinde kaç bağımsız deneme sonucu, POC’yi ilerletmek için yeterli kanıt sayılacak?
+- İlk pilot hangi kullanıcı segmenti ve içerik kategorisiyle başlamalı?
+- Deneme sonuçlarında görsel zorunlu olmalı mı?
+- Kullanıcıları fikirleri denemeye ve sonuçlarını paylaşmaya ne motive edecek?
