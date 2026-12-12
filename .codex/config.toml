@@ -1,0 +1,5 @@
+[mcp_servers.chrome-devtools]
+command = "cmd"
+args = ["/c", "npx", "-y", "chrome-devtools-mcp@latest", "--isolated", "--no-usage-statistics", "--no-performance-crux"]
+env_vars = ["SystemRoot", "PROGRAMFILES"]
+startup_timeout_ms = 20_000
