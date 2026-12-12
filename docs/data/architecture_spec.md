@@ -1,70 +1,117 @@
 # ElseForm | 01 · Veri mimarisi
 
-*v0.1 · Tasarım önerisi · Dayanak: SPEC.md v0.2*
-
+**v0.3 · Tasarım önerisi · Dayanak: SPEC.md v0.2**  
 Bu belge kayıtların kaynağını, sahipliğini ve yaşam döngüsünü tanımlar. İstemci davranışı 02’de, hafıza politikası 03’te tanımlanır.
+
+**Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
+### Tasarım kuralı
+
+Bir gerçeğin tek yazma kaynağı olsun. Hesaplanabilen bilgiyi sorgula. Kaynaktan geri kazanılamayan olayları, açık kullanıcı kararlarını ve ölçüm için gerekli en küçük geçmişi sakla.
+
+| Soru | Tek kaynak | Ayrı saklanmayacak veri |
+|---|---|---|
+| Kullanıcı kaç fikir denedi? | Trial üzerindeki farklı card_id değerleri | Profil sayacı, deneme geçmişinin metin özeti |
+| En çok hangi kategoriyi kaydetti? | Bookmark ile Card birleşimi | Kalıcı “favori kategori” etiketi |
+| Kendi kartını mı denedi? | Trial.user_id ile Card.author_id karşılaştırması | is_self_trial |
+| Son görüşü ne? | Kişinin o karttaki en son görünür sonucu | İkinci bir güncel sonuç tablosu |
+| Pilot sırasında kim aktifti? | Pilot üyeliği ve ilk uygun görüntüleme | is_active, dönüşüm yüzdesi |
+| Artık bu öneriyi istemiyor mu? | Kullanıcının açık tercih değişikliği | Geçmiş tıklamalardan çıkarılan kesin hüküm |
+
+**İstisna** — Bir kartın ilk yayın zamanı ve o sırada geçerli pilot üyeliği geçmişe ait gerçeklerdir. Bugünkü kart durumu veya kullanıcı rolü bunları geri getiremez. Yavaş bir sorgu ölçülmeden sayaç, materialized view veya ikinci bir veri deposu eklenmez.
 
 ## 1. İki aşama, tek veri kaynağı
 
-PoC — Davetli kullanıcı, kart, güvenlik incelemesi, deneme, özel kaydetme ve pilot ölçümü. Uygulama sunucusu tek ilişkisel veritabanına ve özel görsel deposuna erişir. PostgreSQL öneridir. Akış yayın tarihine göre sıralanır.
+**PoC** — Davetli kullanıcı, kart, güvenlik incelemesi, deneme, özel kaydetme ve pilot ölçümü. Uygulama sunucusu tek ilişkisel veritabanına ve özel görsel deposuna erişir. PostgreSQL öneridir. Akış yayın tarihine göre sıralanır.
 
-PoC doğrulanınca — Soru yanıtlama ve topluluk kartı önerileri için kullanıcı profili, izinler, davranış olayları ve hafıza eklenir. İlk sürümde metin araması ve SQL yeterliliği örnek sorgularla sınanır. Ayrı vektör deposu ve Redis başlangıç bağımlılığı değildir.
+**PoC doğrulanınca** — Soru yanıtlama ve topluluk kartı önerileri için kullanıcı profili, izinler, davranış olayları ve hafıza eklenir. İlk sürümde metin araması ve SQL yeterliliği örnek sorgularla sınanır. Ayrı vektör deposu ve Redis başlangıç bağımlılığı değildir.
 
 ## 2. PoC kayıtları
 
-Her tabloda aksi belirtilmedikçe birincil anahtar id ve sunucunun ürettiği UTC zamanı bulunur. İlişkiler yabancı anahtarla korunur. Sahiplik oturumdan belirlenir.
+Her tabloda aksi belirtilmedikçe birincil anahtar `id` ve sunucunun ürettiği UTC zamanı bulunur. İlişkiler yabancı anahtarla korunur. Sahiplik oturumdan belirlenir.
 
 | Kayıt | Kaynak ve alanlar | Kural |
-| --- | --- | --- |
+|---|---|---|
 | User / Invite | Davet kabulünde görünen ad, rol ve kullanıcı kimliği. Davette token özeti, son geçerlilik, kullanım zamanı ve kullanıcı bağlantısı | Kullanım ve hesap bağlama aynı işlemde. Yeni erişim bağlantısı aynı hesabı açar. |
-| PilotMember | Pilot başlangıcında pilot kimliği, kullanıcı, başlangıç ve bitiş | Üye listesi sabitlenir. Test hesapları dışarıda kalır. |
+| Pilot | id, starts_at. 14 günlük bitiş başlangıçtan hesaplanır. | Zaman aralığı başlangıç dahil, bitiş hariçtir. Başlangıç sonradan değiştirilmez. |
+| PilotMember | pilot_id, user_id | Bileşik anahtar. Başlangıçta sabitlenir. Test hesapları dışarıda kalır. |
 | Card | Yazar, kategori, başlık, farklılık, malzeme, adımlar, süre, görsel anahtarı, durum, yayın ve arşiv zamanı | Food veya Life Hacks. Malzeme ve süre opsiyonel. Görsel zorunlu. |
 | Review | Kart, inceleyen, karar, gerekçe, zaman | Kendi kartını onaylama engellenir. Karar ve durum birlikte yazılır. |
 | Trial | Kart, deneyen, sonuç, not, isteğe bağlı fotoğraf anahtarı, request_id | Sonuç positive, mixed veya negative. Tekillik kullanıcı ve request_id çiftindedir. |
 | Bookmark | Kullanıcı, kart, kayıt zamanı | Kullanıcı ve kart çifti benzersiz. Kaldırınca yalnızca bu ilişki silinir. |
-| CardView | Kullanıcı, kart, açılma zamanı, olay kimliği | Gerçek detay açılışı sayılır. Ön yükleme sayılmaz. Pilot amacıyla ayrı tutulur. |
+| CardView | pilot_id, user_id, card_id, first_viewed_at | Pilot, kullanıcı ve kart başına ilk gerçek detay açılışı. Tekrarda yeni satır yok. Ön yükleme ve kendi kartı hariç. |
 
 ### Yazma ve okuma
 
 1. Görsel doğrulanır, konum bilgisi temizlenir ve özel depoya yazılır. Uygulama veritabanına yalnızca nesne anahtarını kaydeder. Başarısız işlemde sahipsiz nesne temizlenir.
-2. Kart pending başlar. İnceleme sonunda published veya rejected olur. Düzeltilen ret yeniden incelemeye girer. Yayından sonra içerik sabit kalır.
+2. Kart `pending` başlar. İnceleme sonunda `published` veya `rejected` olur. Düzeltilen ret yeniden incelemeye girer. Yayından sonra içerik sabit kalır.
 3. Deneme ve kaydetme işleminde kart durumu işlem içinde doğrulanır. Aynı gönderim tekrar gelirse önceki yanıt döner. Aynı anahtarla değişik gövde çakışma üretir. Yeni deneme yeni anahtar alır.
 4. Arşivlenen kart akıştan, kaydedilenlerden, aramadan ve agent önerilerinden çıkar. Geçmiş sonuçlar korunur. Önerilen salt okunur erişim yazar ve önceki deneyenlerle sınırlıdır. Güvenlik nedeniyle kapatma tüm katılımcı erişimini keser.
 
-Önerilen indeksler: yayındaki kartlarda (published_at DESC, id DESC) ve kategori önekli karşılığı, denemelerde (card_id, user_id, created_at DESC, id DESC), görüntülemelerde (user_id, viewed_at). Ölçüm için 14 günlük yarı açık zaman aralığı ve SPEC §5 geçerlidir.
+**Ölçüm sınırı** — CardView yalnızca açık pilot penceresinde, pilot üyesi başka bir üyenin yayındaki kartını açtığında oluşur. Kullanıcı ve kart bazında eksik görüntülemeyi araştırmaya yeterlidir. Tekrar ziyaret ve oturum süresi bu özetten çıkarılamaz. Bu bilinçli kısıt pilotta gereksiz izlemeyi önler. Pilot sonuçları hesaplanırken bugünkü yayın durumu filtrelenmez. Kaynak daha sonra arşivlense de olay anındaki geçerlilik korunur.
+
+**Durum ve geçmiş** — İnceleme kararı ve zamanının kaynağı Review’dur. Card.status ve published_at listeleme için aynı işlemde tutulan sınırlı istisnalardır. Ayrı yazma yolu yoktur. Onay, yayın zamanı ve durum uyuşmazsa işlem geri alınır. Güvenlik nedeniyle kapatma arşivden önceliklidir.
+
+**PoC ilişkileri**
 
 ```mermaid
 erDiagram
-    USER ||--o| PROFILE : owns
+    USER ||--o{ CARD : authors
+    CARD ||--o{ REVIEW : receives
+    USER ||--o{ REVIEW : performs
+    USER ||--o{ TRIAL : submits
+    CARD ||--o{ TRIAL : receives
+    USER ||--o{ BOOKMARK : saves
+    CARD ||--o{ BOOKMARK : target
+    PILOT ||--o{ PILOT_MEMBER : includes
+    USER ||--o{ PILOT_MEMBER : joins
+    PILOT_MEMBER ||--o{ CARD_VIEW : opens
+    CARD ||--o{ CARD_VIEW : target
+```
+
+Önce birincil ve benzersiz anahtarlar, akış için (published_at, id), denemeler için (card_id, user_id, created_at, id) yeterlilik açısından sınanır. CardView bileşik anahtarı pilot_id ile başlar. Ek indeks için gerçek sorgu planı incelenir.
+
+## 3. Agent aşaması · mantıksal ilişkiler
+
+Aşağıdaki öğeler PoC migration kapsamına girmez. Profil ekranı User, izinler ve etkin tercihlerden okunur. Ayrı bir Profile tablosu gerekmez. Konuşma bağlamı oturumla sınırlıdır. İzinli davranış sinyalleri oturumlar arasında kullanılabilir.
+
+```mermaid
+erDiagram
     USER ||--o{ CONSENT : controls
     USER ||--o{ SIGNAL : generates
     CARD ||--o{ SIGNAL : concerns
-    USER ||--o{ THREAD : opens
-    THREAD ||--o{ MESSAGE : contains
     USER ||--o{ MEMORY : owns
-    MEMORY ||--o{ MEMORY_EVIDENCE : derives_from
     MEMORY ||--o{ MEMORY_EVENT : changes
 ```
 
 | Kayıt | Ne saklanır? | Yetkili kaynak |
-| --- | --- | --- |
-| Profile | user_id, hafıza ve davranış tercihleri, sürüm | Ayarlar. Özel profil alanları topluluğa açılmaz. |
+|---|---|---|
 | Consent | user_id, amaç, kapsam, karar, zaman, geri çekme zamanı | Kullanıcının açık eylemi. Hassas bilgi için kayıt bazlı izin. |
-| Signal | event_id, user_id, card_id, tür, görünür süre, zaman, amaç | İzinli tıklama ve görünürlük olayları. Ham sohbet metni taşınmaz. |
-| Thread / Message | Sahip, konuşma, rol, içerik ve zaman | Oturum bağlamı varsayılan olarak geçicidir. Kalıcı sohbet geçmişi ayrıca kararlaştırılır. |
-| Memory | owner_id, tür, tercih anahtarı, değer, kapsam, kaynak tipi, hassasiyet, durum, geçerlilik, sürüm | Yalnızca Memory Service. Silinen içerik olay günlüğünde tutulmaz. |
-| MemoryEvidence | memory_id, kaynak türü, kaynak kimliği, zaman | Aynı kullanıcıya ait ifade, deneme, kart, kayıt veya olay. Kaynağa erişim yeniden kontrol edilir. |
+| Signal | event_id, user_id, card_id, kind, visible_ms, occurred_at, consent_id | Tıklama ve görünür süre. Aynı olay tekrar yazılmaz. Ham konuşma veya tercih metni içermez. |
+| Thread / Message | Konuşma kapsamındaki çalışma bağlamı | Oturum sona erdiğinde temizlenir. Ayrı bir sohbet geçmişi özelliği onaylanmadıkça kalıcı tablo yok. |
+| Memory | owner_id, key, scope, value, source_kind, isteğe bağlı source_ref, sensitivity, consent_id, expires_at, version | Yalnızca yeniden hesaplanamayan açık veya doğrulanmış tercih ve süreli not. Aynı sahip, anahtar ve kapsam için tek güncel değer. |
 | MemoryEvent | Kayıt kimliği, işlem, yapan, zaman, sonuç, istek kimliği | Denetim kaydı. Eski veya yeni tercih metni ve fotoğraf içermez. |
 
-Geçici konuşmada kalıcı tercih açıkça kaydedildiyse yalnızca gereken tercih ve kaynak türü korunur. Geçici mesaj silindiğinde kaynak bağlantısı kaldırılır. Türetilmiş bir çıkarımın son geçerli kanıtı kaybolursa çıkarım kullanım dışı kalır.
+**Yaşam döngüsü** — Kullanıcıya ait Trial zaten deneyimin kaynağıdır. İkinci bir episodic kayıt yazılmaz. Davranıştan türeyen adaylar geçicidir. Kullanıcı açıkça doğrularsa beyanın kendisi yeni kaynaktır. Başlangıçta tek kaynak referansı yeterlidir. Çoklu kanıt tablosu ancak birden fazla kaynağı izleme ihtiyacı doğrulanırsa eklenir.
+
+**Sürüm ve unutma** — Güncelleme mevcut sürümle eşleşmelidir. MemoryEvent kaydıyla aynı işlemde tamamlanır. Eski değer geçmişe kopyalanmaz. Silmede kaynak içerikten bağımsız, User.personalization_cutoff_at alanındaki işlem sınırı ilerletilir. Etkilenen eski kaynaklar ve gecikmiş işler tekrar hafıza üretemez. Ayrıntılar 03 §5’tedir.
+
+### Davranış verisinin yaşam döngüsü
+
+- **Yazma** — Sunucu olay zamanını UTC olarak doğrular ve kullanıcıyı oturumdan belirler. Olay anında ve yazma anında aynı izin geçerli olmalıdır. Tekrar gönderim süreyi uzatmaz.
+- **Okuma** — Yalnızca geçerli izinle ilişkili ve işlem sınırından yeni olaylar kullanılır. Pencere `now - 30 gün < occurred_at <= now` olarak uygulanır. Süre olay bazındadır. Yeni bir tıklama önceki olayın ömrünü yenilemez.
+- **Silme** — Tam 30 gün dolduğunda okuma kesilir. İzin geri alındığında erişim hemen kapanır. Arka plan işi geçersiz olayları ve türetilmiş kopyaları temizler. Yeniden izin verme eski verileri açmaz. Bu kural CardView, Trial, Bookmark ve açık tercihlere otomatik silme süresi getirmez.
+
+### Güncelleme ve açıklama sözleşmesi
+
+Açık değişiklik aynı işlemde tercih sürümünü ilerletir. Belirsizlikte yazma yapılmaz. Arka plan işi kaydı değiştirmeden önce izin ve sürümü yeniden denetler. Öneri sırasında kullanılan gerekçe kodları ve kaynak referansları, kullanıcıya bağlı geçici bir `recommendation_id` ile oturumda tutulur. Kalıcı bir gerekçe tablosu oluşturulmaz. İstek anında geçersiz kaynaklar elenir. Agent kuralları 03 §5’te, görünüm 02 §3’tedir.
 
 ## 4. Topluluk önerisi için veri sözleşmesi
 
-Önerilen sayım — Sadece erişilebilir, yayımlanmış kartlar. Test hesapları ve kart sahibi hariç. Kişi başına son görünür deneme, eşit zamanda sabit kimlik sırasıyla seçilir. Olumlu sayısı bu kümenin alt kümesidir. Kaydedenler mevcut benzersiz Bookmark sahipleridir. İki grup aynı kişiler olmak zorunda değildir. Bu sayım, 14 günlük pilot KPI’larından ayrıdır.
+**Önerilen sayım** — Sadece erişilebilir, yayımlanmış kartlar. Test hesapları ve kart sahibi hariç. Kişi başına son görünür deneme, eşit zamanda sabit kimlik sırasıyla seçilir. Olumlu sayısı bu kümenin alt kümesidir. Kaydedenler mevcut benzersiz Bookmark sahipleridir. İki grup aynı kişiler olmak zorunda değildir. Bu sayım, 14 günlük pilot KPI’larından ayrıdır.
 
-Özel kaydetmelerden toplu sayı üretimi için görünürlük politikası onaylanana kadar save_count null döner. İzin verilirse önerilen alt sınır metrik başına beş farklı kişidir. Eşik altı veya gizli sayı sıfır gibi sunulmaz. Deneme sayısı için eşik toplam deneyenlere uygulanır. Kaydedenlerin kimliği paylaşılmaz.
+Özel kaydetmelerden toplu sayı üretimi için görünürlük politikası onaylanana kadar `save_count` null döner. İzin verilirse önerilen alt sınır metrik başına beş farklı kişidir. Eşik altı veya gizli sayı sıfır gibi sunulmaz. Deneme sayısı için eşik toplam deneyenlere uygulanır. Kaydedenlerin kimliği paylaşılmaz.
 
-### Sentetik örnek · toplu sayılar izinli
+**Sentetik örnek · toplu sayılar izinli**
 
 ```json
 {"card_id":"c42","title":"Ton balıklı makarna","positive_users":8,"trial_users":10,"save_count":12,"as_of":"2026-12-12T10:00:00Z"}
@@ -72,10 +119,29 @@ Geçici konuşmada kalıcı tercih açıkça kaydedildiyse yalnızca gereken ter
 
 Sayılar ayrı alt sorgularda hesaplanır. Deneme ve kaydetme satırlarını doğrudan birleştirmek sayıları çoğaltabilir. Öneri servisi yanıt öncesi kart erişimini tekrar kontrol eder.
 
+### Örnek sorgu · bir kart için güncel kanıt
+
+Aşağıdaki sorgu sözleşmesinde visible_trials ve visible_bookmarks erişim ve hesap filtrelerinden geçmiş mantıksal girdilerdir. Fiziksel tablo veya ek kopya gerektirmezler. Kart sahibi ve test hesapları girdiden çıkarılır. Gizlilik eşiği çıktı katmanında uygulanır.
+
+```sql
+WITH ranked AS (
+  SELECT user_id, outcome,
+         ROW_NUMBER() OVER (
+           PARTITION BY user_id ORDER BY created_at DESC, id DESC
+         ) AS rn
+  FROM visible_trials WHERE card_id = :card_id
+)
+SELECT COUNT(*) AS trial_users,
+       COUNT(CASE WHEN outcome = 'positive' THEN 1 END) AS positive_users,
+       (SELECT COUNT(*) FROM visible_bookmarks WHERE card_id = :card_id) AS save_count
+FROM ranked WHERE rn = 1;
+```
+
 ## 5. Doğrulama ve geçiş
 
 - Aynı kullanıcının önce olumlu sonra olumsuz sonucu iki Trial, bir deneyen ve sıfır güncel olumlu üretir. Kart sahibinin sonucu bu hesabı değiştirmez.
 - Eş zamanlı arşiv ve denemede önce arşiv tamamlanırsa yeni yazma reddedilir. Arşiv geçmiş pilot sayımını bozmaz.
 - Kullanıcı A’nın kaydetmeleri, mesajları ve hafıza kanıtları B’nin özel sorgularında okunamaz.
-- Agent tabloları ayrı, eklemeli migration ile açılır. Özellik kapalıyken PoC akışları çalışır. Eski CardView olayları ayrıca izin alınmadan kişiselleştirmeye aktarılmaz.
+- Agent tabloları ayrı, eklemeli migration ile açılır. Özellik kapalıyken PoC akışları çalışır. Eski CardView olayları kişiselleştirmeye aktarılmaz.
+- Zaman kontrollü testte 30 gün dolmadan bir saniye önce olay kullanılabilir. Tam sınırda elenir. Temizlik işinin gecikmesi, yeni tıklama veya izin yenileme eski olayı geri getirmez.
 - Pilot öncesi arşiv erişimi ve saklama süreleri, agent öncesi davranış izni, toplu kayıt görünürlüğü ve silme süreleri kesinleştirilir.
