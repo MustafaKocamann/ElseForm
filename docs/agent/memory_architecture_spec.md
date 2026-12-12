@@ -1,8 +1,10 @@
 # ElseForm | 03 · Agent ve hafıza mimarisi
 
-**v0.4 · PoC doğrulandıktan sonraki aşama**
+**v0.5 · PoC sonrası agent sözleşmesi**
 
-Dayanaklar: SPEC.md v0.2, 01 Veri mimarisi ve 02 İstemci mimarisi. Aşağıdaki servis sınırları ve varsayılanlar tasarım önerisidir.
+**Uyumluluk** — SPEC v0.2 · 01 Veri v0.5 · 02 İstemci v0.6 · 03 Agent ve hafıza v0.5
+
+Aşağıdaki servis sınırları ve varsayılanlar tasarım önerisidir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
 
@@ -10,7 +12,7 @@ Dayanaklar: SPEC.md v0.2, 01 Veri mimarisi ve 02 İstemci mimarisi. Aşağıdaki
 
 Agent kullanıcının sorularını yanıtlar ve erişilebilir ElseForm kartlarını topluluğun deneyimlerine dayanarak önerir. Kullanıcının yoğun bir günde kısa yoldan uygulanabilir bir fikir bulmasına yardımcı olur. Ana akışın kronolojik sırası değişmez. Agent kullanıcı adına kart yayımlamaz, kaydetmez ve deneme sonucu üretmez.
 
-**Onaylanan kararlar** — Açık ifadeler, erişilebilir yayımlanmış kartlar ve §4’teki uygun davranış sinyalleri kişiselleştirmeye katkıda bulunabilir. Düşük riskli tercihler otomatik kaydedilebilir. Hassas bilgi için açık izin gerekir. Kullanıcı hafızasını hem sohbetten hem ayarlardan yönetebilir.
+**Onaylanan kararlar** — Açık ifadeler ve §4’teki uygun davranış sinyalleri kişiselleştirmeye katkıda bulunabilir. Düşük riskli tercihler otomatik kaydedilebilir. Hassas bilgi için açık izin gerekir. Kullanıcı hafızasını hem sohbetten hem ayarlardan yönetebilir.
 
 ## 2. Bir sorunun işlenmesi
 
@@ -28,11 +30,11 @@ flowchart TD
 ```
 
 1. Güncel isteği ayrıştır. “Yoğun bir gün” kalıcı kişilik özelliği oluşturmaz. “Bugün ton balığı istemiyorum” geçmiş tercihe göre önceliklidir.
-2. Sadece kullanıcının ilgili, etkin, izinli hafızalarını getir. Hafıza kapalıysa yalnızca o anki soruyu ve konuşma bağlamını kullan.
+2. Kişiselleştirme açıkken yalnızca ilgili etkin tercihler ve izinli davranışlar kullanılır. Duraklatıldığında kişisel geçmişi atla. Güncel soru, oturum bağlamı ve erişilebilir topluluk kartlarıyla yanıt ver. Davranış izninin tek başına kaldırılması açık tercihi silmez.
 3. Kartlarda başlık, kategori, malzeme ve adımları ara. Erişim ve açık kısıtları önce uygula. Uygun adayları sorguyla eşleşme, belirtildiyse süre, tercih uyumu ve bağımsız deneme kanıtıyla sırala. Kaydetme ilgiyi gösterir, beğeniyi kanıtlamaz.
 4. En iyi bir veya iki kartı sun. Sayı ve etiketleri 01 §4 sözleşmesinden al. Sayı içeren cümleleri sunucu şablonuyla oluştur. Yanıttan önce kartın yayın durumunu ve erişimi tekrar doğrula.
 
-**Sentetik örnek** — “Makarna yapmak istiyorum. Değişik tarif deneyen var mı?” sorusunda c42 için 8/10 olumlu ve 12 izinli kayıt varsa “Ton balıklı makarnayı deneyebilirsin. Sonuç paylaşan 10 kişinin 8’i son denemesinde beğenmiş. Kartı 12 kişi kaydetmiş.” yanıtı ve kart bağlantısı gösterilir.
+**Sentetik örnek** — “Makarna yapmak istiyorum. Değişik tarif deneyen var mı?” sorusunda c42 için 8/10 olumlu ve `save_count` null ise “Ton balıklı makarnayı deneyebilirsin. Sonuç paylaşan 10 kişinin 8’i son denemesinde beğenmiş.” yanıtı ve kart bağlantısı gösterilir.
 
 “Çoğu kişi hem beğendi hem kaydetti” denemez. İki grubun kesişimi bilinmiyor. Benzer şekilde süre verisi yoksa hazırlama süresi uydurulmaz. Yalnızca bir kart bulunması “en popüler” iddiasını desteklemez.
 
@@ -66,7 +68,7 @@ Başlangıç sınıflandırması nitelikseldir. Sayısal ağırlıklar belirlenm
 | Denemenin olumlu sonuçlanması | Güçlü olumlu sinyal | Bildirilen olumlu sonuç, aynı denemenin niteliğidir. |
 | Kullanıcının açık tercih belirtmesi | En güçlü tercih sinyali | Genel veya koşullu tercih, ifade edildiği kapsamda değerlendirilir. |
 
-API yüklemesi, ön yükleme ve otomatik sayfalama davranış sinyali üretmez. Görünürlük yalnızca izinli ve gerçekten görünür süre için değerlendirilir. Uzun görüntüleme süresinden kesin tercih veya hassas özellik çıkarılmaz. Kaydetme tek başına deneme ya da beğeni kanıtı sayılmaz. Tek bir deneme sonucu kategoriye genellenmez. Kullanıcının yayımladığı kart, paylaştığı fikirle olası ilgisini gösterir. Davranış sinyalleri geçerli izinle son 30 gün içinde, 01 §3’teki kurallarla kullanılır. Pilot CardView kayıtları kişiselleştirmeye aktarılmaz.
+Yalnızca `detail_open` ve `visible_duration` Signal kayıtlarıdır. Bookmark ve Trial doğrudan kaynaklarından okunur. 01 §3’teki izin, yayın durumu, unutma sınırı ve 30 günlük pencere bu dört davranışa uygulanır. API çağrısı, pilot CardView, otomatik sayfalama veya kart yazarlığı tek başına kişisel tercih kanıtı oluşturmaz. Görünürlükten kesin tercih veya hassas özellik çıkarma. Kaydetmeyi beğeniyle eş tutma. Olumlu sonucu ikinci bir etkileşim gibi sayma.
 
 Davranışsal örüntü farklı içeriklerde ve farklı zamanlarda tekrarlansa bile başlangıçta yalnızca geçici aday üretir. Kalıcı genelleme için kullanıcıdan doğrulama iste. Kullanıcı doğrudan düşük riskli bir tercih belirtirse otomatik kaydet ve geri alma sun. Aynı olayın farklı kanallarda görünmesini bağımsız kanıt gibi sayma.
 
@@ -74,7 +76,7 @@ Davranışsal örüntü farklı içeriklerde ve farklı zamanlarda tekrarlansa b
 
 ### Overlay açıkken görünürlük
 
-Kart detayı overlay olarak açıldığında arka plandaki kartların süre ölçümü durur. Overlay açıkken yalnızca öndeki, gerçekten görünür detay ölçüme uygundur. Overlay kapandığında arka plandaki kartlar görünürlük ve izin koşulları yeniden sağlanırsa ölçülür. Overlay altında geçen süre hesaba katılmaz. İstemci kuralları 02 §4’tedir.
+Görünür süreyi 02 §4 ölçer. Agent örtülü kartlara süre eklemez, eksik süreleri API zamanlarından tahmin etmez.
 
 ### Taslak izolasyonu
 
@@ -88,7 +90,7 @@ Agent doğrudan SQL çalıştıramaz. Araçlar kullanıcı kimliği, rol veya se
 |---|---|
 | search_cards / get_card_summary | Yalnızca erişilebilir, yayımlanmış kart ve izinli toplu sayılar. Özel kaydeden listesi dönmez. |
 | search_memory | Yalnızca etkin, ilgili ve izinli kişisel alanlar. Toplu profil dökümü yok. |
-| create_memory | Kullanıcının açık ifadesi veya uygun, doğrulanmış kanıt gerekir. Taslaklar kaynak olamaz. Hassas içerikte kapsam ve süreye bağlı açık izin aranır. |
+| create_memory | Düşük riskli açık beyan veya kullanıcının doğruladığı aday gerekir. Davranış tek başına kalıcı kayıt oluşturmaz. Hassas içerik için kapsam ve süreye bağlı açık izin gerekir. |
 | update_memory | Kayıt kimliği, beklenen sürüm ve değişiklik gerekçesi doğrulanır. Çelişki varsa yeniden oku. |
 | expire_memory | Olay bittiğinde geçerliliği kapatır. Kalıcı silme talebi yerine kullanılmaz. |
 | forget_memory | Açık hedefi unutma sürecine alır. Belirsiz hedef için soru sorar. Toplu işlem ayrı kullanıcı onayı gerektirir. |
@@ -120,7 +122,7 @@ Agent doğrudan SQL çalıştıramaz. Araçlar kullanıcı kimliği, rol veya se
 
 ### İsteğe bağlı öneri açıklaması
 
-Öneri üretilirken yalnızca seçimi gerçekten etkileyen öğeleri işaretle. Kullanıcı **“Neden bunu önerdin?”** dediğinde 01 §3’teki geçici referans üzerinden erişim, izin ve süreyi doğrula. Mevcut tercihlerden geriye dönük gerekçe uydurma. Hassas kayıtları, diğer kişilerin özel kayıtlarını veya ham olay geçmişini gösterme.
+Öneri üretilirken yalnızca seçimi gerçekten etkileyen öğeleri işaretle. Kullanıcı **“Neden bunu önerdin?”** dediğinde 01 §3’teki oturuma bağlı geçici `recommendation_id` üzerinden erişim, izin ve süreyi doğrula. Mevcut tercihlerden geriye dönük gerekçe uydurma. Hassas kayıtları, diğer kişilerin özel kayıtlarını veya ham olay geçmişini gösterme.
 
 Örneğin sorgu ve topluluk sonuçları kullanıldıysa “Makarna istediğin ve bu tarifi deneyen 10 kişiden 8’i son denemesinde beğendiği için önerdim.” Kişisel tercihler kullanılmadıysa bunu açıkça belirt. Kaynak silinmiş veya izin geri alınmışsa ilgili gerekçeyi çıkar. Doğrulanabilir gerekçe kalmadıysa açıklamanın artık mevcut olmadığını bildir.
 
@@ -156,4 +158,4 @@ Agent doğrudan SQL çalıştıramaz. Araçlar kullanıcı kimliği, rol veya se
 
 Önce aynı soruları hafıza kapalı ve açık çalıştır. Kaynakla desteklenen yanıt oranı, kullanıcı tarafından düzeltilen çıkarımlar, öneriden karta geçiş, bağımsız deneme, p95 gecikme ve sorgu maliyetini karşılaştır. Hesaplar arası sızıntı, izinsiz hassas kayıt veya unutulan tercihin geri gelmesi bulunan testlerde yayını durdur.
 
-**Açık kararlar** — Davranış izin ekranının son tasarımı, toplu kaydetme sayısının görünürlüğü, yedeklerden silme süresi ve agent’ın değerlendirme seti. Bunlar PoC başarı koşullarını değiştirmez.
+**Açık kararlar** — Toplu sayı görünürlüğü ve yedek temizleme süresi 01 §5’te izlenir. Agent değerlendirme seti ve izin ekranının son tasarımı PoC sonrasında netleştirilir.

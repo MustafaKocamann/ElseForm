@@ -1,6 +1,9 @@
 # ElseForm | 02 · İstemci mimarisi
 
-**v0.5 · Mimari inceleme · SPEC v0.2, Veri v0.4, Agent v0.4**
+**v0.6 · İstemci sözleşmesi**
+
+**Uyumluluk** — SPEC v0.2 · 01 Veri v0.5 · 02 İstemci v0.6 · 03 Agent ve hafıza v0.5
+
 İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. Rotalar ve API adları öneridir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
@@ -29,8 +32,6 @@ Aşağıdaki sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uyg
 | Büyüme | Statik barındırma veya ayrı mobil istemci önceliğinde güçlü aday. | Ekran bazında geliştirme ve aynı iş kurallarını farklı istemcilerle paylaşma olanağı. |
 
 **Neden B?** İlk anlamlı kartı göstermek için tarayıcıdaki veri isteğini beklememeyi hedefliyoruz. Sunucu render katmanı ve API aynı yetki kontrollü uygulama servislerini doğrudan çağırır. Ayrı BFF, global store, WebSocket veya periyodik polling eklenmez. Bu seçim bir performans hipotezidir. §6’daki ölçümde kazanım çıkmazsa daha basit dağıtılan A tercih edilir.
-
-**Önceki belgedeki açıklar** — Kart detayının okuma sözleşmesi, ilk açılışta çift veri çekme, gerçek görüntülemenin ölçümü ve geç gelen yanıtların daha yeni işlemleri geri alması tanımsızdı. Aşağıdaki kurallar bu davranışları test edilebilir hale getirir.
 
 ## 1. Ekranlar ve kapsam
 
@@ -84,9 +85,10 @@ Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak
 | Sonuç | POST /cards/{id}/trials | Yanıtta oluşan Trial ve etkilenen güncel özet gelir. Sonucu kimliğiyle ekle, aynı kimlik varsa güncelle. Normal başarıda tekrar GET yok. |
 | Kaydet / kaldır | PUT veya DELETE /me/bookmarks/{id} | Düğmeyi anında güncelle. Sunucunun döndürdüğü is_saved ile akış, detay ve açık kayıt listesini eşitle. |
 | Arşiv | POST /cards/{id}/archive | Akış, kayıtlar, detay ve açık öneri kartlarını geçersiz kıl. |
-| Soru | POST /threads/{id}/questions | Yanıt metni, kaynak kartlar ve izin verilen istatistikler. Kullanıcı kimliği oturumdan gelir. |
-| Açıklama | GET /me/recommendations/{id}/reasons | Yalnızca kullanıcı talep ettiğinde çağır. Yetkisiz veya süresi geçmiş gerekçeyi gösterme. |
+| Soru | POST /threads/{id}/questions | Her öneri için recommendation_id, kaynak kart ve izin verilen topluluk sayıları döner. Kimlik oturumdan gelir. |
+| Açıklama | GET /me/recommendations/{recommendation_id}/reasons | Yalnız talep üzerine. Kullanıcı, oturum, izin ve kaynaklar tekrar denetlenir. |
 | Hafıza | GET /me/memories, PATCH veya DELETE /me/memories/{id} | Sürüm çakışmasında yeniden getir. Silme tüm kopyalarda bitene kadar durumu “Siliniyor” göster. |
+| Davranış · PoC sonrası | POST /me/signals | Yalnız izinli olaylar. detail_open veya visible_duration, event_id, card_id, occurred_at ve consent_id gönderilir. visible_ms sadece süre için geçerlidir. 01 §3 uygulanır. |
 
 Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçenekleri **İşe yaradı / Kısmen işe yaradı / İşe yaramadı**. Her iki grupta sırasıyla positive, mixed, negative gönderilir. Sunucu geçersiz değerleri reddeder.
 
@@ -127,9 +129,9 @@ Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 ça�
 
 **Soru** — “Makarna yapmak istiyorum. Değişik tarif deneyen var mı?”
 
-**Örnek yanıt** — “Ton balıklı makarnayı deneyebilirsin. Bu kartta sonuç paylaşan 10 kişinin 8’i son denemesinde beğendiğini söylemiş. Kartı 12 kişi kaydetmiş.”
+**Örnek yanıt** — “Ton balıklı makarnayı deneyebilirsin. Bu kartta sonuç paylaşan 10 kişinin 8’i son denemesinde beğendiğini söylemiş.”
 
-Bu örnek 01’deki sentetik c42 verisini kullanır. Kartın altında **Tarifi aç** ve **Kaydet** bulunur. “Sayılar nasıl hesaplandı?” açıklaması son denemeleri ve mevcut kayıtları ayırır. İstatistikler yapılandırılmış sunucu verisinden çizilir. Kaydetme sayısı gizliyse ilgili cümle çıkarılır. Süre belirtilmemişse “hızlı” etiketi üretilmez.
+Bu örnek 01’deki sentetik c42 verisini kullanır. Kartın altında **Tarifi aç** ve **Kaydet** bulunur. “Sayılar nasıl hesaplandı?” açıklaması son denemeleri ve mevcut kayıtları ayırır. İstatistikler yapılandırılmış sunucu verisinden çizilir. Mevcut politikada save_count null olduğundan kişisel kaydetme düğmesi gösterilir, toplu kayıt sayısı gösterilmez. Süre belirtilmemişse “hızlı” etiketi üretilmez.
 
 **Neden bunu önerdin?** — Kartta yalnızca açıklamayı açan düğme görünür. Kullanıcı düğmeye basarsa veya sohbette sorarsa aynı açıklama açılır. “Sayılar nasıl hesaplandı?” bağlantısı ayrı kalır. Öneriyi etkileyen en fazla birkaç doğrulanmış neden gösterilir. Kullanıcının sonradan eklediği tercihler geçmiş önerinin nedeni gibi sunulmaz. Geçici referans sona erdiyse “Bu önerinin gerekçesi artık mevcut değil” gösterilir.
 
@@ -143,11 +145,11 @@ Bu örnek 01’deki sentetik c42 verisini kullanır. Kartın altında **Tarifi a
 
 Düşük riskli otomatik kayıtta kısa bir bildirim ve geri alma sunulur. Hassas bilgi kalıcılaştırılmadan önce kapsam ve süre gösterilir. İzin verilmezse kalıcı kayıt yapılmaz. Belirsiz unutma talebinde yalnızca kullanıcıya ait ilgili seçenekler sunulur.
 
-Davranış izni etkinse görünür süre ve bilinçli detay açılışı olayları benzersiz olay kimliğiyle gönderilir. Detay açılışı, kullanıcı kartı açtığında ve detay görünür hale geldiğinde kaydedilir. API okuması, ön yükleme ve otomatik sayfalama bu olayları tetiklemez. Kaydetme ve deneme sinyalleri sunucunun doğruladığı kayıtlardan alınır. PoC’deki CardView bu davranış kanalından ayrıdır (01 §3, 03 §4).
+PoC’de yalnızca §2’deki pilot CardView ölçümü vardır. Agent aşamasında izinli kullanıcı kartı bilinçli olarak açıp detay görünür olduğunda `detail_open` üretilir. Bir gezinme için tek olay gönderilir. Yeniden render, sekmeye dönme, ön yükleme ve otomatik sayfalama açılış sayılmaz. Görünür süre ayrı `visible_duration` olayıdır. Her kesintisiz aralık için tek kimlik kullanılır. Tekrar gönderimde aynı kimlik korunur. Bookmark ve Trial için istemci ek Signal göndermez.
 
 Kart detay overlay’i açılır açılmaz arka plandaki kartların sayaçları durur. Overlay açıkken yalnızca öndeki, gerçekten görünür detay ölçülür. Overlay kapanınca yalnızca hâlâ görünür ve izinli kartların sayaçları yeniden çalışır. Aradaki süre eklenmez. Sekme arka plana geçtiğinde, kart görünmez olduğunda veya oturum kapandığında süre durur. İzin geri çekilince sayaçlar durur ve bekleyen olaylar atılır.
 
-İzin ekranı, önerileri kişiselleştirmede son 30 günle sınırlı olarak hangi kart etkileşimlerinin kullanıldığını açıklar. Bunlar bilinçli detay açılışları, görünür süre, kaydetmeler ve bildirilen deneme sonuçlarıdır. İzin geri alındığında açık kişisel gerekçeler ve önbellek temizlenir. Yeni izin eski sinyalleri canlandırmaz.
+İzin ekranı, önerileri kişiselleştirmede son 30 günle sınırlı olarak hangi kart etkileşimlerinin kullanıldığını açıklar. Bunlar bilinçli detay açılışları, görünür süre, kaydetmeler ve bildirilen deneme sonuçlarıdır. İzin geri alındığında açık kişisel gerekçeler ve önbellek temizlenir. Yeni izin eski sinyalleri canlandırmaz. Kişiselleştirme duraklatıldığında davranış toplama ve kullanım durur. Açık tercihler silinmez. Duraklatma ve izni geri alma ayrı işlemlerdir.
 
 Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. Belirsiz ifadede mevcut değeri koru ve agent’ın sorusunu göster. Arka plan temizliği sürerken kayıt önerilerden çıkarılmışsa “Artık kullanılmıyor, silme sürüyor” göster.
 
@@ -172,6 +174,8 @@ Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. B
 17. PoC sonrası davranış izni açıkken API yüklemesi ve otomatik sayfalama tek başına sinyal üretmez. Görünür önizleme yalnızca süreye katkıda bulunur. Bilinçli açılan detay görünür olduğunda ayrı bir açılış olayı oluşur.
 18. PoC sonrası zaman kontrollü testte kart detay overlay’i beş dakika açıkken arka plan kartlarının sayaçları ilerlemez. Kapatınca yalnızca görünür ve izinli kartların ölçümü devam eder. Overlay açıkken izin geri alınırsa kapanışta ölçüm yeniden başlamaz.
 19. Sunucuda otomatik kayıt eklendiğinde taslağı geri yükleme yalnızca sahibinin kart formunda çalışır. Taslak alanları analitik veya davranış olaylarında bulunmaz. Formdan vazgeçme agent’a veri göndermez.
+20. Oturum A’nın recommendation_id değeri oturum B’de açıklama açmaz. save_count null olduğunda sayı veya popülerlik iddiası gösterilmez.
+21. Kaydetme ve deneme, ilgili işlemin dışında davranış POST isteği üretmez. Aynı süre olayının ağ tekrarı ikinci kayıt oluşturmaz.
 
 ## 6. Performans kararı nasıl doğrulanır?
 
