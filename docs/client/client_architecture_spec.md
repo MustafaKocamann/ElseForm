@@ -1,9 +1,36 @@
 # ElseForm | 02 · İstemci mimarisi
 
-**v0.2 · Tasarım önerisi · Dayanak: SPEC.md v0.2 ve 01 Veri mimarisi**  
+**v0.4 · Mimari inceleme · SPEC v0.2, Veri v0.3, Agent v0.3**
 İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. Rotalar ve API adları öneridir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
+
+**Onaylanan istemci kararları**
+
+| Konu | PoC | Sonraki aşama |
+|---|---|---|
+| D · Keşif | Sınırlı otomatik yükleme, ardından “Daha fazla göster” | Sınırı kullanım verisiyle değerlendir |
+| D · Kart detayı | Akıştan açıldığında karta özgü URL ile overlay, doğrudan bağlantıda tam sayfa | Aynı gezinme modeli |
+| B → D · Kart taslağı | Oturum içinde koruma | Sunucuda otomatik taslak |
+| C → D · Yeni yayınlar | Manuel yenileme | “Yeni keşifler” bildirimi, dokununca yenileme |
+
+Aşağıdaki sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uygulama önerileridir.
+
+## 0. Mimari karar ve sınırları
+
+**Öneri B · İlk görünümü sunucuda hazırla, sonraki etkileşimleri istemcide yönet.** Varsayım, oturumlu bir mobil web pilotu ve aynı uygulamada HTML ile JSON sunabilen bir sunucudur. Framework ve platform seçimi açık. Pilotun asıl akışı, keşifte bulunan bir fikre geri dönüp deneme paylaşmaktır.
+
+| Ölçüt | A · İstemcide çalışan SPA | B · Sunucuda ilk görünüm + etkileşimli istemci |
+|---|---|---|
+| Soğuk giriş | Statik kabuk gelir. Başlatma kodu oturum ve ilk sayfa verisini tek JSON isteğiyle alır. | Oturum ve ilk sayfa verisi sunucuda alınır. HTML ile yalnız görünür ekranın başlangıç verisi döner. |
+| Kaydırma, geri dönüş, kaydetme | Bellek içi sorgu önbelleği ve seçici güncelleme | Aynı mekanizmalar. Sıcak akışta kendiliğinden hız farkı beklenmez. |
+| Sunucu ve dağıtım | Statik kabuk kolay dağıtılır. Ayrı veri API’si yeterlidir. | İlk HTML için ek işlem, kişiye özel yanıt ve istemciyle veri eşleme sorumluluğu vardır. |
+| Zayıf ağ ve cihaz | İlk veriyi görmek için JS çalışması ve ek bir ağ turu gerekebilir. | Doğrudan bağlantıda içerik daha erken görünebilir. Aşırı başlangıç verisi ve yavaş sunucu kazancı silebilir. |
+| Büyüme | Statik barındırma veya ayrı mobil istemci önceliğinde güçlü aday. | Ekran bazında geliştirme ve aynı iş kurallarını farklı istemcilerle paylaşma olanağı. |
+
+**Neden B?** İlk anlamlı kartı göstermek için tarayıcıdaki veri isteğini beklememeyi hedefliyoruz. Sunucu render katmanı ve API aynı yetki kontrollü uygulama servislerini doğrudan çağırır. Ayrı BFF, global store, WebSocket veya periyodik polling eklenmez. Bu seçim bir performans hipotezidir. §6’daki ölçümde kazanım çıkmazsa daha basit dağıtılan A tercih edilir.
+
+**Önceki belgedeki açıklar** — Kart detayının okuma sözleşmesi, ilk açılışta çift veri çekme, gerçek görüntülemenin ölçümü ve geç gelen yanıtların daha yeni işlemleri geri alması tanımsızdı. Aşağıdaki kurallar bu davranışları test edilebilir hale getirir.
 
 ## 1. Ekranlar ve kapsam
 
@@ -21,14 +48,39 @@
 
 Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve DiscoveryChat aynı CardPreview bileşenini kullanır. CardPreview içinde kişisel kaydetme durumu ile toplu kaydetme sayısı farklı alanlardır.
 
-## 2. İstemci ve sunucu sözleşmesi
+### 1.1 Kullanıcının kaldığı yeri koru
+
+- Mobilde Keşfet, Paylaş ve Kaydedilenler ana eylemlerdir. İnceleme kuyruğu yalnızca ilgili rolde görünür. PoC sırasında agent ekranları ve kodları yüklenmez.
+- Kartın başlığı detaya giden bağlantı, kaydetme düğmesi ayrı kontrol olur. Kaydetmek kartı açmaz. İlk ekran görseline öncelik ver. Diğerlerinde uygun boyutlu küçük görsel, sabit en-boy oranı ve görünür alana yaklaşınca yükleme kullan.
+- Akıştan açılan kart, adresi `/cards/{id}` olarak değiştirir ve akışın üzerinde bir diyalog olarak görünür. Alttaki liste kaymaz, odak diyaloğun içinde kalır. Geri, Escape ve kapat aynı geçmiş adımını geri alır. Filtre, yüklenmiş sayfalar, otomatik yükleme sayacı, kart konumu ve odak korunur. Kart kaldırıldıysa sıradaki karta dön.
+- Doğrudan bağlantı, yeni sekme ve sayfa yenileme aynı kartı tam sayfa açar. Geçmişte akış yoksa “Keşfe dön” sunulur. İki görünüm de aynı detay bileşenini, erişim kontrolünü ve görüntüleme kuralını kullanır.
+- Deneme formu detayın içinde açılır. İlk denemede “Denedim”, kayıt sonrasında “Tekrar denedim” gösterilir. Kapatınca odak açan düğmeye döner. Kaydedilmemiş metin varsa çıkmadan önce uyar.
+- İlk açılışta veri henüz yoksa yer tutucu kullan. Yenileme sırasında mevcut listeyi koru. Boş sonuç ile ağ hatasını ayır. Görsel bozulduğunda başlık ve eylemler erişilebilir kalır.
+
+### 1.2 Kart taslağı ve yeni yayınlar
+
+**Kart oluşturma** — Aynı hesap, sekme ve oturum için tek taslak önerilir. Metin, kategori ve süre alanlarını oturum anahtarıyla ayrılmış sessionStorage içinde tut. Başarıyla gönderme, açıkça vazgeçme, hesap değişimi veya oturum bitişinde temizle. Depolama kullanılamazsa bellekte tut ve kullanıcıyı bilgilendir. Taslağı yalnızca geçerli oturum doğrulandıktan sonra geri getir. Fotoğraf uygulama belleğinde kalır. Sayfa yenilenirse metin geri gelir ve kullanıcıdan görseli tekrar seçmesi istenir. Sekme kapatıldıktan sonra kurtarma garantisi verilmez. Taslak için PoC’de API çağrısı yapılmaz.
+
+**Yeni yayınlar** — Açık listede “Yenile” düğmesi ilk sayfayı bir kez ister. Yanıt gelene kadar liste ve konum korunur. Başarıda filtreyi koruyarak en üste dön, sonraki sayfaları ve sayacı sıfırla. Hata olursa konum ve mevcut kartlar değişmez. Sekmeye dönmek veya detayı kapatmak yeni yayın sorgusu başlatmaz.
+
+**Sonraki aşama** — Sunucuda kullanıcıya özel, sürümlü otomatik taslaklar ve “Yeni keşifler” bildirimi planlanır. Bildirim listeyi kendiliğinden değiştirmez. Bu aşamanın taşıma yöntemi henüz seçilmedi. PoC’de taslak uç noktası, polling veya canlı bağlantı gerekmez.
+
+## 2. Ekran ve API sözleşmesi
+
+Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Aynı anahtar ve zaman damgasıyla istemci önbelleği başlatılır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez.
 
 | İşlem | Önerilen istek | Başarı ve hata davranışı |
 |---|---|---|
-| Akış | GET /cards?category=food&cursor=… | Sabit yayın sırası. Filtre değişince eski isteğin yanıtını yok say. |
-| Yayın | POST /cards | pending göster. Reddedilirse gerekçe ve düzeltme yolu sun. |
-| Sonuç | POST /cards/{id}/trials | Aynı gönderimin tekrarında aynı request_id. Yeni denemede yeni kimlik. Başarıda detay ve özet yenilenir. |
-| Kaydetme | PUT veya DELETE /me/bookmarks/{id} | Anında görsel geri bildirim ver. Hata olursa önceki duruma dön ve listeyi doğrula. |
+| Daveti kabul et | POST /invites/accept | Yalnızca kullanıcının kabulüyle çalışır. Bağlantı önizlemesi daveti tüketmez. |
+| Akış ve filtre | GET /cards?category=food&cursor=… | Özetler, küçük görsel, yazar, is_saved ve next_cursor birlikte gelir. Görünmeyen kategoriler veya kart başına kayıt durumu ayrıca çekilmez. |
+| Kartı aç | GET /cards/{id} | Detay, izinli eylemler, is_saved ve ilk deneme sayfası birlikte gelir. Kart önizlemesi tam detay sayılmaz. |
+| Devamını göster | GET /cards/{id}/trials?cursor=… | Sonraki denemeler yalnızca kullanıcı isterse gelir. Kimliğe göre tekilleştir. |
+| Pilot görüntülemesi | PUT /me/pilot/views/{id} | Yalnızca etkin pilotta uygun kart detayı gerçekten görünür olduğunda. Sunucu üyelik, sahiplik ve yayın durumunu denetler. Aynı pilot-kullanıcı-kart ilk zamanı korunur. |
+| Kaydedilenler, kartlarım, inceleme | GET /me/bookmarks, /me/cards veya /reviews/pending | Yalnızca açılan listenin ilk sayfası. Kuyruk için sunucu rol kontrolü gerekir. |
+| İnceleme | POST /cards/{id}/reviews | Onay veya gerekçe ile ret. Eski durumla çakışmada yalnız ilgili kartı doğrula. |
+| Kart gönder | POST /cards veya reddedilen kart için POST /cards/{id}/resubmit | Form ve görsel birlikte gider. Onaylı yanıt gelince pending göster. Başarıdan önce akışa ekleme. |
+| Sonuç | POST /cards/{id}/trials | Yanıtta oluşan Trial ve etkilenen güncel özet gelir. Sonucu kimliğiyle ekle, aynı kimlik varsa güncelle. Normal başarıda tekrar GET yok. |
+| Kaydet / kaldır | PUT veya DELETE /me/bookmarks/{id} | Düğmeyi anında güncelle. Sunucunun döndürdüğü is_saved ile akış, detay ve açık kayıt listesini eşitle. |
 | Arşiv | POST /cards/{id}/archive | Akış, kayıtlar, detay ve açık öneri kartlarını geçersiz kıl. |
 | Soru | POST /threads/{id}/questions | Yanıt metni, kaynak kartlar ve izin verilen istatistikler. Kullanıcı kimliği oturumdan gelir. |
 | Açıklama | GET /me/recommendations/{id}/reasons | Yalnızca kullanıcı talep ettiğinde çağır. Yetkisiz veya süresi geçmiş gerekçeyi gösterme. |
@@ -36,11 +88,38 @@ Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve Disc
 
 Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçenekleri **İşe yaradı / Kısmen işe yaradı / İşe yaramadı**. Her iki grupta sırasıyla positive, mixed, negative gönderilir. Sunucu geçersiz değerleri reddeder.
 
-### Durum yönetimi
+### 2.1 Durumun tek sahibi
 
+- **URL ve gezinti geçmişi** — Seçili kategori ve kart URL’de, dönüş konumu ve odak geçmiş kaydında tutulur. Filtre değişince cursor sıfırlanır.
 - **Yerel** — Açık form, seçilen görsel, yükleme ilerlemesi ve bekleyen istek kimliği. Bağlantı kesilince formu ekranda tut. Yeniden denemede aynı gönderimi kullan.
 - **Sunucu** — Akış, denemeler, kayıtlar ve hafıza. Önbelleği hesap ve sorgu bazında ayır. Çıkışta bekleyen istekleri iptal et, özel veriyi temizle. Eski oturumun geç gelen yanıtını gösterme.
 - **Gizlilik** — Hafıza, sohbet ve davet bilgilerini kalıcı tarayıcı deposuna veya analitik loglarına yazma. Yetkisiz kartta güvenli bir “İçerik artık erişilebilir değil” mesajı göster.
+
+### 2.2 Ne zaman istek yapılır?
+
+- **Sorgu anahtarı** — Oturum nesli, kaynak, filtre veya kart kimliği ve cursor. Aynı anahtar için eş zamanlı okuma tek isteği paylaşır. Filtre değişince terk edilen isteği mümkünse iptal et. Geç sonuç etkin görünümü değiştiremez.
+- **Sayfalama** — Akışta (published_at, id) azalan sırada opak cursor kullan. Pilot önerisi ilk 12 karttan sonra en fazla iki otomatik ek sayfadır. Kullanıcı kaydırarak listenin sonuna yaklaştığında ve next_cursor varsa bir sayfa iste. Önceki yükleme bitmeden yenisini başlatma. Detay açıkken veya sekme görünmezken otomatik istek yok. İki başarılı ek sayfadan sonra yalnızca “Daha fazla göster” çalışır. Her dokunuş tek sayfa getirir. Son sayfada düğmeyi kaldır. Hata olursa otomatik döngüyü durdur ve aynı cursor için “Tekrar dene” sun. Bu kural yalnızca keşif akışındadır. Kartta ilk 5 denemeden sonrası kullanıcı isteğiyle gelir.
+- **Güncellik** — Yüklenmiş akışı sırf zaman geçtiği için tekrar çekme. Yeni filtre ilk sayfadan başlar. Detaya yeni girişte erişimi doğrula. Yerel kaydetme ve arşivleme sonuçlarını anında uygula. Yetki kaybı veya içerik kaldırma öğrenildiği anda ilgili veriyi temizle. Diğer kullanıcıların değişiklikleri bir sonraki ilgili sunucu yanıtında öğrenilir. Her yazma sunucuda yeniden yetkilendirilir.
+- **Görüntüleme** — GET, ön yükleme ve liste kartı CardView yazmaz. Görünür detay ve etkin sekme koşulunda pilot PUT isteği ekranı bekletmeden gider. Yanıt kaybında aynı işlem güvenle yinelenebilir. Kalıcı hata metriklerde izlenir. Deneme paylaşımı engellenmez.
+- **Hızlı kaydet/kaldır** — Kart başına tek yazma uçuşta olsun. Yeni dokunuşlarda ekranda son seçimi göster. Önceki yanıt gelince hâlâ fark varsa son seçimi gönder. Daha önce başlamış liste okuması bu işlemi geri alamaz.
+- **Yeniden deneme** — Okuma hatasında geçici ağ sorunu için en fazla bir otomatik tekrar önerilir. Yetki veya doğrulama hatasında tekrar yok. Kart ve deneme gönderiminde aynı mantıksal işlem aynı request_id ile tekrarlanır. Kart oluşturma için de sunucuda tekilleştirme gerekir. Sonucu belirsiz gönderimi yeni kimlikle otomatik tekrarlama.
+- **Hata ayrımı** — 401 oturumu yenileme yoluna götürür. 403/404 erişilemeyen veriyi kaldırır. 409 güncel durumu kontrol eder. 422 alan hatalarını gösterir. 429 sunucunun bekleme süresine uyar. Ağ kesilince form korunur. Kesin kaydetme hatasında geri al, belirsiz sonuçta yalnız ilgili kartı doğrula.
+
+### 2.3 Başarılı akışta tarayıcı istek bütçesi
+
+İlk açılış oturumlu, filtre önbellekte yok, detay pilot için uygun ve kullanıcı ilk sayfadan çıkmadan detayı açıp mevcut akışa döner. HTML, statik dosya ve medya istekleri JSON ve form çağrılarından ayrı ölçülür. Bunlar test hedefidir.
+
+| Eylem | Ek veri isteği | Gereksiz çağrı kontrolü |
+|---|---:|---|
+| İlk akışı doğrudan aç | 0 | Bir HTML yanıtı ilk sayfayı taşır. Sunucu tarafındaki sorgu maliyeti ayrıca ölçülür. |
+| Food filtresine geç | 1 | Diğer kategoriler çekilmez. |
+| Detayı aç | 2 | Bir detay GET ve bir pilot PUT. Denemeler ayrıca çekilmez. |
+| Kaydet | 1 | Tüm kayıt listesini tekrar okuma. |
+| Deneme formunu aç | 0 | Seçenekler kart kategorisinden belirlenir. |
+| Fotoğrafsız denemeyi paylaş | 1 | Sunucunun yanıtıyla güncelle. |
+| Mevcut akışa geri dön | 0 | Konum ve kaydetme durumu korunur. |
+
+Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 çağrı hedeflenir. İki seçenekte de kullanıcı işlemleri aynı maliyettedir. Her ek sayfa ve her manuel yenileme birer GET ekler. Kullanıcı iki otomatik yükleme sınırına ulaşırsa aynı B senaryosu 7 çağrıya çıkar.
 
 ## 3. Yoğun gün senaryosu · PoC sonrası
 
@@ -78,3 +157,17 @@ Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. B
 6. Agent özelliği kapalıyken PoC ekranları ek servis çağrısı olmadan çalışır.
 7. Kullanıcı istemeden kişisel açıklama isteği gönderilmez. Düğme ve sohbet aynı öneri için aynı doğrulanmış gerekçeleri döndürür.
 8. İzin iptalinde açık gerekçe kapanır. Geç dönen eski yanıt ekrana taşınmaz. Belirsiz düzeltme onaylanmadan tercih değişmez.
+9. Food yanıtı Life Hacks seçildikten sonra gelirse görünüm değişmez. Kaydetme, daha eski bir GET yüzünden geri alınmaz.
+10. Arka plan sekmesinde önceden açılan detay görüntüleme yazmaz. Kullanıcı geçiş yaptığında uygun kart için ilk kayıt oluşur.
+11. Arşivlenmiş kartta bekleyen deneme reddedilirse metin korunur. Kullanıcı kartı yeniden açmak zorunda kalmaz.
+12. §2.3 senaryosunda ağ günlüğünde aynı ilk sayfanın ikinci okuması, kart başına GET ve agent uç noktası çağrısı bulunmaz.
+13. İlk 12 kart ve iki tam ek sayfa sonrasında 36 kart görünür. Devam verisi olsa da düğmeye basmadan dördüncü sayfa istenmez. Son sayfa erken biterse ek istek yapılmaz.
+14. Akıştan açılan kartı geri tuşuyla kapatınca konum, odak ve otomatik yükleme sayacı değişmez. Aynı bağlantı yeni sekmede tam sayfa açılır.
+15. Kart formundan ayrılıp dönünce taslak geri gelir. Sayfa yenilenince metin korunur, fotoğraf tekrar istenir. Çıkıştan sonra başka hesap taslağı göremez.
+16. Başka bir kullanıcı kart yayımladığında açık akış yer değiştirmez. Manuel yenileme tek GET üretir. Hata olursa liste ve konum korunur.
+
+## 6. Performans kararı nasıl doğrulanır?
+
+Aynı sentetik veri, görseller, oturum, cihaz ve ağ profiliyle iki küçük prototipi karşılaştır. Önbelleği boş doğrudan giriş ile önbellekli geri dönüşü ayrı çalıştır. Birincil ölçü ilk kartın görünür ve kaydedilebilir olduğu andır. İkincil ölçüler LCP, etkileşim gecikmesi, düzen kayması, aktarılan HTML ve JS boyutu, API p95, sunucu işlem süresi ve sorgu sayısıdır.
+
+Önerilen deney her koşul için 30 tekrardır. Medyanı ve dağılımı birlikte raporla. Mobilde ilk kart süresi tekrarlanabilir biçimde iyileşiyorsa, geri dönüş ve sunucu maliyeti kabul edilebilirse B’yi koru. Kazanç ölçüm oynaklığında kalıyorsa A’yı seç. Pilot sırasında kaydedilen karta geri dönüş ve bağımsız deneme paylaşımını ayrıca izle. Bunlar mevcut SPEC başarı eşiklerini değiştirmez.
