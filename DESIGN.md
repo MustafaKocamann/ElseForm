@@ -237,13 +237,13 @@ components:
 
 ## Overview
 
-Bir fikri seçen kişi, nasıl uygulandığını ve başkalarının hangi koşullarda ne sonuç aldığını aynı kartta okuyabilmeli. Akışta fotoğraf, künye ve serif başlık fikri tanıtır. Detayda **Fikir** ve **Denemeler** aynı sol çizgiyi paylaşır. Her not kendi yazarıyla başlar. İlk denemenin de, sonradan eklenen çekincenin de yeri bellidir.
+Bir fikri seçen kişi, nasıl uygulandığını ve başkalarının hangi koşullarda ne sonuç aldığını aynı kartta okuyabilmeli. Akışta fotoğraf, künye ve serif başlık fikri tanıtır. Detayda **Fikir** ve **Denemeler** aynı sol çizgiyi paylaşır. Her denemenin ilk satırında sonuç ve yazar birlikte görünür. İlk denemenin de, sonradan eklenen çekincenin de yeri bellidir.
 
 Bu dosyanın YAML bölümü görsel değerlerin tek kaynağıdır. Aşağıdaki kurallar bu değerlerin hangi durumda birleştiğini tanımlar. [Ürün tasarımı §C–D](docs/design/PRODUCT_DESIGN_SPEC.md) akışları ve K1–K10 kabul senaryolarını, [SPEC R1–R8](docs/SPEC.md) ürün davranışını, [istemci sözleşmesi](docs/client/client_architecture_spec.md) veri ve gezinti sınırlarını belirler. [Yerel DESIGN.md alpha biçiminde](docs/design/design-spec.md) grup adları kendiliğinden tema veya medya sorgusu oluşturmaz.
 
 ## Colors
 
-Krem sayfadaki yeşil mürekkep kaynak fikri, kiremit çentikler kişisel notları ayırır. Koyu temada aynı işlevleri açık mürekkep ve açık yeşil taşır. Fotoğrafın üstüne metin, işlem veya rozet bindirme.
+Krem sayfadaki yeşil mürekkep kaynak fikri, kiremit çentikler kişisel notları ayırır. Koyu temada Fikir çizgisi açık yeşil (`action`), deneme çentikleri açık kiremit rengindedir (`accent`). Fotoğrafın üstüne metin, işlem veya rozet bindirme.
 
 **Tema çözümleme.** İlk boyamada `:root` için `colors.light` kullan. `(prefers-color-scheme: dark)` altında aynı adları `colors.dark` ile değiştir. Yerel tarayıcı kontrollerinin `color-scheme` değerini de eşleştir. Tercih yoksa açık tema geçerlidir. Kullanıcı ayarı, tarayıcı kaydı veya JavaScript ile tema tespiti gerekmez.
 
@@ -326,7 +326,7 @@ Akışta kartları boşluk ve opak yüzey ayırır. Detay diyaloğunda katman s�
 
 | Token | Davranış |
 |---|---|
-| `state-change` | Etkileşim rengini 120 ms içinde değiştir. Odak halkası anında görünür. |
+| `state-change` | Hover ve basış renklerini 120 ms içinde değiştir. Birincil düğme `control-disabled` durumuna girerken ve bu durumdan çıkarken metin ve dolgu renklerini birlikte, anında değiştir. Odak halkası anında görünür. |
 | `surface-enter` | Diyalog 180 ms içinde yerine gelir. Dikey mesafe en çok `spacing.dialog-travel-max`. |
 | `surface-exit` | Kapanış 120 ms sürer. Odak ve geçmiş değişimini animasyon sonuna bağlama. |
 | `reduced` | `prefers-reduced-motion: reduce` altında süre, gecikme ve yer değiştirme sıfır. Doğrudan kaydır. |
@@ -365,7 +365,7 @@ Sayfa dili `tr`. Ana içeriğe geçiş bağlantısı, adlandırılmış gezinme,
 ### InviteGate, Feed ve SavedList
 
 - **Davet** — “Bir fikir bul, dene ve nasıl gittiğini paylaş.” İlk katılımda görünen ad ve “Daveti kabul et” sun. Önizleme daveti tüketmez. Belirteci geçmişten temizle. Geçersiz, kullanılmış veya süresi dolmuş bağlantıda yeni bağlantının nasıl alınacağını anlat.
-- **Keşfet** — Başlık, Yenile, Tümü / Food / Life Hacks ve ilk kart. Görünür grup adıyla yerel radyo grubu veya [Radix RadioGroup](https://www.radix-ui.com/primitives/docs/components/radio-group) kullan. `data-state=checked` seçili görünümü alır. Tab gruba girer, oklar seçimi değiştirir. Başlangıçta Tümü seçilidir. Filtre URL'yi değiştirir, odağı korur ve imleci sıfırlar. Son seçim kazanır.
+- **Keşfet** — Başlık, Yenile, Tümü / Food / Life Hacks ve ilk kart. Görünür grup adıyla yerel radyo grubu veya [Radix RadioGroup](https://www.radix-ui.com/primitives/docs/components/radio-group) kullan. `data-state=checked` seçili görünümü alır. Tab gruba girer, oklar seçimi değiştirir. Açılışta URL'deki geçerli kategoriyi seç. Yalnızca kategori belirtilmemişse Tümü seçilidir. Filtre URL'yi değiştirir, odağı korur ve imleci sıfırlar. Son seçim kazanır.
 - **Liste** — En yeni yayın önce gelir. Yalnız Keşfet'te sınırlı otomatik yükleme, ardından “Daha fazla göster”. Detay açıkken veya sekme gizliyken dur. Otomatik eklemede odak sabit, elle eklemede ilk yeni başlıktadır. Son sayfada düğmeyi kaldır. Hatada otomatiği durdur ve aynı imleçle “Tekrar dene” sun.
 - **Yenile** — Yanıt gelene kadar liste ve konum sabit. Başarıda aynı filtreyle başa dön, ek sayfaları ve sayacı sıfırla. Hatada “Yenilenemedi. Önceki kartları görüyorsun.” Sekmeye veya listeye dönüşte kendiliğinden yenileme yok.
 - **Boş durumlar** — Filtrede “Bu kategoride henüz kart yok” ve “Tümünü göster”. Tümü boşsa “Henüz yayımlanmış kart yok” ve “Yenile”. Kaydedilenler'de “Yalnızca sen görebilirsin.” Liste boşsa “Henüz kart kaydetmedin” ve “Keşfet”.
@@ -383,14 +383,14 @@ Akıştan veya Kaydedilenler'den açıldığında karta özgü adres ve [Radix D
 1. Başlık → kategori ve yazar → Kaydet → tam fotoğraf → Fikir → farklılık → varsa malzeme ve süre → adımlar → Denedim → Denemeler.
 2. **Denedim** aynı detayda formu açar. Odağı “Nasıl sonuçlandı?” grubuna taşı. Başlangıçta seçim yok. Bir sonuç ve kısa not zorunlu. “Ne oldu, ikinci seferde neyi değiştirdin?” ipucunu nota bağla. Tek fotoğraf isteğe bağlı.
 3. **Sonucu paylaş** yanıtında kimliğe göre tekilleştir. Sonucu listenin başına koy, formu kapat, “Denemen paylaşıldı” duyur ve odağı “Tekrar denedim” düğmesine döndür. Yeniden açıldığında form boş gelir. Önceki denemeyi koru.
-4. **Vazgeç**, detay kapatma ve geri sırasında paylaşılmamış metin varsa “Notun paylaşılmadı. Çıkarsan silinecek.” göster. Önce “Yazmaya devam et”, sonra “Notu bırak ve çık”. İptalde metin ve odağı koru. Onayda yalnız istenen çıkışı tamamla. Form kapanınca odağı tetikleyiciye döndür.
+4. **Vazgeç**, detay kapatma ve geri sırasında formda not varsa çıkmadan önce uyar. Not henüz gönderilmediyse veya gönderim kesin olarak reddedildiyse “Notun paylaşılmadı. Çıkarsan silinecek.” göster. Sonuç belirsizse “Paylaşım sonucu doğrulanamadı. Çıkarsan formdaki metin silinecek.” göster. Önce “Yazmaya devam et”, sonra “Notu bırak ve çık”. İptalde metin ve odağı koru. Onayda yalnız istenen çıkışı tamamla. Form kapanınca odağı tetikleyiciye döndür.
 5. Her satırda sonuç ve yazar, tam not, varsa fotoğraf. Sıfır sonuçta “Henüz deneme paylaşılmadı”. Devamı yalnız “Daha fazla deneme göster” ile yüklenir.
 
 ### CardForm, Kartlarım ve İnceleme
 
 **Paylaş** sırası kategori → başlık → tek zorunlu fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Malzeme boşsa gerekenleri adımlarda anlatmayı hatırlat. Kalıcı etiket, seçili dosya önizlemesi, değiştir ve kaldır sun. Hatalı kart fotoğrafını yenilemek gerekir. Deneme fotoğrafı kaldırılabilir.
 
-Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `aria-invalid` ve `aria-describedby` ile hata ve ipucunu ilişkilendir. Dosya hatasında metni koru. Aynı hesap, sekme ve oturumda geri getirilen kart taslağı için “Metnin geri geldi. Fotoğrafı yeniden seç.” Depolama kapalıysa yenileme riskini açıkla. Deneme notu için kalıcı kurtarma sözü verme.
+Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `aria-invalid` ve `aria-describedby` ile hata ve ipucunu ilişkilendir. Dosya hatasında metni koru. Aynı hesap, sekme ve oturumda kart taslağına dönünce bellekteki fotoğrafı koru. Yenileme sonrası metin geri gelmiş ancak önceden seçilen fotoğraf artık bellekte yoksa “Metnin geri geldi. Fotoğrafı yeniden seç.” göster. Depolama kapalıysa yenileme riskini açıkla. Deneme notu için kalıcı kurtarma sözü verme.
 
 | Durum | Görünüm ve izinli işlem |
 |---|---|
@@ -403,9 +403,11 @@ Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `ar
 
 ### Ortak durumlar ve veri sınırı
 
+401, 403 ve 404 yanıtlarında veya hesap değiştiğinde oturum ve erişim kuralları önceliklidir. Erişilemeyen içeriği listede tutma, eski isteği tekrarlama. Geri alma işlemi veya geç gelen yanıt temizlenen veriyi geri getirmesin.
+
 | Koşul | Kurtarma |
 |---|---|
-| İlk veri bekleniyor / bozuk görsel | Gerçek oranlarda sabit yer tutucu ve tek yükleme duyurusu. “Fotoğraf yüklenemedi” durumunda başlık ve eylemler çalışır. |
+| İlk veri bekleniyor / bozuk görsel | Gerçek oranlarda sabit yer tutucu ve tek yükleme duyurusu. İncelemede zorunlu fotoğraf görüntülenene kadar “Onayla” düğmesini devre dışı bırak ve nedenini göster. “Fotoğraf yüklenemedi” durumunda başlık ve diğer izinli eylemler çalışır. |
 | Ağ hatası / belirsiz gönderim | Listeyi veya formu koru. Aynı kart veya deneme gönderimini aynı `request_id` ile tekrar et. Düzeltilmiş içerik veya yeni deneme ayrı işlemdir. |
 | 401 / 403 / 404 | Oturum bitince özel veriyi temizle ve yeniden erişime yönlendir. Erişim yoksa kaynak ve diğer notları kaldır. “İçerik artık erişilebilir değil” dışında ayrıntı verme. |
 | 409 / 422 / 429 | Sırasıyla yalnız ilgili kaydı doğrula, alan hatalarını göster veya sunucunun bekleme süresini açıklayıp gönderimi kapat. |

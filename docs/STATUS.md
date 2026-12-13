@@ -1,14 +1,16 @@
 # ElseForm — Proje durumu
 
-**13 Aralık 2026 · Deneme Defteri onaylandı**
+**13 Aralık 2026 · Deneme Defteri denetimindeki sekiz bulgu giderildi**
 
-- **Tamamlanan iş** — [DESIGN.md](../DESIGN.md) görsel değerlerin tek kaynağı oldu. [Ürün tasarım spesifikasyonu](design/PRODUCT_DESIGN_SPEC.md) akışları ve kabul ölçütlerini koruyor. [Görsel referans](design/atmospheric-glass.md), [AGENTS.md](../AGENTS.md) ve bu kayıt eşitlendi.
-- **Karar** — Fikri, uygulamayı ve ayrı kişisel sonuçları aynı kartta tutan Deneme Defteri seçildi. İki tema aynı anlamları ve bileşenleri kullanıyor.
-- **Doğrulama** — Yerel alpha biçimine göre YAML, bölüm sırası, 34 bileşen ve durum tanımındaki 68 başvuru, 66 kontrast çifti ve bağlantılar kontrol edildi. K1–K10 matrisi değişmedi. Teknoloji eşlemeleri belge düzeyinde incelendi. Frontend kodu veya bağımlılık eklenmedi.
+- **Tamamlanan iş** — [DESIGN.md](../DESIGN.md) ve bu kayıt güncellendi. İnceleme, erişim kaybı, belirsiz gönderim, düğme geçişi, URL filtresi ve taslak fotoğrafı kuralları netleştirildi. Deneme satırının sırası ve koyu tema açıklaması düzeltildi.
+- **Karar** — Eksik incelemeyi önlemek için zorunlu fotoğraf görünene kadar onay kapalı kalır. Erişim kaybında eski içerik geri getirilmez. Yanıt kaybında kullanıcıya paylaşımın başarısız olduğu söylenmez.
+- **Doğrulama** — YAML önceki sürümle bayt düzeyinde aynı. 10 bölümün sırası, 34 bileşen ve durum tanımındaki 68 başvuru, iki temada 66 kontrast çifti ve yerel bağlantılar kontrol edildi. K1–K10 matrisi değişmedi. Frontend kodu veya bağımlılık eklenmedi.
 - **Açık karar** — Fotoğrafa özgü bilginin metin eşdeğeri, arşiv erişimi ve saklama, güvenlik nedeniyle kapatma ve bildirim süreci için ürün tasarımı §D4 geçerli.
 - **Sonraki adım** — Uygulama öncesi yerel yazı dosyalarının lisansını, Türkçe gliflerini ve aktarım boyutunu doğrula. K1–K10, cihaz ve erişilebilirlik kontrolleri çalışan arayüzü bekliyor.
 
 ## Önceki çalışmalar
+
+13 Aralık 2026 — Deneme Defteri onaylandı. [DESIGN.md](../DESIGN.md) görsel değerlerin tek kaynağı oldu. [Görsel referans](design/atmospheric-glass.md), [AGENTS.md](../AGENTS.md) ve ürün tasarımı eşitlendi.
 
 13 Aralık 2026 — [Ürün tasarım spesifikasyonu](design/PRODUCT_DESIGN_SPEC.md) hazırlandı. [INTENT](INTENT.md) içindeki fotoğraf sorusu SPEC R2 ile eşitlendi.
 
