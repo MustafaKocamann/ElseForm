@@ -1,8 +1,8 @@
 # ElseForm | 01 · Veri mimarisi
 
-**v0.5 · Veri sözleşmesi**
+**v0.6 · Veri sözleşmesi**
 
-**Uyumluluk** — SPEC v0.2 · 01 Veri v0.5 · 02 İstemci v0.6 · 03 Agent ve hafıza v0.5
+**Uyumluluk** — SPEC v0.3 · TECH_STACK v1.0 · 01 Veri v0.6 · 02 İstemci v0.7 · 03 Agent ve hafıza v0.6
 
 Bu belge kayıtların kaynağını, sahipliğini ve yaşam döngüsünü tanımlar. İstemci davranışı 02’de, hafıza politikası 03’te tanımlanır.
 
@@ -25,7 +25,7 @@ Bir gerçeğin tek yazma kaynağı olsun. Hesaplanabilen bilgiyi sorgula. Kaynak
 
 ## 1. İki aşama, tek veri kaynağı
 
-**PoC** — Davetli kullanıcı, kart, güvenlik incelemesi, deneme, özel kaydetme ve pilot ölçümü. Uygulama sunucusu tek ilişkisel veritabanına ve özel görsel deposuna erişir. PostgreSQL öneridir. Akış yayın tarihine göre sıralanır.
+**PoC** — FastAPI, SQLAlchemy ve Psycopg 3 üzerinden tek PostgreSQL veritabanına erişir. Alembic şemayı yönetir. Özel görsel deposuna yalnız backend erişir. Next.js veriyi FastAPI üzerinden alır. Davet, kart, inceleme, deneme, kaydetme ve pilot ölçümü aynı backend içindedir. Akış yayın tarihine göre sıralanır.
 
 **PoC doğrulanınca** — Soru yanıtlama ve topluluk kartı önerileri için kullanıcı profili, izinler, davranış olayları ve hafıza eklenir. İlk sürümde metin araması ve SQL yeterliliği örnek sorgularla sınanır. Ayrı vektör deposu ve Redis başlangıç bağımlılığı değildir.
 

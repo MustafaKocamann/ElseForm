@@ -1,8 +1,8 @@
 # ElseForm | 02 · İstemci mimarisi
 
-**v0.6 · İstemci sözleşmesi**
+**v0.7 · İstemci sözleşmesi**
 
-**Uyumluluk** — SPEC v0.2 · 01 Veri v0.5 · 02 İstemci v0.6 · 03 Agent ve hafıza v0.5
+**Uyumluluk** — SPEC v0.3 · TECH_STACK v1.0 · 01 Veri v0.6 · 02 İstemci v0.7 · 03 Agent ve hafıza v0.6
 
 İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. Rotalar ve API adları öneridir.
 
@@ -21,7 +21,7 @@ Aşağıdaki sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uyg
 
 ## 0. Mimari karar ve sınırları
 
-**Öneri B · İlk görünümü sunucuda hazırla, sonraki etkileşimleri istemcide yönet.** Varsayım, oturumlu bir mobil web pilotu ve aynı uygulamada HTML ile JSON sunabilen bir sunucudur. Framework ve platform seçimi açık. Pilotun asıl akışı, keşifte bulunan bir fikre geri dönüp deneme paylaşmaktır.
+**Seçilen yaklaşım B · Next.js + FastAPI** — Next.js ilk görünümü sunucuda hazırlar. React etkileşimleri, TanStack Query sunucu verisini yönetir. Pilot akışı, keşifte bulunan bir fikre geri dönüp deneme paylaşmaktır.
 
 | Ölçüt | A · İstemcide çalışan SPA | B · Sunucuda ilk görünüm + etkileşimli istemci |
 |---|---|---|
@@ -31,7 +31,7 @@ Aşağıdaki sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uyg
 | Zayıf ağ ve cihaz | İlk veriyi görmek için JS çalışması ve ek bir ağ turu gerekebilir. | Doğrudan bağlantıda içerik daha erken görünebilir. Aşırı başlangıç verisi ve yavaş sunucu kazancı silebilir. |
 | Büyüme | Statik barındırma veya ayrı mobil istemci önceliğinde güçlü aday. | Ekran bazında geliştirme ve aynı iş kurallarını farklı istemcilerle paylaşma olanağı. |
 
-**Neden B?** İlk anlamlı kartı göstermek için tarayıcıdaki veri isteğini beklememeyi hedefliyoruz. Sunucu render katmanı ve API aynı yetki kontrollü uygulama servislerini doğrudan çağırır. Ayrı BFF, global store, WebSocket veya periyodik polling eklenmez. Bu seçim bir performans hipotezidir. §6’daki ölçümde kazanım çıkmazsa daha basit dağıtılan A tercih edilir.
+**Neden B?** İlk kartın gösterimi için tarayıcıdan ikinci bir veri isteği yapmayı önler. Next.js sunucusu oturum bağlamını FastAPI’ye iletir. İş kuralları, yetkilendirme ve veri erişimi FastAPI’de kalır. Ayrı BFF, global store, WebSocket veya periyodik polling eklenmez. Sunucular arası HTTP maliyeti vardır. Hız kazanımı henüz ölçülmedi.
 
 ## 1. Ekranlar ve kapsam
 
@@ -70,7 +70,7 @@ Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve Disc
 
 ## 2. Ekran ve API sözleşmesi
 
-Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Aynı anahtar ve zaman damgasıyla istemci önbelleği başlatılır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez.
+Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Aynı anahtar ve zaman damgasıyla istemci önbelleği başlatılır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez. Tarayıcı /api yoluyla FastAPI’ye erişir. İlk SSR sorgusu sunucu tarafında doğrudan FastAPI’ye gider.
 
 | İşlem | Önerilen istek | Başarı ve hata davranışı |
 |---|---|---|
@@ -123,7 +123,7 @@ Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçene
 | Fotoğrafsız denemeyi paylaş | 1 | Sunucunun yanıtıyla güncelle. |
 | Mevcut akışa geri dön | 0 | Konum ve kaydetme durumu korunur. |
 
-Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 çağrı hedeflenir. İki seçenekte de kullanıcı işlemleri aynı maliyettedir. Her ek sayfa ve her manuel yenileme birer GET ekler. Kullanıcı iki otomatik yükleme sınırına ulaşırsa aynı B senaryosu 7 çağrıya çıkar.
+Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 çağrı hedeflenir. İki seçenekte de kullanıcı işlemleri aynı maliyettedir. Her ek sayfa ve her manuel yenileme birer GET ekler. Kullanıcı iki otomatik yükleme sınırına ulaşırsa aynı B senaryosu 7 çağrıya çıkar. İlk HTML için Next.js sunucusunun FastAPI’ye yaptığı istek tarayıcı bütçesine dahil değildir.
 
 ## 3. Yoğun gün senaryosu · PoC sonrası
 
@@ -177,8 +177,6 @@ Açık tercih değişikliğini sunucu onayladığında ayarları hemen yenile. B
 20. Oturum A’nın recommendation_id değeri oturum B’de açıklama açmaz. save_count null olduğunda sayı veya popülerlik iddiası gösterilmez.
 21. Kaydetme ve deneme, ilgili işlemin dışında davranış POST isteği üretmez. Aynı süre olayının ağ tekrarı ikinci kayıt oluşturmaz.
 
-## 6. Performans kararı nasıl doğrulanır?
+## 6. İlk sürüm doğrulaması
 
-Aynı sentetik veri, görseller, oturum, cihaz ve ağ profiliyle iki küçük prototipi karşılaştır. Önbelleği boş doğrudan giriş ile önbellekli geri dönüşü ayrı çalıştır. Birincil ölçü ilk kartın görünür ve kaydedilebilir olduğu andır. İkincil ölçüler LCP, etkileşim gecikmesi, düzen kayması, aktarılan HTML ve JS boyutu, API p95, sunucu işlem süresi ve sorgu sayısıdır.
-
-Önerilen deney her koşul için 30 tekrardır. Medyanı ve dağılımı birlikte raporla. Mobilde ilk kart süresi tekrarlanabilir biçimde iyileşiyorsa, geri dönüş ve sunucu maliyeti kabul edilebilirse B’yi koru. Kazanç ölçüm oynaklığında kalıyorsa A’yı seç. Pilot sırasında kaydedilen karta geri dönüş ve bağımsız deneme paylaşımını ayrıca izle. Bunlar mevcut SPEC başarı eşiklerini değiştirmez.
+Playwright ile ilk HTML’de kartları, hydration sonrasında gereksiz tekrar isteği olmadığını ve geri dönüşte konumun korunduğunu doğrula. PoC’de ikinci bir SPA prototipi veya sürekli performans izleme kurulmaz. Performans sorunu ortaya çıkarsa ilk kartın kullanılabilir olma süresi, sunucular arası gecikme ve aktarılan veri boyutunu aynı cihaz ve ağ koşullarında karşılaştır.

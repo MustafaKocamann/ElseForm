@@ -1,10 +1,12 @@
 # ElseForm | 03 · Agent ve hafıza mimarisi
 
-**v0.5 · PoC sonrası agent sözleşmesi**
+**v0.6 · PoC sonrası agent sözleşmesi**
 
-**Uyumluluk** — SPEC v0.2 · 01 Veri v0.5 · 02 İstemci v0.6 · 03 Agent ve hafıza v0.5
+**Uyumluluk** — SPEC v0.3 · TECH_STACK v1.0 · 01 Veri v0.6 · 02 İstemci v0.7 · 03 Agent ve hafıza v0.6
 
 Aşağıdaki servis sınırları ve varsayılanlar tasarım önerisidir.
+
+**Teknoloji sınırı** — LangGraph PoC sonrasına seçildi. PoC’de agent paketi, checkpoint tabloları, model değerlendirmesi veya izleme SDK’sı kurulmaz. İleride PostgreSQL checkpoint kullanılırsa oturum sona erdiğinde geçici konuşma içeriği ve türetilmiş kopyalar da temizlenmelidir. Checkpoint, kullanıcı tercihinin kalıcı kaynağı değildir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
 
