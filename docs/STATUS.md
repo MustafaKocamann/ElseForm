@@ -1,13 +1,16 @@
 # ElseForm — Proje durumu
 
-**13 Aralık 2026 · Skill seçimi**
+**13 Aralık 2026 · Ürün tasarımı onay bekliyor**
 
-- **Tamamlanan iş** — [AGENTS.md](../AGENTS.md) içinde Skill Usage Policy tanımlandı. STATUS.md güncellendi.
-- **Karar** — Skill seçimi çalışma kurallarında kalacak. Tasarım sistemi ayrı tutulacak.
-- **Doğrulama** — Örnek skill adları yerel katalogla karşılaştırıldı. [CODE_STANDARDS.md](CODE_STANDARDS.md) artık mevcut ve incelendi.
-- **Açık konu ve sonraki adım** — Ürün tasarım yönlerini karşılaştır ve spesifikasyonu onaya sun.
+- **Tamamlanan iş** — [Ürün tasarım spesifikasyonu](design/PRODUCT_DESIGN_SPEC.md) hazırlandı. [INTENT](INTENT.md) içindeki fotoğraf sorusu SPEC R2 ile eşitlendi. [Görsel örnek](design/atmospheric-glass.md), [AGENTS.md](../AGENTS.md) ve STATUS.md güncellendi.
+- **Öneri** — Üç yön arasından Deneme Defteri seçildi. Fikrin nasıl uygulandığını ve farklı kişilerin sonuçlarını aynı kartta okuma ihtiyacına öncelik veriyor.
+- **Doğrulama** — Yerel bağlantılar, renk çiftleri, R1–R8 kapsamı ve istemci istek bütçesi kontrol edildi. Yalnız belgeler değişti. Çalışan arayüz, erişilebilirlik ve hız ölçümleri henüz yok.
+- **Açık karar** — Tasarım onayı bekleniyor. Yalnız fotoğrafta kalan bilginin metin karşılığı, arşiv erişimi ve güvenlik süreci için spesifikasyon §D4’e bak.
+- **Sonraki adım** — Tasarım yönünü ve kabul hedeflerini kullanıcıyla kesinleştir. Frontend kodu ve DESIGN.md bu aşamanın dışında.
 
 ## Önceki çalışmalar
+
+13 Aralık 2026 — [AGENTS.md](../AGENTS.md) içinde Skill Usage Policy tanımlandı. Örnek skill adları yerel katalogla karşılaştırıldı. [CODE_STANDARDS.md](CODE_STANDARDS.md) artık mevcut ve incelendi.
 
 13 Aralık 2026 — [TESTING.md](TESTING.md) oluşturuldu. Yerelde risk bazlı testler, PR’da zorunlu CI ve pilot sayım sınırları tanımlandı. Paket komutları ve CI kurulumu bekliyor.
 

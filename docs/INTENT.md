@@ -24,7 +24,7 @@ Kullanıcılar, uygulanabilir ve ilgi çekici bir fikirle karşılaştıklarınd
 
 - Görsel, başlık ve kısa uygulama açıklamasıyla kart oluşturma.
 - Keşif akışında diğer kullanıcıların kartlarını görüntüleme.
-- Bir karta bağlı deneme sonucu paylaşma ve görüntüleme.
+- Bir karta bağlı deneme sonucu paylaşma ve görüntüleme. [SPEC R2](SPEC.md) uyarınca sonuç ve kısa not zorunlu, tek fotoğraf isteğe bağlıdır.
 
 ## Out of Scope
 
@@ -44,5 +44,4 @@ Kullanıcılar, uygulanabilir ve ilgi çekici bir fikirle karşılaştıklarınd
 ## Open Questions
 
 - İlk pilot hangi kullanıcı segmenti ve içerik kategorisiyle başlamalı?
-- Deneme sonuçlarında görsel zorunlu olmalı mı?
 - Kullanıcıları fikirleri denemeye ve sonuçlarını paylaşmaya ne motive edecek?

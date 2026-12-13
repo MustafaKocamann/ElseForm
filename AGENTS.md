@@ -9,6 +9,7 @@
 | Ne geliştiriyoruz, kimin hangi sorununu çözüyoruz? | docs/INTENT.md |
 | Nerede kaldık, sırada ne var? | docs/STATUS.md |
 | PoC kapsamı, gereksinimler ve kabul kriterleri neler? | docs/SPEC.md |
+| Ürün tasarımı, görsel kurallar ve ekran kabul ölçütleri neler? | docs/design/PRODUCT_DESIGN_SPEC.md |
 | Hangi teknolojileri neden seçtik? | docs/TECH_STACK.md |
 | Veri nasıl üretilir, saklanır ve silinir? | docs/data/architecture_spec.md |
 | Ekranlar, istemci durumu ve API iletişimi nasıl çalışır? | docs/client/client_architecture_spec.md |
