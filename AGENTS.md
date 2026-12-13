@@ -67,6 +67,8 @@ Doğrudan ve dolaylı etkileri incele. Yetki dahilinde kodu, testleri, kabul kri
 
 Teslimde değişen dosyaları, doğrulama sonuçlarını, önemli sapmaları ve açık konuları özetle. Her alana bir durum ata. Aynı durumları gruplayabilirsin.
 
+Yineleme işlemi için geçici yeni dosyalar, komut dosyaları veya yardımcı dosyalar oluşturursanız, görevin sonunda bu dosyaları silerek temizleyin.
+
 No Impact · Impact Resolved · Action Required · Decision Required · Not Verified
 
 Gerçekleri varsayımlardan ayır. Engeller için kanıt ve uygulanabilir alternatif sun.

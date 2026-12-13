@@ -1,0 +1,6 @@
+Gereksiz karmaşıklıktan (over-engineering) kaçının. Yalnızca doğrudan talep edilen veya açıkça gerekli olan değişiklikleri yapın. Çözümlerinizi basit ve odaklanmış tutun:
+
+- Kapsam: İstenenlerin ötesinde yeni özellikler eklemeyin, kod üzerinde yeniden yapılandırma (refactoring) yapmayın veya "iyileştirmeler" gerçekleştirmeyin. Bir hatayı düzeltirken çevresindeki kodları temizlemenize gerek yoktur. Basit bir özellik için fazladan yapılandırma seçenekleri eklemeyin.
+- Dokümantasyon: Değiştirmediğiniz kodlara dokümantasyon dizeleri (docstrings), yorum satırları veya tür ek açıklamaları (type annotations) eklemeyin. Yorumları yalnızca mantığın kendi kendini açıklamadığı durumlarda kullanın.
+- Savunmacı programlama (defensive coding): Gerçekleşmesi mümkün olmayan senaryolar için hata yönetimi, yedek mekanizmalar veya doğrulama kontrolleri eklemeyin. Kendi kodunuza ve kullandığınız çatının (framework) sunduğu garantilere güvenin. Doğrulama işlemlerini yalnızca sistem sınırlarında (kullanıcı girişi, harici API'ler gibi) gerçekleştirin.
+- Soyutlamalar: Tek seferlik işlemler için yardımcı fonksiyonlar (helper), araçlar (utility) veya soyutlamalar oluşturmayın. Gelecekte ortaya çıkabilecek varsayımsal gereksinimleri öngörerek tasarım yapmayın. Doğru karmaşıklık seviyesi, mevcut görev için gereken minimum düzeydir.
