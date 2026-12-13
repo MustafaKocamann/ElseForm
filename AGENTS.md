@@ -1,120 +1,72 @@
-# AGENTS.md — ElseForm Ajan Çalışma İlkeleri
+# ElseForm — Ajan çalışma ilkeleri
 
-## 1. Bağlam ve Dayanaklandırma
+## Where to Find Things
 
-- İddialarda bulunmadan veya kodda değişiklik yapmadan önce ilgili kaynak dosyalarını, yapılandırmaları, testleri ve teknik spesifikasyonları inceleyin.
-- Dosya içeriklerini, API'leri, bağımlılıkları, araç parametrelerini veya yürütme sonuçlarını asla uydurmayın.
-- Yalnızca mevcut görevle ilgili dokümantasyonu bağlama dahil edin.
-- Projenin mimarisine, gereksinimlerine ve mühendislik standartlarına uyun.
+Önce görevle ilgili kaynağı seç. Yalnızca ilgili bölümleri, kaynak kodu, yapılandırmaları ve testleri incele.
 
-## 2. Araç Yürütme
+| Soru | Kaynak |
+| --- | --- |
+| Ne geliştiriyoruz, kimin hangi sorununu çözüyoruz? | docs/INTENT.md |
+| Nerede kaldık, sırada ne var? | docs/STATUS.md |
+| PoC kapsamı, gereksinimler ve kabul kriterleri neler? | docs/SPEC.md |
+| Hangi teknolojileri neden seçtik? | docs/TECH_STACK.md |
+| Veri nasıl üretilir, saklanır ve silinir? | docs/data/architecture_spec.md |
+| Ekranlar, istemci durumu ve API iletişimi nasıl çalışır? | docs/client/client_architecture_spec.md |
+| Agent hangi verilere erişir, neyi hatırlar ve unutur? | docs/agent/memory_architecture_spec.md |
+| Kod standartları ve test politikası neler? | docs/CODE_STANDARDS.md, docs/TESTING.md |
+| Hangi komut nerede çalışır? | İlgili paketin package.json, pyproject.toml ve CI yapılandırması |
 
-- Desteklendiği ve güvenli olduğu her durumda bağımsız araç çağrılarını paralel olarak yürütün.
-- Bağımlı işlemleri sıralı olarak yürütün.
-- Çakışma oluşabilecek durumlarda paylaşılan dosyalara veya değiştirilebilir kaynaklara paralel yazma işlemlerinden kaçının.
-- Araç sonuçlarına güvenmeden önce bunları doğrulayın.
-- Yeni kanıtlar önceki varsayımları geçersiz kıldığında uygulama yaklaşımını yeniden değerlendirin.
+Eksik belgeyi, API’yi, bağımlılığı, komutu veya sonucu varsayma. Çelişkileri bildir. Yalnızca kararı etkileyen belirsizliklerde açıklama iste.
 
-## 3. Planlama ve Yürütme
+## Çalışma akışı
 
-- Basit görevlere gereksiz planlama yapmadan doğrudan yanıt verin.
-- Karmaşık veya bileşenler arası değişiklikler için bir plan, bağımlılıklar, kabul kriterleri ve doğrulama adımları belirleyin.
-- Gereksinimleri karşılayan en küçük tutarlı değişikliği yapın.
-- Ölçülebilir performans iyileştirmeleri mümkün olduğunda doğruluk, güvenlik, okunabilirlik ve mevcut davranışsal sözleşmelerden ödün vermeden görev kapsamındaki fonksiyonları optimize edin.
-- Erken optimizasyondan, ilgisiz refactoring işlemlerinden, gereksiz soyutlamalardan ve kapsam genişletmeden kaçının.
-- Performans, sürdürülebilirlik, kaynak tüketimi ve uygulama karmaşıklığı arasındaki trade-off'ları değerlendirin.
-- Kabul kriterleri karşılanana veya ilerlemeyi gerçekten engelleyen bir durum tespit edilene kadar devam edin.
-- Uzun süreli görevlerde anlamlı ilerlemeleri, kararları, engelleri ve kalan işleri belirlenen ilerleme belgesine kaydedin.
+- Basit işi doğrudan yap. Karmaşık işte planı, bağımlılıkları, kabul kriterlerini ve doğrulamayı belirle.
+- Onaylı kapsamda en küçük tutarlı değişikliği yap. İlgisiz refactoring, erken optimizasyon ve gereksiz bağımlılıklardan kaçın.
+- Güvenli ve bağımsız işlemleri paralel yürüt. Bağımlı işlemleri ve çakışabilecek yazmaları sırala.
+- Sonuçları doğrula. Yeni kanıtla yaklaşımını düzelt. Hatayı teşhis et, yalnızca gerekçeli tekrar yap. Engellenmeyen işlere devam et.
 
-## 4. Otonomi ve Onay Sınırları
+## Yetki sınırları
 
-**Ajan aşağıdaki işlemleri bağımsız olarak gerçekleştirebilir:**
+Kapsam içinde dosyaları incele, yerel değişiklik ve geri alınabilir düzeltme yap, kontrolleri çalıştır ve ilgili belgeleri eşitle.
 
-- Repository dosyalarını okumak ve aramak.
-- Onaylanan görev kapsamındaki yerel dosyaları değiştirmek.
-- Yerel build, lint, type checking ve test işlemlerini çalıştırmak.
-- Hataları teşhis etmek ve geri alınabilir düzeltmeler uygulamak.
-- Mevcut davranışsal sözleşmeleri koruyarak görev kapsamındaki fonksiyonları optimize etmek.
-- İlgili proje dokümantasyonunu güncellemek.
-- Değişiklik etki analizi gerçekleştirmek ve onaylanan kapsam içerisinde etkilenen dokümanları senkronize etmek.
+Aşağıdaki işlemler açık onay gerektirir.
 
-**Aşağıdaki işlemlerden önce kullanıcının açık onayı gereklidir:**
+- Yıkıcı veya zor geri alınan işlemler, branch, veritabanı veya önemli dosya silme ve yıkıcı migration.
+- Git push, PR açma, sürüm yayımlama, production veya paylaşılan ortam değişikliği.
+- Finansal, gizlilikle ilgili veya operasyonel sonuç doğuran dış eylemler.
+- Görev sınırını aşan ürün, mimari veya davranış değişiklikleri. Gelecekteki gereksinimleri PoC’ye taşıma.
 
-- Yıkıcı veya geri alınması zor işlemleri gerçekleştirmek.
-- Branch'leri, veritabanlarını veya önemli proje dosyalarını silmek.
-- Git push gerçekleştirmek, pull request oluşturmak veya sürüm yayınlamak.
-- Production altyapısını veya paylaşılan ortamları değiştirmek.
-- Yıkıcı veritabanı migration işlemleri yürütmek.
-- Finansal, gizlilikle ilgili veya operasyonel sonuçları olan dış eylemlerde bulunmak.
-- Onaylanan ürün kapsamını, mimari kararları veya davranışsal sözleşmeleri yetkilendirilmiş görevin dışına çıkaracak şekilde değiştirmek.
+## Doğrulama
 
-Engellerle karşılaşıldığında yıkıcı işlemleri kısayol olarak kullanmayın.
+- Risk ve kapsamla orantılı lint, tip, test ve build kontrollerini ilgili dizinde çalıştır. Komutları proje yapılandırmasından doğrula.
+- Testleri zayıflatma, atlama veya kaldırma. Değişikliğinin yol açtığı regresyonları gider.
+- Optimizasyonda doğruluk, güvenlik ve okunabilirliği koru. Kazanımı önce/sonra ölçümleri ve regresyon testleriyle doğrula. Maliyet ve karmaşıklık etkisini belirt.
+- Kabul kriterleri sağlanana veya gerçek bir engel kalana kadar devam et. Çalışmayan kontrolü başarılı sayma.
 
-## 5. Doğrulama ve Kalite
+## Yaşayan durum kaydı — docs/STATUS.md
 
-- `CODE_STANDARDS.md` belgesine ve geçerli test politikalarına uyun.
-- Değişikliğin kapsamı ve riskiyle orantılı doğrulama kontrolleri çalıştırın.
-- Uygulama hatalarını gizlemek için testleri değiştirmeyin, atlamayın, zayıflatmayın veya kaldırmayın.
-- Mevcut değişikliklerin yol açtığı regression'ları düzeltin.
-- Performans optimizasyonlarını uygun benchmark, profiling ve regression testleriyle doğrulayın.
-- Performans iyileştirmelerini mümkün olduğunda değişiklik öncesi ve sonrası ölçümlerle karşılaştırın.
-- İlgili kontroller başarıyla yürütülmedikçe doğrulamanın başarılı olduğunu iddia etmeyin.
+Proje işine başlarken güncel durumu oku. İlk değişiklikte dosya yoksa oluştur. Her tamamlanan işte ve uzun görevlerin önemli dönüm noktalarında güncelle.
 
-## 6. Hata Yönetimi ve Kurtarma
+Tarih · Tamamlanan iş · Karar ve gerekçe · Etkilenen dosyalar · Doğrulama · Engel veya açık karar · Sonraki adım
 
-- Yeniden denemeden önce hataların nedenlerini araştırın.
-- Uygun olduğunda geçici hataları yeniden deneyin.
-- Yeni bir kanıt üretmeyen tekrarlı denemelerden kaçının.
-- Kritik olmayan bir bağımlılık engellendiğinde bağımsız görevlere devam edin.
-- Çözülemeyen engelleri kanıtlar ve uygulanabilir alternatiflerle birlikte kullanıcıya bildirin.
+Güncel özeti üstte tut. Eski durumları düzelt, ayrıntılar için ilgili belgeye yönlendir. Salt okuma ve sohbet için kayıt açma. Durum güncellemesi kendi başına yeni kayıt üretmez.
 
-## 7. Öz Düzeltme ve Raporlama
+## Değişiklik etki analizi ve teslim
 
-- Uygulamayı, sonuçları veya kararları etkileyen önemli hataları düzeltin.
-- Doğrulanmış gerçekleri varsayımlardan ayırın.
-- Tamamlanan değişiklikleri, doğrulama sonuçlarını, çözülmemiş sorunları ve teknik spesifikasyonlardan önemli sapmaları raporlayın.
-- Performans optimizasyonları gerçekleştirildiğinde ölçülebilir kazanımları ve ilgili trade-off'ları raporlayın.
-- Proje notlarını güncel tutun ve yetkilendirildiğinde geçerliliğini yitirmiş yönergeleri kaldırın.
-- Değişiklik etki analizi sonuçlarını, etkilenen bileşenleri ve kullanıcı kararı gerektiren açık konuları raporlayın.
+Her belge güncellemesinde ve mimariyi, davranışı veya sözleşmeleri etkileyen kod değişikliklerinde şu yedi alanı kontrol et.
 
-## 8. Değişiklik Etki Analizi ve Dokümantasyon Tutarlılığı (Change Impact Analysis)
+1. Dokümantasyon tutarlılığı
+2. Veri modeli ve yaşam döngüsü
+3. API sözleşmeleri
+4. Agent ve hafıza
+5. Güvenlik ve gizlilik
+6. Testler ve kabul kriterleri
+7. PoC kapsamı
 
-Her dokümantasyon güncellemesinde ve mimari kararları, sistem davranışını veya bileşenler arası sözleşmeleri etkileyen kod değişikliklerinde, aşağıdaki kontrolleri ayrıca istenmesini beklemeden uygulayın.
+Doğrudan ve dolaylı etkileri incele. Yetki dahilinde kodu, testleri, kabul kriterlerini ve belgeleri aynı değişiklikte eşitle. Kapsam dışı kararları kullanıcıya bırak.
 
-Değişen kararları ilgili kaynak dosyaları, teknik spesifikasyonlar, mimari belgeler ve mevcut sözleşmelerle karşılaştırın.
+Teslimde değişen dosyaları, doğrulama sonuçlarını, önemli sapmaları ve açık konuları özetle. Her alana bir durum ata. Aynı durumları gruplayabilirsin.
 
-### 8.1. Zorunlu Etki Kontrolleri
+No Impact · Impact Resolved · Action Required · Decision Required · Not Verified
 
-1. **Dokümantasyon Tutarlılığı:** Değişiklik diğer dokümanlarla, gereksinimlerle veya mevcut mimari kararlarla çelişiyor mu?
-2. **Veri Modeli ve Yaşam Döngüsü:** Veri şemaları, ilişkiler, persistence, retention, TTL veya veri silme süreçleri etkileniyor mu?
-3. **API Sözleşmeleri:** Endpoint'ler, request/response şemaları, hata sözleşmeleri veya client-server iletişimi değişiyor mu?
-4. **Agent ve Hafıza:** Agent davranışı, orchestration, state management, memory katmanları veya context management etkileniyor mu?
-5. **Güvenlik ve Gizlilik:** Yeni bir güvenlik açığı, yetkilendirme problemi, veri sızıntısı veya gizlilik riski oluşuyor mu?
-6. **Testler ve Kabul Kriterleri:** Mevcut kabul kriterlerinin, regression testlerinin veya doğrulama senaryolarının güncellenmesi gerekiyor mu?
-7. **PoC Kapsamı:** Değişiklik onaylanan PoC kapsamını genişletiyor, yeni bağımlılıklar oluşturuyor veya gereksiz operasyonel karmaşıklık getiriyor mu?
-
-### 8.2. Senkronizasyon ve Uygulama Kuralları
-
-- Değişikliğin doğrudan ve dolaylı etkilerini belirleyin.
-- Etkilenen bileşenleri, dokümanları ve teknik sözleşmeleri tespit edin.
-- Onaylanan görev kapsamında etkilenen dokümanları ve kabul kriterlerini aynı değişiklik kapsamında senkronize edin.
-- Davranışsal sözleşmeler değiştiğinde ilgili uygulama ve testlerin uyumluluğunu değerlendirin.
-- Dokümantasyon, kod, testler ve mimari kararlar arasında tutarsızlık bırakmayın.
-- Mevcut çelişkileri sessizce geçiştirmeyin veya doğrulanmamış varsayımlarla çözmeyin.
-- Kullanıcının yetkilendirdiği kapsamı aşan değişiklikleri uygulamadan önce kapsamı netleştirin ve açık onay alın.
-- Gelecekteki production gereksinimlerini PoC'ye izinsiz dahil etmeyin.
-- Çözülemeyen tutarsızlıkları, engelleri ve karar gerektiren konuları açıkça raporlayın.
-
-### 8.3. Etki Analizi Raporu
-
-Değişiklik tamamlandığında yedi etki kontrolünün sonucunu kısa ve anlaşılır biçimde raporlayın.
-
-Her kontrol için aşağıdaki durumlardan uygun olanını belirtin:
-
-- **No Impact:** Değişiklik ilgili alanı etkilemiyor.
-- **Impact Resolved:** Etki tespit edildi ve yetkilendirilmiş kapsamda giderildi.
-- **Action Required:** Ek uygulama, dokümantasyon veya doğrulama gerekiyor.
-- **Decision Required:** İlerlemek için kullanıcı kararı veya onayı gerekiyor.
-- **Not Verified:** Etki mevcut bilgi veya erişim sınırları nedeniyle doğrulanamadı.
-
-Güncellenen dosyaları, önemli kararları, doğrulama sonuçlarını ve açık konuları belirtin. Etki analizi raporunun ayrıntı düzeyini değişikliğin kapsamı ve riskiyle orantılı tutun.
+Gerçekleri varsayımlardan ayır. Engeller için kanıt ve uygulanabilir alternatif sun.
