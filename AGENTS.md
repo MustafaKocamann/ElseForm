@@ -9,7 +9,8 @@
 | Ne geliştiriyoruz, kimin hangi sorununu çözüyoruz? | docs/INTENT.md |
 | Nerede kaldık, sırada ne var? | docs/STATUS.md |
 | PoC kapsamı, gereksinimler ve kabul kriterleri neler? | docs/SPEC.md |
-| Ürün tasarımı, görsel kurallar ve ekran kabul ölçütleri neler? | docs/design/PRODUCT_DESIGN_SPEC.md |
+| Ürün tasarımı ve ekran kabul ölçütleri neler? | docs/design/PRODUCT_DESIGN_SPEC.md |
+| Deneme Defteri görsel değerleri ve bileşen kuralları neler? | DESIGN.md |
 | Hangi teknolojileri neden seçtik? | docs/TECH_STACK.md |
 | Veri nasıl üretilir, saklanır ve silinir? | docs/data/architecture_spec.md |
 | Ekranlar, istemci durumu ve API iletişimi nasıl çalışır? | docs/client/client_architecture_spec.md |
@@ -25,7 +26,7 @@ Eksik belgeyi, API’yi, bağımlılığı, komutu veya sonucu varsayma. Çeliş
 - Seçtiğin skill’in `SKILL.md` dosyasını oku. Yalnız gereken referansları izle. Aynı işi yapan rehberlerden birini temel al, diğerini ancak belirli bir boşluğu kapatıyorsa kullan.
 - Örneğin arayüz hiyerarşisi ve etkileşim planı için `impeccable`, erişilebilirlik hatasını teşhis için `a11y-debugging`, çalışan kritik akışı tarayıcıda sınamak için `playwright` uygundur. Bir tasarım belgesi hazırlamak bu kontrollerin çalıştığı anlamına gelmez.
 - Skill önerilerini kullanıcı talebi, onaylı proje kararları ve yetki sınırları içinde uygula. Örnekler yeni ürün gereksinimi, bağımlılık, dosya üretme veya dış işlem izni vermez. Araç çalışmazsa etkisini bildir, mümkünse doğrudan kaynaklarla devam et.
-- Skill seçimi ve ajan çalışma kuralları burada tutulur. İleride oluşturulacak `DESIGN.md` yalnızca onaylı tasarım sistemini tanımlar.
+- Skill seçimi ve ajan çalışma kuralları burada tutulur. `DESIGN.md` yalnızca onaylı tasarım sistemini tanımlar.
 
 ## Çalışma akışı
 

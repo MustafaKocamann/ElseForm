@@ -143,7 +143,7 @@ components:
 
 # Atmospheric Glass
 
-ElseForm için yalnızca görsel ilham kaynağı. Örnekteki renkler, tipografi, efektler ve bileşenler isteğe bağlıdır. Projenin tasarım önerisi [ürün tasarım spesifikasyonunda](PRODUCT_DESIGN_SPEC.md) yer alır.
+ElseForm için yalnızca katman ayrımı referansıdır. Onaylı renkler, tipografi, yüzeyler ve bileşenler [Deneme Defteri tasarım sisteminde](../../DESIGN.md), seçim gerekçesi [ürün tasarım spesifikasyonunda](PRODUCT_DESIGN_SPEC.md) yer alır.
 
 [Google Labs örneği](https://github.com/google-labs-code/design.md/blob/326ec860e51fce0241ce4d750df0fe880a374759/examples/atmospheric-glass/DESIGN.md) · [Apache 2.0 lisansı](LICENSE)
 

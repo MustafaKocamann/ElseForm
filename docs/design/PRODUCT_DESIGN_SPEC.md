@@ -1,10 +1,10 @@
 # ElseForm · Ürün tasarım spesifikasyonu
 
-**v0.1 · 13 Aralık 2026 · Onay bekleyen tasarım önerisi**
+**v0.1 · 13 Aralık 2026 · Onaylandı**
 
-**Öneri — Deneme Defteri.** Bir katılımcı akışta bir fikir görür, uygulamak için gerekenleri öğrenir ve daha sonra aynı kartta ne olduğunu anlatır. Fotoğraf fikri tanıtır. Kartın asıl değeri, tarifin hemen altında biriken farklı deneyimlerden gelir.
+**Deneme Defteri.** Bir katılımcı akışta bir fikir görür, uygulamak için gerekenleri öğrenir ve daha sonra aynı kartta ne olduğunu anlatır. Fotoğraf fikri tanıtır. Kartın asıl değeri, tarifin hemen altında biriken farklı deneyimlerden gelir.
 
-[Ürün niyeti](../INTENT.md) hedefi, [SPEC v0.3](../SPEC.md) R1–R8 ürün davranışını, [istemci v0.7](../client/client_architecture_spec.md) gezinti ve istek sınırlarını, [veri v0.6](../data/architecture_spec.md) kayıtların anlamını, [TECH_STACK v1.0](../TECH_STACK.md) araçları belirler. Bu belgede yerleşim, görsel değerler, arayüz metinleri ve ek kalite bütçeleri öneridir. Rotalar örnek adlardır. Onay, yeni bir API veya veri alanı tanımlamaz.
+[Ürün niyeti](../INTENT.md) hedefi, [SPEC v0.3](../SPEC.md) R1–R8 ürün davranışını, [istemci v0.7](../client/client_architecture_spec.md) gezinti ve istek sınırlarını, [veri v0.6](../data/architecture_spec.md) kayıtların anlamını, [TECH_STACK v1.0](../TECH_STACK.md) araçları belirler. [DESIGN.md](../../DESIGN.md) onaylı görsel değerleri ve bileşen kurallarını tanımlar. K9–K10 hedefleri uygulamada doğrulanacak. Rotalar örnek adlardır. Onay, yeni bir API veya veri alanı tanımlamaz.
 
 ## A · Ürün tasarımı
 
@@ -51,7 +51,7 @@ Her yönde ilk ekran aynı kronolojik veriyi ve filtreleri taşır. Karşılaşt
 
 Akışta her fikrin fotoğrafı ile künyesi tek bir bütün oluşturur. Kategori ve yazar aynı satırda, başlık hemen altında yer alır. Kaydetme düğmesi sağdadır. Daralınca düğme alt satıra iner. Başlık ve fotoğraf aynı bağlantı içinde tek odak durağıdır. Fotoğraf üzerinde metin, rozet veya işlem yoktur.
 
-Detayda fotoğraftan sonra **Fikir** ile **Denemeler** başlıkları aynı kenar çizgisine oturur. Çizgi 2 px, içerikle arası 12 px. Kaynakta yeşil çizgi, denemelerde kiremit rengi kısa çentikler her notun başlangıcını işaretler. Çizgi dekoratiftir. Yazar, sonuç ve not her satırda metin olarak okunur. Bir not diğerinin yanıtı gibi içeri girmez. Hiyerarşi başlıklar ve sıralı listeyle de anlaşılır.
+Detayda fotoğraftan sonra **Fikir** ile **Denemeler** başlıkları aynı kenar çizgisine oturur. Çizgi ve metin aralığı [aynı ölçülere](../../DESIGN.md#shapes) bağlıdır. Kaynakta yeşil çizgi, denemelerde kiremit rengi kısa çentikler her notun başlangıcını işaretler. Çizgi dekoratiftir. Yazar, sonuç ve not her satırda metin olarak okunur. Bir not diğerinin yanıtı gibi içeri girmez. Hiyerarşi başlıklar ve sıralı listeyle de anlaşılır.
 
 **Örnek detay · temsili içerik**
 
@@ -81,60 +81,15 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 
 ### B2 · Renkler ve yüzeyler
 
-Tema sistemin `prefers-color-scheme` tercihine uyar. Tercih yoksa açık tema gelir. İlk boyamada da aynı CSS değişkenleri kullanılır. Ek ayar ekranı veya kalıcı tercih kaydı gerekmez.
-
-| Anlam belirteci | Açık | Koyu | Kullanım |
-|---|---|---|---|
-| `canvas` | #F7F4EA | #102422 | Sayfa zemini |
-| `surface` | #FFFDF6 | #192F2C | Kart, diyalog ve giriş alanı |
-| `tint` | #E5EFE8 | #223F38 | Seçili satır ve bilgi alanı |
-| `ink` | #19332F | #F7F4EA | Başlık ve gövde |
-| `muted` | #49605A | #B8CDC4 | Yazar, ipucu ve ikincil metin |
-| `outline` | #6B8077 | #87A499 | Kontrol sınırı ve ayraç |
-| `action` | #005C50 | #84DEC4 | Birincil dolgu, bağlantı ve seçim işareti |
-| `action-hover` | #004D43 | #9CEAD3 | İşaretçi üstte |
-| `action-pressed` | #003C35 | #6BCAB0 | Basılı |
-| `on-action` | #FFFFFF | #0C2B25 | Üç eylem dolgusu üzerindeki yazı ve ikon |
-| `accent` | #99401F | #FFB18F | Not çentiği ve inceleme bekliyor etiketi |
-| `error` | #9C273B | #FF9DA7 | Hata metni, geçersiz alan ve riskli eylem |
-| `success` | #206032 | #9ADDA1 | Doğrulanmış işlem ve onay işareti |
-| `focus` | #2857B0 | #A9C8FF | Klavye odağı |
-
-Metin ve çizgiler üç opak zemin üzerinde, dolu düğme yazısı ise yalnızca eylem dolguları üzerinde kullanılır. İki temadaki en düşük kontrastlar aşağı yuvarlanmıştır. İkincil metin 5,74∶1, kontrol sınırı 3,58∶1, odak 5,79∶1, dolu düğme yazısı 7,70∶1. Renk veya eşleşme değiştiğinde tekrar hesapla. Devre dışı durumda tüm öğeyi saydamlaştırma.
-
-Akışta ortak zemin ve boşluk yeterlidir. Form alanlarında 1 px sınır, diyalogda opak yüzey ve arkasında %48 siyah perde kullan. [Atmospheric Glass](atmospheric-glass.md) örneğinden yalnızca katman ayrımını al. Değişken fotoğraf renkleri üzerinde kontrastı ve kaydırma maliyetini denetlemek için bulanıklık, parlama, doku resmi ve hareketli gradyan kullanma.
+[Açık ve koyu tema](../../DESIGN.md#colors) sistem tercihine uyar. Metin opak yüzeydedir. [Atmospheric Glass](atmospheric-glass.md) örneğinden yalnızca [katman ayrımı](../../DESIGN.md#elevation--depth) alınır. Renkleri değiştirirken tüm izinli zeminlerde metin, sınır, odak ve eylem çiftlerini yeniden ölç.
 
 ### B3 · Yazı, ölçü ve yerleşim
 
-**Literata 600** kişisel fikir başlıklarına basılı tarif hissi verir. **Source Sans 3 400/600** adımlar, form metinleri ve uzun sonuç etiketlerinde tek bir ritim sağlar. Yerel WOFF2 dosyaları için lisans, Türkçe glifler ve aktarım boyutu uygulama öncesi doğrulanır. Yükleme sırasında sırasıyla `Georgia, serif` ve `system-ui, sans-serif` ile metin hemen görünür. Harici font isteği yoktur.
-
-| Rol | Aile ve ağırlık | Boyut / birimsiz satır yüksekliği |
-|---|---|---|
-| `title` · ekran ve detay başlığı | Literata 600 | `clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)` / 1,2 |
-| `card-title` · akış | Literata 600 | 1,375rem / 1,3 |
-| `section` · Fikir, Denemeler | Source Sans 3 600 | 1,25rem / 1,35 |
-| `body` ve `control` | Source Sans 3 400 ve 600 | 1rem / 1,5 |
-| `meta` · künye ve yardım | Source Sans 3 400 | 0,875rem / 1,5 |
-
-Gövde en fazla 65ch. Başlık, not ve hata metinlerini üç noktayla kısaltma. Uzun kesintisiz sözcükleri sar. Türkçe cümle düzeni kullan. “İşe yaradı”, “Işık”, “öğütülmüş” ve “çığ” ile yazı değiştirme, taşma ve aksanları sınayarak dil desteğini doğrula.
-
-- **Aralık** — `space-1/2/3/4/6/8/12` sırasıyla 4/8/12/16/24/32/48 px karşılığı rem. Etiket ile alan 8, notlar arası 16, bölüm arası 32. Kontrol köşesi 8, fotoğraf 12, diyalog 16 px. Hap biçimi ve iç içe kutu yok.
-- **Izgara** — [Responsive notları](responsive-design-notes.md) doğrultusunda dar ekranda tek sütun ve 16 px kenar. 42em’den itibaren iki sütun, 24 px kenar ve aralık. 68em’den itibaren üç sütun, 32 px kenar ve 24 px aralık. İç genişlik en fazla 76rem. Sıra soldan sağa ve yukarıdan aşağıya. Değişken görsel boyları kronolojiyi bozamaz.
-- **Görsel** — Önizleme 4∶3, ortadan kırpılır. Detayda ve incelemede özgün kadraj tümüyle görünür. Boyutları baştan ayır. Erişim denetiminden geçen küçük görseli ve varsa gerçek genişliklerle `srcset` ve `sizes` kullan. İlk ana görsel normal, aşağıdakiler görünür alana yaklaşınca yüklenir. Özel dosyayı herkese açık bir optimizasyon adresine taşıma.
-- **İkon** — 20 px kutu, 2 px yuvarlak uçlu çizgi. Ayraç biçimli kayıt ikonu boş/dolu, yanındaki etiket Kaydet/Kaydedildi. Kapatma için çarpı ve erişilebilir ad. Dekoratif SVG’ler okuma sırasının dışında kalır. Yeni ikon paketi gerekmez.
+[Tipografi](../../DESIGN.md#typography) fikir başlığını adımlardan ve sonuçlardan ayırır. [Yerleşim](../../DESIGN.md#layout) ile [çizgi, köşe ve ikon kuralları](../../DESIGN.md#shapes) liste ve detay için ortaktır. [Responsive notları](responsive-design-notes.md) uygulama örnekleri sunar.
 
 ### B4 · Bileşen ve hareket kuralları
 
-| Parça | Normal ve etkileşim | Bekleme, sonuç ve düzeltme |
-|---|---|---|
-| Birincil düğme | `action` üzerine `on-action`. İnce işaretçide hover, basarken pressed. | Gönderim sürerken “Gönderiliyor…” ve yinelenen işlem kilidi. Başarısızlıkta aynı yerde yeniden dene. |
-| Filtre / sonuç seçimi | Tek seçim grubu, görünür başlık. Seçili öğede `tint`, 2 px iç çizgi ve işaret. | Filtrede varsayılan Tümü. Denemede başlangıçta seçim yok. Klavyede oklarla değişir. |
-| Kayıt | Ayrı düğme, değişen erişilebilir ad eylemi anlatır. | Anlık güncelle, hata kesinleşirse geri al ve duyur. Ardışık dokunuşta son niyeti koru. |
-| Metin ve fotoğraf alanı | Kalıcı etiket, gerekirse örnek ve “isteğe bağlı”. | Hatalı alanın altında neden ve düzeltme, sınırda `error`. Seçili dosyada önizleme, değiştir ve kaldır. |
-| Deneme satırı | Önce sonuç ve yazar, sonra eksiksiz not ve varsa fotoğraf. | Yeni satırı yalnızca yanıt gelince ekle. Başarıyı bir kez duyur. |
-| Tüm kontroller | `focus-visible` için 3 px dış halka ve 2 px opak zemin boşluğu. Metin bağlantıları altı çizili. | Kullanılamayan işlemde `muted` yazı, görünür neden ve etkisiz kontrol. Yetkisiz eylemi sunma. |
-
-Renk geçişi 120 ms, diyalog açılışı 180 ms ve en fazla 8 px dikey hareket, kapanış 120 ms. Eğri `ease-out`. Odak ve geçmiş animasyonu beklemez. Azaltılmış harekette geçişler anında, kaydırma doğrudan. İskelet sabit. Akışa giriş animasyonu, konfeti ve olumlu sonuca özel ödül yok.
+[Bileşenler](../../DESIGN.md#components) etkileşim, odak, bekleme, hata ve başarı durumlarını tanımlar. [Hareket](../../DESIGN.md#motion--micro-interaction) işlem sonucunu veya gezinmeyi geciktirmez. Sonuç seçeneklerinin görsel ağırlığı eşittir.
 
 ## C · Deneyim mimarisi
 
@@ -142,7 +97,7 @@ Renk geçişi 120 ms, diyalog açılışı 180 ms ve en fazla 8 px dikey hareket
 
 1. **Davet · `/invite`** — “Bir fikir bul, dene ve nasıl gittiğini paylaş.” İlk katılımda görünen ad ve “Daveti kabul et”. Davet belirtecini adres geçmişinden temizle. Yalnızca açık kabul daveti tüketir. Geçersiz, kullanılmış veya süresi dolmuş bağlantıda pilot sorumlusundan yeni bağlantı istemeyi anlat. Yeniden erişim aynı hesaba döner.
 2. **Keşfet · `/`** — İlk katılım akışa açılır. Başlık ve Yenile, Tümü / Food / Life Hacks, ardından ilk kart. Kaydetmeyi öğrenmek için ayrıca tur gerekmez. Yeni oturumda özel liste ana gezinmeden ulaşılabilir.
-3. **Ana gezinme** — Mobilde altta Keşfet, Paylaş (`/cards/new`) ve Kaydedilenler (`/saved`). Üstte ElseForm, Kartlarım (`/mine`) ve yalnızca yetkiliye İnceleme (`/review`). 68em’den itibaren aynı bağlantılar üstte tek gezinme alanında. Aktif sayfayı metin, alt çizgi ve `aria-current` ile belirt. Dar alanda etiketler sarılır. Alt alan güvenli ekran boşluğunu hesaba katar, son öğeyi ve odağı örtmez.
+3. **Ana gezinme** — Mobilde altta Keşfet, Paylaş (`/cards/new`) ve Kaydedilenler (`/saved`). Üstte ElseForm, Kartlarım (`/mine`) ve yalnızca yetkiliye İnceleme (`/review`). [Geniş görünümde](../../DESIGN.md#layout) aynı bağlantılar üstte tek gezinme alanında. Aktif sayfayı metin, alt çizgi ve `aria-current` ile belirt. Dar alanda etiketler sarılır. Alt alan güvenli ekran boşluğunu hesaba katar, son öğeyi ve odağı örtmez.
 4. **Özel liste** — “Kaydedilenler” başlığının altında “Yalnızca sen görebilirsin.” Aynı önizlemeden kartı aç. Kayıttan çıkarma yalnızca ilişkiyi kaldırır. Liste boşalınca “Henüz kart kaydetmedin” ve “Keşfet” göster.
 
 ### C2 · Keşif, kaydetme ve geri dönüş
@@ -151,8 +106,8 @@ Renk geçişi 120 ms, diyalog açılışı 180 ms ve en fazla 8 px dikey hareket
 - **Kaydırma** — İstemci önerisi ilk 12 kart ve en fazla iki başarılı otomatik ek sayfa. Son yaklaştığında devam imleci varsa tek sayfa iste. Gizli sekme veya açık detayda dur. Sonra yalnız “Daha fazla göster” ile birer sayfa getir. Hata otomatik yüklemeyi durdurur. “Tekrar dene” aynı imleci kullanır. Veri bittiğinde düğmeyi kaldır. Elle yüklemede ilk yeni başlığa odaklan, otomatik yükleme odağı taşımaz.
 - **Yenile** — Bir istek boyunca liste ve konum sabit. Başarıda aynı filtreyle başa dön, ek sayfaları ve sayacı sıfırla. Hatada “Yenilenemedi. Önceki kartları görüyorsun.” Sekmeye dönüş veya detayın kapanması yenileme tetiklemez.
 - **Kaydet** — Kartı açmadan ve sırasını değiştirmeden sonucu göster. “Kaydedildi” düğmesinin erişilebilir adı örneğin “Kaydedildi, kayıttan çıkar — Kaset kutusundan telefon standı”. Kart başına aynı anda tek yazma. Son seçim farklıysa yanıt ardından uygula. Sunucunun `is_saved` değerini akış, detay ve açık listeyle eşitle. Belirsiz yanıtta yalnız o kartı doğrula.
-- **Detay · `/cards/{id}`** — Akıştan ve öneri olarak Kaydedilenler’den açıldığında adres değişir. Dar ekranda görünümü kaplayan, 48em ve üstünde ortalanmış en fazla 44rem genişliğinde diyalog. İçerik tek alanda kayar, arka plan hareketsiz ve etkileşime kapalıdır. Başlık odak alır, Tab ve Shift+Tab içeride dolaşır. Kapat, Escape ve tarayıcı geri aynı geçmiş adımını geri alır. Önceki filtre, sayfalar, sayaç, konum ve tetikleyici odak geri gelir. Kart kaybolduysa sıradaki başlığı, o da yoksa liste başlığını hedefle.
-- **Doğrudan giriş** — Yeni sekme, yenileme ve doğrudan bağlantı aynı detayı tam sayfa açar. Geçmişte liste yoksa “Keşfe dön” göster. Mobilde tek sütun, 68em ve üstünde tam sayfada solda 5/12 görsel, sağda 7/12 içerik. Diyalog tek sütunda kalır. İki sunum aynı izinleri, içerik sırasını ve görüntüleme koşullarını kullanır.
+- **Detay · `/cards/{id}`** — Akıştan ve Kaydedilenler’den açıldığında adres değişir. Diyalog dar ekranda görünümü kaplar, [diyalog eşiğinden](../../DESIGN.md#layout) itibaren ortalanır. İçerik tek alanda kayar, arka plan hareketsiz ve etkileşime kapalıdır. Başlık odak alır, Tab ve Shift+Tab içeride dolaşır. Kapat, Escape ve tarayıcı geri aynı geçmiş adımını geri alır. Önceki filtre, sayfalar, sayaç, konum ve tetikleyici odak geri gelir. Kart kaybolduysa sıradaki başlığı, o da yoksa liste başlığını hedefle.
+- **Doğrudan giriş** — Yeni sekme, yenileme ve doğrudan bağlantı aynı detayı tam sayfa açar. Geçmişte liste yoksa “Keşfe dön” göster. Mobilde tek sütun, [geniş tam sayfada](../../DESIGN.md#layout) solda görsel, sağda içerik. Diyalog tek sütunda kalır. İki sunum aynı izinleri, içerik sırasını ve görüntüleme koşullarını kullanır.
 
 ### C3 · Sonuç bildirme
 
@@ -171,7 +126,7 @@ Renk geçişi 120 ms, diyalog açılışı 180 ms ve en fazla 8 px dikey hareket
 
 ### C4 · Fikir paylaşma ve yayın yaşam döngüsü
 
-**Paylaş** tek sütunlu, en fazla 40rem genişlikte formdur. Kategori → başlık → tek fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Örnek “Kaset kutusunu telefon standına çevirdim.” Malzeme boşsa gerekenleri adımlarda belirtmeyi hatırlat.
+**Paylaş** [tek sütunlu form](../../DESIGN.md#layout) kullanır. Kategori → başlık → tek fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Örnek “Kaset kutusunu telefon standına çevirdim.” Malzeme boşsa gerekenleri adımlarda belirtmeyi hatırlat.
 
 [SPEC §2 ve §4](../SPEC.md) önerileri başlık 1–80, farklılık 1–240, malzeme en çok 300, adımlar 1–800, deneme notu 1–500 karakter, süre pozitif tam sayı, tek JPEG/PNG/WebP en fazla 5 MB. Kesin sınırları API ile eşleştir. Zorunlu metni kırpıp denetle. Gönderimle hataları göster, ilk hatalı alana git. Dosya hatasında metinler korunur. Kartta yeni fotoğraf gerekir, denemede kaldırıp devam edilebilir.
 
@@ -206,7 +161,7 @@ Next.js App Router ilk HTML’yi ve aynı sonuçla TanStack Query önbelleğini 
 
 Tema değerlerini tek bir anlamsal CSS değişkeni kümesinden Tailwind’e bağla. Paylaşılan CardPreview, CardDetail ve TrialForm için ekran veya tema başına kopya üretme. shadcn/ui ve Radix UI içinden gereken kontrol ve diyalog davranışlarını al. Basit geçişlerde CSS yeterli. Motion for React yalnız gerekli olduğunda kullanılabilir. Yeni global durum katmanı, tasarım sistemi paketi veya sürekli izleme servisi gerekmez.
 
-Kural değiştiğinde ilgili belirteci, kullanan bileşenin iki temasını ve aşağıdaki kabul satırını birlikte gözden geçir. R1–R8 değişikliği ürün kararına, ağ ve yaşam döngüsü değişikliği ilgili mimari belgeye geri gider. Tasarım onayından sonra sistem değerleri ayrı bir tasarım sistemi belgesine aktarılırsa tek bir kaynak bırak.
+Kural değiştiğinde ilgili belirteci, kullanan bileşenin iki temasını ve aşağıdaki kabul satırını birlikte gözden geçir. R1–R8 değişikliği ürün kararına, ağ ve yaşam döngüsü değişikliği ilgili mimari belgeye geri gider. Sistem değerlerini yalnız [DESIGN.md](../../DESIGN.md) içinde güncelle.
 
 ### D2 · Erişilebilirlik hedefi
 
@@ -238,11 +193,11 @@ Bu satırlar uygulama için test hedefidir. [Test politikası](../TESTING.md) ve
 
 ### D4 · Varsayımlar, belge farkları ve kararlar
 
-| Konu | Bu taslakta izlenen yol | Karar veya doğrulama |
+| Konu | İzlenen yol | Karar veya doğrulama |
 |---|---|---|
 | Deneme fotoğrafı | INTENT’teki önceki açık soru SPEC R2 ve veri §2 ile çözüldü. Denemede isteğe bağlı, kartta zorunlu. | INTENT eşitlendi. Form limitleri ve sayfalama adetleri öneri kalır. |
-| Görsel referanslar | [Format belgesi](design-spec.md) gelecekteki sistemin yapısını, cam örneği bir estetik olasılığı anlatır. İkisi de onaylı ElseForm kimliği tanımlamaz. | Deneme Defteri, tema ve tipografi onay bekliyor. Font dosyaları ve cihaz performansı doğrulanmadı. |
-| Dil ve gezinti | Türkçe arayüz, mevcut Food ve Life Hacks etiketleri. SPEC’teki “Kaydettiklerim” ve istemcideki “Kaydedilenler” aynı özel listedir. | Tek etiket olarak “Kaydedilenler” ve bu listeden de diyalogla açılış öneriliyor. |
+| Görsel referanslar | [Format belgesi](design-spec.md) dosya yapısını, [DESIGN.md](../../DESIGN.md) onaylı Deneme Defteri kimliğini tanımlar. | Font dosyaları ve cihaz performansı doğrulanmadı. |
+| Dil ve gezinti | Türkçe arayüz, mevcut Food ve Life Hacks etiketleri. SPEC’teki “Kaydettiklerim” ve istemcideki “Kaydedilenler” aynı özel listedir. | Arayüzde “Kaydedilenler” kullanılır. Bu listeden açılan kart da diyalogda gösterilir. |
 | Fotoğrafa özgü bilgi | Veri sözleşmesinde ayrı alternatif metin alanı yok. Kart açıklaması veya deneme notu her görseli kendiliğinden karşılamaz. | Mevcut metinle eşdeğer sağlanamıyorsa ürün ve API kararı gerekir. Çözülmeden ilgili içerik için AA beyanı yapılamaz. |
 | Arşiv ve güvenlik | Geçmişi kimin okuyacağını istemci belirlemez. İnceleyenin sonradan kapatma yetkisi SPEC’te var, istemci tablosunda bu işleme özel çağrı tanımlı değil. | Pilot öncesi okuma ve saklama politikası, kapatma yolu, inceleme sorumlusu ve denemeleri bildirme kanalı netleşmeli. Yeni uç nokta varsayılmadı. |
 | Pilot ve kalite | Hedef segment dağılımı, deneme motivasyonu ve gerçek cihaz sonuçları bilinmiyor. | K9–K10 bütçelerini ilk uygulamada sınayıp gözden geçir. Yeni analitik, izleme SDK’sı veya Lighthouse CI kurma. |
