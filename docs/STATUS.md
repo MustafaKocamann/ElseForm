@@ -1,15 +1,15 @@
 # ElseForm — Proje durumu
 
-**13 Aralık 2026 · PoC planlama · Teknoloji kararları onaylandı**
+**13 Aralık 2026 · PoC test politikası**
 
-- **Belge güncellemesi** — [CODE_STANDARDS.md](CODE_STANDARDS.md) içindeki liste etiketleri Markdown ile vurgulandı. Standartların metninin ve sırasının aynen korunduğu doğrulandı.
-- **Tamamlanan iş** — [TECH_STACK.md](TECH_STACK.md) v1.0 oluşturuldu. SPEC v0.3, Veri v0.6, İstemci v0.7 ve Agent v0.6 ile eşleştirildi.
-- **Karar** — Next.js + FastAPI, PostgreSQL, yerel Docker Compose, GitHub Actions, risk bazlı test ve zorunlu CI. Dağıtım seçimi pilot öncesinde yapılacak.
-- **Sınır** — PoC ürün ölçümü ve işlevsel testler korunuyor. LangGraph, observability ve AI evaluation ertelendi.
-- **Doğrulama kapsamı** — Belge yolları, sürümler ve teknoloji kararlarının tutarlılığı. Uygulama kurulmadı. Build, CI ve uygulama testleri çalıştırılmadı.
-- **Açık konular** — Pilot sağlayıcısı, bütçe, arşiv erişimi ve saklama süreleri. Çalışma alanında henüz ayrı TESTING.md bulunmuyor.
-- **Sonraki adım** — İlk geliştirme görevinde çalışma ortamı sürümlerini sabitle, yerel servisleri ve ilk CI kontrolünü kur.
+- **Tamamlanan iş** — [TESTING.md](TESTING.md) oluşturuldu. STATUS.md güncellendi.
+- **Karar** — Yerelde risk bazlı testler, PR’da zorunlu CI. Pilot sayımının sınır durumları tanımlandı.
+- **Doğrulama** — Belge yolları ve test politikası TECH_STACK, SPEC ve mimari belgeleriyle karşılaştırıldı. Uygulama testleri çalıştırılmadı.
+- **Açık konu** — Kullanıcının hazırladığı CODE_STANDARDS.md bu çalışma alanında görünmediği için uyum doğrulanamadı.
+- **Sonraki adım** — Paket yapılandırmaları oluşturulduğunda test komutlarını ve CI kontrollerini tanımla.
 
-## Önceki çalışma
+## Önceki çalışmalar
+
+13 Aralık 2026 — [TECH_STACK.md](TECH_STACK.md) onaylandı. Yerel Docker Compose, Next.js, FastAPI ve PostgreSQL seçildi. Pilot sağlayıcısı, bütçe, arşiv erişimi ve saklama süreleri açık. LangGraph, observability ve AI evaluation ertelendi.
 
 13 Aralık 2026 — AGENTS.md sadeleştirildi. Görev bazlı belge rehberi ve bu durum kaydı oluşturuldu.
