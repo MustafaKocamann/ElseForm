@@ -1,0 +1,364 @@
+# ElseForm — PoC geliştirme planı
+
+**Revizyon 2 · 13 Aralık 2026 · Uygulama geliştirmesine henüz başlanmadı.**
+
+Faz 3’te bir katılımcının başkasına ait bir fikri bulup daha sonra aynı kartta deneyimini paylaşabildiğini doğrulayacağız. Katılımcı bu akışı kendi kartını oluşturmadan tamamlayabilecek.
+
+**Keşfet → Kart detayını görüntüle → Kaydet → Kaydedilenler’den tekrar aç → Denemeni paylaş → Sonucunu kaynak kartta gör**
+
+Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirler. [Ürün niyeti](INTENT.md), [SPEC R1–R8](SPEC.md), [ürün tasarımı K1–K10](design/PRODUCT_DESIGN_SPEC.md), [DESIGN.md](../DESIGN.md), [teknoloji kararları](TECH_STACK.md) ve [test politikası](TESTING.md) kendi alanlarındaki kararların kaynağıdır.
+
+## Başlangıç ve sınırlar
+
+Depoda `main.py` yalnızca bir karşılama mesajı yazdırıyor. `pyproject.toml` Python 3.13 veya üstünü istiyor, uygulama bağımlılığı yok. `.python-version` 3.13, kökteki `README.md` boş. Web paketi, FastAPI uygulaması, Compose, migration, çalıştırılabilir testler ve CI henüz kurulmadı. Aşağıdaki dosyalar ve komutlar hedef yapıyı gösterir.
+
+[İstemci §1–2](client/client_architecture_spec.md) ve [veri §1–2](data/architecture_spec.md) uyarınca durumun sahibi her aşamada aynı kalır.
+
+| Durum | Sahibi ve sınırı |
+|---|---|
+| Kategori ve açık kart | URL. Listeye dönüş konumu ve odak tarayıcı geçmişinde. |
+| Form, seçili görsel, bekleyen gönderim | React Hook Form, Zod ve yerel React durumu. Aynı gönderimin `request_id` değeri korunur. |
+| Kart taslağı | Aynı hesap, sekme ve oturumla sınırlı metin. Önerilen `sessionStorage` kullanılamazsa bellek ve uyarı. Fotoğraf yalnız bellekte. |
+| Sunucu verisi | Oturuma göre ayrılmış TanStack Query önbelleği. Next.js ilk HTML’yi ve önbelleği aynı sonuçla başlatır. |
+| Kimlik, yetki, doğrulama ve yazma | FastAPI. Tarayıcı aynı origin üzerindeki `/api` yolunu, Next.js sunucusu oturum bağlamıyla doğrudan FastAPI’yi kullanır. |
+| Kalıcı kayıtlar ve fotoğraflar | Tek PostgreSQL veritabanı, backend erişimli özel görsel deposu. Veritabanında yalnız nesne anahtarı bulunur. |
+
+Puanlama, pilot metriklerinin hesaplanması, filtre ve form sıfırlama kuralları ile ilgisiz stiller korunur. Yeni global durum deposu, ikinci bir backend katmanı veya ayrı tasarım sistemi paketi eklenmez. Remix, kişiselleştirme, [agent ve hafıza](agent/memory_architecture_spec.md), otomatik moderasyon ve ek izleme platformları PoC dışında kalır.
+
+## Sıra ve paralel çalışma
+
+```mermaid
+flowchart TD
+    F1["1 · Proje temeli"] --> F2["2 · Deneme Defteri"]
+    F2 --> A3["3A · Örnek verili deneyim"]
+    A3 --> B3["3B · Gerçek entegrasyon"]
+    B3 --> A4["4A · Davet ve hesap"]
+    B3 --> B4["4B · Fotoğraf ve kart oluşturma"]
+    B4 --> C4["4C · İnceleme, yayın ve arşiv"]
+    B3 --> D4["4D · Pilot ölçümleri"]
+    A4 --> F5["5 · Pilot hazırlığı"]
+    C4 --> F5
+    D4 --> F5
+```
+
+| Aşama | Birlikte ilerleyebilecek işler | Birleştirme koşulu |
+|---|---|---|
+| 1 | Web ve API kurulumu, Compose ve CI hazırlığı | Ortak sürümler ve servis adresleriyle temiz kurulum |
+| 2 | Font doğrulama, tema ve ortak kontroller | Faz 1 üzerinde tarayıcıda çalışan kabuk |
+| 3A | Örnek içerik, liste, detay ve form | Ortak veri biçimi ve Faz 2 bileşenleriyle tek akış |
+| 3B | API sözleşmesi netleşince istemci ve sunucu | 3A testlerinin gerçek hizmetlerle tekrarı |
+| 4 | 4A, 4B ve 4D birlikte. 4C, 4B’ye bağlı | Ortak dosyalar ve migration’lar sırayla birleştirilir |
+| 5 | Cihaz, erişilebilirlik, performans, güvenlik ve geri yükleme kontrolleri | Aynı sürüm için eksiksiz kabul kanıtı |
+
+Dosya yolları depo köküne göredir. Her aşamada tamamlanan işi ve gerçek test sonucunu `docs/STATUS.md` içinde güncelle. Bir dosyanın taşınması ile içeriğinin değiştirilmesini ayrı commit’lerde tut.
+
+## Faz 1 — Proje temeli
+
+Önce Python dosyalarını taşı. Ardından Next.js App Router ve FastAPI’yi kur, PostgreSQL ile Alembic bağlantısını hazırla. Önerilen `GET /api/health` üzerinden web → API iletişimini ve veritabanı bağlantısını doğrula. Son olarak aynı kontrolleri GitHub Actions’a bağla.
+
+| Taşı | Hedef |
+|---|---|
+| `main.py` | `backend/app/main.py` |
+| `pyproject.toml` | `backend/pyproject.toml` |
+| `.python-version` | `backend/.python-version` |
+
+`README.md` kökte kalır. Taşıma sonrasında `backend/pyproject.toml` içindeki artık geçersiz olan `readme` başvurusunu kaldır. Başlangıç kodunu FastAPI giriş noktasına dönüştür.
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Ortam ve CI | `compose.yaml`, `.env.example`, `.github/workflows/ci.yml`, `.github/dependabot.yml` |
+| Oluştur · Backend | `backend/Dockerfile`, `backend/uv.lock`, `backend/app/__init__.py`, `backend/app/config.py`, `backend/app/database.py` |
+| Oluştur · Şema ve test | `backend/alembic.ini`, `backend/migrations/env.py`, `backend/migrations/script.py.mako`, `backend/tests/conftest.py`, `backend/tests/test_health.py` |
+| Oluştur · Web paketi | `frontend/Dockerfile`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.json`, `frontend/next.config.ts` |
+| Oluştur · Web kontrolleri | `frontend/eslint.config.mjs`, `frontend/.prettierrc.json`, `frontend/vitest.config.ts`, `frontend/playwright.config.ts` |
+| Oluştur · İlk bağlantı | `frontend/app/layout.tsx`, `frontend/app/page.tsx`, `frontend/lib/api.ts`, `frontend/tests/api.test.ts`, `frontend/e2e/health.spec.ts` |
+| Değiştir | `.gitignore`, `README.md`, `backend/app/main.py`, `backend/pyproject.toml`, `docs/STATUS.md` |
+
+**Doğrulama ve bitiş.** Temiz kurulumda kilit dosyaları yeterli olmalı. Compose ile üç servis açılmalı. HTTPX, Vitest ve Playwright ile sağlık kontrolünü ve tarayıcı bağlantısını sına. Aşağıdaki lint, biçim, tip, test ve build kontrollerini çalıştır. CI’da değişen yollara uygun işleri, her PR’da sır taramasını ve eksik ya da başarısız zorunlu işleri yakalayan sonuç kontrolünü doğrula. Birleştirme kuralını ayrıca doğrulamadan etkin sayma.
+
+**Risk ve geri alma.** Çalışma dizini, README yolu, yerel ortam ve CI sürüm farkları ile sır sızıntısını kontrol et. Kurulum commit’lerini ters sırayla geri al, en son taşıma commit’ini geri çevir. Docker volume’larını koru.
+
+## Faz 2 — Tasarım sistemini koda aktar
+
+Faz 1’den sonra [Deneme Defteri](../DESIGN.md) değerlerini tek bir anlamsal CSS değişkeni kümesiyle Tailwind’e bağla. Açık ve koyu tema sistem tercihini izlesin. Literata ve Source Sans 3 dosyalarını yalnız lisansı, Türkçe glifleri ve toplam aktarımı doğrulandıktan sonra ekle. Yedek yazıları da dene. Harici font isteği gönderme.
+
+**Taşınacak dosya yok.**
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Temalar | `frontend/postcss.config.mjs`, `frontend/app/globals.css`, `frontend/styles/tokens.css` |
+| Oluştur · Yerel yazılar | `frontend/app/fonts/literata.woff2`, `frontend/app/fonts/source-sans-3.woff2`, `frontend/app/fonts/literata-LICENSE.txt`, `frontend/app/fonts/source-sans-3-LICENSE.txt` |
+| Oluştur · Yerleşim | `frontend/components/layout/AppShell.tsx`, `frontend/components/layout/Navigation.tsx` |
+| Oluştur · Kontroller | `frontend/components/ui/Button.tsx`, `frontend/components/ui/TextField.tsx`, `frontend/components/ui/TextArea.tsx`, `frontend/components/ui/RadioGroup.tsx`, `frontend/components/ui/Dialog.tsx`, `frontend/components/ui/StatusMessage.tsx` |
+| Oluştur · Testler | `frontend/tests/ui.test.tsx`, `frontend/e2e/responsive.spec.ts`, `frontend/e2e/accessibility.spec.ts` |
+| Değiştir | `frontend/app/layout.tsx`, `frontend/app/page.tsx`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/playwright.config.ts`, `docs/STATUS.md` |
+
+| Görünüm genişliği | Keşfet ve Kaydedilenler | Kart detayı | Ana gezinme |
+|---|---|---|---|
+| 42em altı | 1 sütun | Tam ekran diyalog | Altta |
+| 42em’den 48em’e kadar | 2 sütun | Tam ekran diyalog | Altta |
+| 48em’den 68em’e kadar | 2 sütun | Ortalanmış diyalog | Altta |
+| 68em ve üzeri | 3 sütun | Ortalanmış diyalog, tam sayfada görsel 5/12 ve içerik 7/12 | Üstte |
+
+**Doğrulama ve bitiş.** Gerçek tarayıcıda iki temayı değerlendir. Vitest ve React Testing Library ile ortak kontrolleri, Playwright, axe-core ve klavye ile K6–K7’nin mevcut ekranlara uygulanabilen bölümlerini sına. Uzun Türkçe metinler kesilmemeli, dokunma hedefleri en az 44 × 44 CSS px olmalı. Sabit gezinme ve sanal klavye odaktaki alanı örtmemeli.
+
+**Risk ve geri alma.** Kontrast kaybını, font yüklenirken yerleşim kaymasını ve yatay taşmayı kontrol et. Sorunlu tema veya bileşen commit’ini geri al. Faz 1 altyapısını ve onaylı tasarım değerlerini koru.
+
+## Faz 3A — Örnek verilerle ilk çalışan deneyim
+
+Faz 2’nin ortak bileşenlerini kullan. Örnek verileri ekranlardan ayır ve [istemci §2](client/client_architecture_spec.md) ile aynı veri biçimini hedefle. Bu aşamada gerçek kullanıcı bilgisi kullanma.
+
+1. Food ve Life Hacks için gerçekçi sentetik kartlar, farklı yazarlar ve önceki denemeler hazırla.
+2. Keşfet’te yayın sırasını, filtreleri, sınırlı otomatik sayfalamayı ve elle yenilemeyi çalıştır.
+3. İki listeden açılan kartı kendine ait URL ile diyalogda göster. Aynı detayı doğrudan giriş, yenileme ve yeni sekmede tam sayfa aç.
+4. Kaydet düğmesini kart bağlantısından ayır. Kaydetmenin liste sırasını koruduğunu ve Kaydedilenler’den aynı kartın açıldığını göster.
+5. Kartta “Denedim” ile sonuç ve kısa not al. Fotoğrafsız olumsuz sonuç geçerlidir. Başarıda yeni sonucu kaynak kartın en üstünde göster. “Tekrar denedim” boş form açar, önceki deneme kalır.
+
+**Taşınacak dosya yok.**
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Rotalar | `frontend/app/cards/[id]/page.tsx`, `frontend/app/saved/page.tsx` |
+| Oluştur · Keşif | `frontend/components/cards/Feed.tsx`, `frontend/components/cards/CardPreview.tsx`, `frontend/components/cards/CategoryFilter.tsx` |
+| Oluştur · Detay ve kayıt | `frontend/components/cards/CardDetail.tsx`, `frontend/components/cards/CardDetailDialog.tsx`, `frontend/components/cards/BookmarkButton.tsx`, `frontend/components/cards/SavedList.tsx` |
+| Oluştur · Deneme | `frontend/components/trials/TrialForm.tsx`, `frontend/components/trials/TrialList.tsx`, `frontend/lib/trial-schema.ts` |
+| Oluştur · Örnek veri | `frontend/lib/types.ts`, `frontend/lib/demo.ts`, `frontend/public/demo/cards.json`, `frontend/public/demo/food.webp`, `frontend/public/demo/life-hacks.webp` |
+| Oluştur · Bileşen testleri | `frontend/tests/feed.test.tsx`, `frontend/tests/bookmarks.test.tsx`, `frontend/tests/trial-form.test.tsx` |
+| Oluştur · Tarayıcı testleri | `frontend/e2e/discovery.spec.ts`, `frontend/e2e/journey.spec.ts`, `frontend/e2e/trials.spec.ts` |
+| Değiştir · Uygulama | `frontend/app/page.tsx`, `frontend/components/layout/Navigation.tsx`, `frontend/lib/api.ts`, `frontend/app/globals.css` |
+| Değiştir · Paket ve doğrulama | `frontend/package.json`, `frontend/package-lock.json`, `frontend/e2e/responsive.spec.ts`, `frontend/e2e/accessibility.spec.ts`, `docs/STATUS.md` |
+
+**Doğrulama ve bitiş.** Mobil ve masaüstünde `journey.spec.ts` ile altı adımın tamamını çalıştır. Vitest ve React Testing Library ile hızlı filtre değişimi, kaydet/kaldır, boş not, hata ve tekrar denemeyi sına. Diyaloğu kapatınca filtre, yüklenen sayfalar, sayaç, konum ve odak korunmalı. K2, K3, K5, K6 ve K7’nin bu aşamada gözlenebilen koşullarını doğrula. Tarayıcı ve erişilebilirlik kontrolleri geçince ek onay beklemeden 3B’ye geç. K10 Faz 5’te kalır.
+
+**Risk ve geri alma.** Örnek veriye bağımlı arayüz, iki ayrı detay bileşeni ve geri dönüşte konum kaybı başlıca risklerdir. Özellik commit’lerini bağımlılıkların ters sırasıyla geri al. Faz 2 kontrollerini koru.
+
+## Faz 3B — Gerçek oturum, API ve PostgreSQL
+
+3A’da doğrulanan ekranları koru. Önce tek kullanımlık daveti, kalıcı kimliği, aynı hesaba yeni bağlantıyla dönüşü ve sunucu oturumunu kur. Ardından yayımlanmış sentetik kartlarla çalışan gerçek servisleri bağla. Test verileri yalnız yerel ve izole test ortamlarında kullanılacak. Gerçek kullanıcı kartlarının insan incelemesi Faz 4’te tamamlanacak.
+
+| Taşı | Hedef |
+|---|---|
+| `frontend/lib/demo.ts` | `frontend/tests/fixtures/demo.ts` |
+| `frontend/public/demo/cards.json` | `backend/tests/fixtures/cards.json` |
+| `frontend/public/demo/food.webp` | `backend/tests/fixtures/food.webp` |
+| `frontend/public/demo/life-hacks.webp` | `backend/tests/fixtures/life-hacks.webp` |
+
+Test içe aktarımlarını yeni konumlarla eşitle. Örnek verinin üretim derlemesine veya herkese açık görsel yollarına taşınmadığını doğrula.
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Model ve oturum | `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/auth.py`, `backend/migrations/versions/0001_core.py` |
+| Oluştur · API | `backend/app/routers/__init__.py`, `backend/app/routers/invites.py`, `backend/app/routers/cards.py`, `backend/app/routers/bookmarks.py`, `backend/app/routers/trials.py` |
+| Oluştur · İş kuralları | `backend/app/services/__init__.py`, `backend/app/services/cards.py`, `backend/app/services/bookmarks.py`, `backend/app/services/trials.py` |
+| Oluştur · Backend testleri | `backend/tests/seed.py`, `backend/tests/test_auth.py`, `backend/tests/test_cards.py`, `backend/tests/test_bookmarks.py`, `backend/tests/test_trials.py`, `backend/tests/test_migrations.py` |
+| Oluştur · İstemci | `frontend/app/invite/page.tsx`, `frontend/app/providers.tsx`, `frontend/components/auth/InviteGate.tsx`, `frontend/lib/query-client.ts`, `frontend/lib/queries.ts`, `frontend/lib/session.ts` |
+| Oluştur · İstemci testleri | `frontend/tests/session.test.tsx`, `frontend/e2e/invite.spec.ts`, `frontend/e2e/session.spec.ts` |
+| Değiştir · Backend | `backend/app/main.py`, `backend/app/database.py`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/migrations/env.py`, `backend/tests/conftest.py` |
+| Değiştir · Sayfalar | `frontend/app/layout.tsx`, `frontend/app/page.tsx`, `frontend/app/cards/[id]/page.tsx`, `frontend/app/saved/page.tsx` |
+| Değiştir · Veri ve bileşenler | `frontend/lib/api.ts`, `frontend/lib/types.ts`, `frontend/components/cards/Feed.tsx`, `frontend/components/cards/BookmarkButton.tsx`, `frontend/components/cards/SavedList.tsx`, `frontend/components/trials/TrialForm.tsx` |
+| Değiştir · Paket ve tarayıcı | `frontend/package.json`, `frontend/package-lock.json`, `frontend/e2e/journey.spec.ts`, `frontend/playwright.config.ts` |
+| Değiştir · Ortam | `compose.yaml`, `.env.example`, `.github/workflows/ci.yml`, `docs/STATUS.md` |
+
+### Entegrasyon sırası
+
+FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kaynağıdır. Aşağıdaki adlar [istemci §2](client/client_architecture_spec.md) önerileridir. Tarayıcı yolları `/api` önekiyle gösterilmiştir.
+
+| İşlem | Önerilen istek |
+|---|---|
+| Daveti açıkça kabul et | `POST /api/invites/accept` |
+| Keşfet ve detay | `GET /api/cards`, `GET /api/cards/{id}` |
+| Kaydet ve kaldır | `PUT /api/me/bookmarks/{id}`, `DELETE /api/me/bookmarks/{id}` |
+| Kaydedilenler | `GET /api/me/bookmarks` |
+| Deneme gönder ve geçmişi getir | `POST /api/cards/{id}/trials`, `GET /api/cards/{id}/trials` |
+
+1. İlk migration’da User, Invite, Card, Bookmark ve Trial ilişkilerini kur. Oturumdan kullanıcıyı belirle, her işlemde nesne erişimini doğrula. Kişisel yanıtları ortak önbelleğe alma.
+2. Sözleşme kesinleşince sunucu ve istemci çalışmalarını paralel yürüt. İlk HTML’de kartlar bulunsun. Tarayıcı ilk sorguyu yinelemesin.
+3. Kayıt durumunu akış, detay ve özel listede sunucu yanıtıyla eşitle. Aynı kullanıcının aynı karta yalnız bir kaydı olabilir.
+4. Denemede kullanıcı ve istek kimliğiyle tekilleştir. Aynı içerikle tekrar tek kayıt, aynı anahtarla farklı içerik çakışma, yeni deneme ayrı kayıt üretir. Başarıda dönen sonucu kimliğiyle ekle.
+
+**Doğrulama ve bitiş.** pytest, HTTPX, Hypothesis ve Testcontainers ile gerçek PostgreSQL üzerinde erişimi, migration’ı ve tekrar gönderimi sına. Playwright’ta 3A yolculuğunu gerçek hizmetlerle çalıştır. Yeni oturumda kaydedilen kart ve sonuç görünmeli, ikinci hesap özel listeyi okuyamamalı. K1–K3 ve K5’in ilgili koşullarını doğrula.
+
+**Risk ve geri alma.** Hesaplar arası sızıntı, çift kayıt, geç yanıtlar ve yinelenen sorgulara karşı testleri koru. Uyumlu web ve API sürümlerini birlikte geri al. Uygulanmış migration için önce şema uyumluluğunu denetle. Veri kaybı riski varsa düzeltici migration planla.
+
+## Faz 4 — PoC’yi tamamla
+
+3B’den sonra davet, fotoğraf ve pilot ölçümleri paralel ilerler. Kart gönderimi için özel görsel deposu, inceleme için gönderilmiş bir kart gerekir. 4D’nin testleri önceden hazırlanabilir. Şema değişikliklerini `0001_core.py` → `0002_reviews.py` → `0003_pilot.py` sırasıyla birleştir.
+
+**4A–4D’de taşınacak dosya yok.** Her iş paketini ayrı commit grubunda tut. Ortak dosyaları ilgili işle birlikte güncelle.
+
+### 4A · Davet ve hesap
+
+`backend/app/auth.py`, `backend/app/routers/invites.py`, `backend/tests/test_auth.py`, `frontend/app/invite/page.tsx`, `frontend/components/auth/InviteGate.tsx`, `frontend/lib/session.ts`, `frontend/e2e/invite.spec.ts` ve `frontend/e2e/session.spec.ts` dosyalarını değiştir.
+
+**Bitiş ve test.** K1 ve K5 için davet önizlemesinin bağlantıyı tüketmediğini, belirtecin geçmişten temizlendiğini, süresi dolmuş ve kullanılmış davetlerin reddedildiğini doğrula. Yeni bağlantı aynı hesabı açmalı. Hesap değişiminden sonra eski yanıtlar, taslak ve özel içerik görünmemeli.
+
+### 4B · Fotoğraf ve kart oluşturma
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Görsel işleme | `backend/app/services/images.py`, `backend/tests/test_images.py` |
+| Oluştur · Form ve liste | `frontend/app/cards/new/page.tsx`, `frontend/app/mine/page.tsx`, `frontend/components/cards/CardForm.tsx`, `frontend/components/cards/MyCards.tsx`, `frontend/components/ui/PhotoInput.tsx` |
+| Oluştur · Doğrulama ve taslak | `frontend/lib/card-schema.ts`, `frontend/lib/card-draft.ts` |
+| Oluştur · Testler | `frontend/tests/card-form.test.tsx`, `frontend/tests/card-draft.test.tsx`, `frontend/e2e/card-creation.spec.ts` |
+
+**Bitiş ve test.** K4–K5 için kartta tek zorunlu, denemede tek isteğe bağlı fotoğrafı sına. Sunucu dosyanın gerçek türünü ve boyutunu kontrol etmeli, konum bilgisini silmeli ve sahipsiz nesneleri temizlemeli. Hatalı yüklemede metin korunmalı. Yenilemede aynı oturumun taslak metni geri gelmeli ve fotoğraf yeniden istenmeli. Kart gönderimi inceleme durumuyla bitmeli.
+
+### 4C · İnsan incelemesi, yayın ve arşiv
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · İnceleme | `backend/app/routers/reviews.py`, `backend/app/services/reviews.py`, `backend/migrations/versions/0002_reviews.py` |
+| Oluştur · Backend testleri | `backend/tests/test_reviews.py`, `backend/tests/test_archive.py` |
+| Oluştur · Ekran ve eylemler | `frontend/app/review/page.tsx`, `frontend/components/reviews/ReviewQueue.tsx`, `frontend/components/cards/ArchiveDialog.tsx` |
+| Oluştur · Tarayıcı testleri | `frontend/e2e/moderation.spec.ts`, `frontend/e2e/archive.spec.ts` |
+
+**Bitiş ve test.** K4’te iki rolle ret → düzeltme → tekrar gönderim → onay → yayın → arşiv akışını sına. Yazar kendi kartını onaylayamamalı. Zorunlu görsel görünmeden onay düğmesi etkinleşmemeli. İnceleme kararı ve kart durumu aynı işlemde yazılmalı. Yayın sonrası yerinde düzenleme engellenmeli. Arşiv önce tamamlanırsa yeni kayıt veya deneme reddedilmeli, not korunmalı. Kart iki listeden kalkmalı, geçmiş sonuçlar saklanmalı.
+
+### 4D · Pilot ölçümleri
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur · Pilot | `backend/app/routers/pilot.py`, `backend/app/services/pilot.py`, `backend/migrations/versions/0003_pilot.py`, `backend/tests/test_pilot.py` |
+| Oluştur · Görüntüleme ve ağ | `frontend/lib/pilot.ts`, `frontend/e2e/pilot-views.spec.ts`, `frontend/e2e/network.spec.ts` |
+
+Pilot, PilotMember ve CardView üzerinden [SPEC §5](SPEC.md) sayımını kur. Başka bir pilot üyesinin yayındaki kartı etkin sekmede gerçekten görünür olduğunda önerilen `PUT /api/me/pilot/views/{id}` ile ilk zamanı koru. Liste, ön yükleme ve salt GET sayılmaz. Ölçüm yanıtı deneme paylaşımını bekletmez.
+
+**Bitiş ve test.** Sabit saat ve sentetik verilerle başlangıç dahil, bitiş hariç 14 günü sına. 30 aktif katılımcı, 10 farklı bağımsız deneyen ve 5 farklı kaynak kart birlikte yeterlidir. Her eşiğin bir altını ayrı dene. Test hesapları ve yazarın kendi denemesi bağımsız sayımı artırmamalı. Tekrarlar benzersiz kişiyi, sonraki arşivleme geçmiş sayımı değiştirmemeli. Dönüşüm yalnız raporlanır. Eksik görüntüleme kaydı varsa raporu kesinleştirmeden araştır.
+
+### Faz 4’te ortak değişiklikler
+
+| Alan | Değiştirilecek dosyalar |
+|---|---|
+| Backend ve veri | `backend/app/main.py`, `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/config.py` |
+| Kart ve deneme | `backend/app/routers/cards.py`, `backend/app/routers/trials.py`, `backend/app/services/cards.py`, `backend/app/services/trials.py` |
+| Testler ve bağımlılıklar | `backend/tests/test_cards.py`, `backend/tests/test_trials.py`, `backend/tests/test_migrations.py`, `backend/pyproject.toml`, `backend/uv.lock` |
+| Ekranlar | `frontend/components/layout/Navigation.tsx`, `frontend/components/cards/CardDetail.tsx`, `frontend/components/cards/Feed.tsx`, `frontend/components/cards/SavedList.tsx`, `frontend/components/trials/TrialForm.tsx`, `frontend/components/ui/StatusMessage.tsx` |
+| İstemci verisi ve testler | `frontend/lib/api.ts`, `frontend/lib/types.ts`, `frontend/lib/queries.ts`, `frontend/e2e/accessibility.spec.ts`, `frontend/e2e/responsive.spec.ts` |
+| Ortam ve durum | `compose.yaml`, `.env.example`, `docs/STATUS.md` |
+
+**Fazın bitişi.** R1–R8 çalışmalı. Hata, boş, yüklenme, erişim kaybı ve yanıtı belirsiz gönderim durumları tüm ilgili ekranlarda tamamlanmalı. Geç gelen yanıtlar kaldırılmış içeriği geri getirmemeli.
+
+**Risk ve geri alma.** Yetkisiz görsel erişimi, sahipsiz dosyalar, incelemenin atlanması, eşzamanlı arşivleme ve yanlış sayım en önemli risklerdir. Etkilenen iş paketini bağımlılıklarıyla geri al. Kullanıcı görsellerini, inceleme geçmişini ve pilot kayıtlarını koru.
+
+## Faz 5 — Pilot hazırlığı
+
+Faz 4 tamamlandığında aynı üretim derlemesi üzerinde mobil ve masaüstü kontrollerini yürüt. Yalnızca doğrulanmış bir hatanın gerektirdiği uygulama dosyalarını düzelt ve her hatayı regresyon testiyle kapat.
+
+**Taşınacak dosya yok.**
+
+| İşlem | Dosyalar |
+|---|---|
+| Oluştur | `frontend/e2e/performance.spec.ts`, `backend/tests/test_permissions.py`, `docs/PILOT_READINESS.md` |
+| Değiştir · Tarayıcı | `frontend/playwright.config.ts`, `frontend/e2e/accessibility.spec.ts`, `frontend/e2e/responsive.spec.ts`, `frontend/e2e/network.spec.ts`, `frontend/e2e/journey.spec.ts` |
+| Değiştir · Teslim | `backend/tests/test_migrations.py`, `.github/workflows/ci.yml`, `README.md`, `docs/STATUS.md` |
+
+### Gereksinim ve kabul kanıtları
+
+[Ürün tasarımı §D3](design/PRODUCT_DESIGN_SPEC.md) geçiş koşullarını uygula. Her satır için sürüm, cihaz veya ortam, beklenen ve gözlenen sonuç, kanıt ve açık bulguları `docs/PILOT_READINESS.md` içine kaydet. Kriterlerin tamamını bu fazda yeniden doğrula.
+
+| Kriter | İlk sınama | Beklenen kanıt |
+|---|---|---|
+| K1 · R7, R6 | 3B ve 4A | Davet, filtre, yeni oturumda kayıt ve ikinci hesaptan gizlilik |
+| K2 · R6 | 3A | 37 kartlık testte önerilen sayfa boyutuyla ilk 36 karttan sonra otomatik yükleme durur. Geri dönüş ve yenileme hatası konumu korur. |
+| K3 · R1, R2, R8 | 3A ve 3B | İki kategoride altı etiket, boş not reddi, olumsuz sonuç, tekrar gönderim ve “Kart sahibi” etiketi |
+| K4 · R3–R5 | 4B ve 4C | Kart formu ve görsel (R5), ret, tekrar gönderim ve insan onayı (R4), eşzamanlı arşivleme (R3) |
+| K5 · Oturum | 3A, 3B, 4A ve 4B | Son seçim korunur. Taslak, depolama hatası ve hesap değişiminde özel veri sızmaz. |
+| K6 · Erişilebilirlik | 2’den itibaren | İki temada axe-core, klavye, VoiceOver/Safari, NVDA/Firefox ve uygulanabilir tüm WCAG 2.2 A/AA koşulları |
+| K7 · Yerleşim | 2’den itibaren | Aşağıdaki ekran matrisinde içerik kaybı ve yatay sayfa taşması yok. |
+| K8 · Ağ | 4D | İstemci §2.3 senaryosunda 5 tarayıcı veri isteği, iki ek sayfayla 7 |
+| K9 · Algılanan hız | 5 | Akış ve doğrudan detay için ayrı ayrı beş iz. Önerilen medyan LCP ≤ 2,5 sn, CLS ≤ 0,1, kaydetme tepkisi ≤ 200 ms. Font aktarımı ≤ 160 KiB. |
+| K10 · Görevin anlaşılması | Yalnız 5 | Önerilen hedefe göre beş katılımcıdan en az dördü yardım almadan başkasının fikrini bulup kaydeder, geri döner, fotoğrafsız olumsuz sonucu paylaşır ve notunu doğru kartta bulur. |
+
+**Bitiş ve geri alma.** Gerçek cihaz, yetki, gizlilik, migration ve yedekten geri yükleme kontrollerini tamamla. Kritik bulgu veya eksik kabul kanıtı varsa pilotu açma. Son doğrulanmış sürüme dön ve düzeltmeyi aynı koşullarda sına. K10 gözlemini pilot sayımına katma. Pilot hedefleri gerçek kullanımı ölçer ve pilot başladıktan sonra değerlendirilir.
+
+## Doğrulama stratejisi
+
+Aşağıdaki komutlar Faz 1’de kurulacak betikleri ve araçları gösterir. Çalıştırmadan önce ilgili paket yapılandırması ve CI ile karşılaştır. Yerelde değişen davranışın testlerini, PR’da [TECH_STACK §4](TECH_STACK.md) ve [TESTING](TESTING.md) kapsamındaki zorunlu kontrolleri çalıştır. Yalnız belge değiştiğinde bağlantı, içerik tutarlılığı ve `git diff --check` yeterlidir.
+
+**Web · `frontend/`** — Kurulum ve CI için npm ile tek `package-lock.json` kullan. Test betiği bir kez çalışıp çıkmalı.
+
+```sh
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm run test
+npm run build
+npm run test:e2e
+```
+
+pnpm kuruluysa aynı iki betiğin isteğe bağlı yerel karşılıkları `pnpm lint` ve `pnpm typecheck` olur. pnpm ile kurulum yapma veya ikinci bir kilit dosyası üretme.
+
+**Backend · `backend/`** — Migration denemelerini izole PostgreSQL üzerinde boş veritabanı ve varsa önceki şemayla çalıştır.
+
+```sh
+uv sync --frozen
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check
+uv run pytest
+uv run alembic upgrade head
+```
+
+**Altyapı · Depo kökü** — Servis gerektiren kontrollerden önce Compose yapılandırmasını doğrula ve servislerin hazır olduğunu denetle.
+
+```sh
+docker compose config
+docker compose up --build -d
+docker compose ps
+```
+
+### Rota düzeyinde tarayıcı kontrolleri
+
+Playwright ile ilgili rotaları doğrudan URL, uygulama içi geçiş, yenileme ve geri dönüş yollarından sına. Ana akış için `frontend/` içinde `npm run test:e2e -- e2e/journey.spec.ts` çalıştır. K8’in [istemci §2.3](client/client_architecture_spec.md) ağ günlüğünü ayrı tut. K8’de aynı akışa geri dönülür. Ana yolculukta ayrıca Kaydedilenler açılır ve kart yeniden okunur.
+
+| Rota | İlk kontrol | Senaryo |
+|---|---|---|
+| `/` | 2 ve 3A | Tema, ilk görünüm, yayın sırası, filtre, sayfalama ve yenileme |
+| `/cards/{id}` | 3A | İki listeden diyalog, doğrudan bağlantıda tam sayfa, Escape ve geri dönüşte odak |
+| `/saved` | 3A ve 3B | Ekle, tekrar aç, kaldır, boş listeyi ve oturum izolasyonunu kontrol et |
+| `/invite` | 3B ve 4A | Önizleme, açık kabul, süre aşımı, tekrar kullanım ve aynı hesaba dönüş |
+| `/cards/new` | 4B | Zorunlu alanlar, fotoğraf doğrulama, hata ve taslağa dönüş |
+| `/mine` | 4B ve 4C | İnceleme, ret gerekçesi, düzeltme ve arşiv |
+| `/review` | 4C | Rol denetimi, tam fotoğraf, kendi kartını onaylama engeli, karar ve boş kuyruk |
+
+**Ekran ve erişilebilirlik matrisi.** 320, 390, 768, 1024 ve 1440 CSS px ile 42em, 48em ve 68em eşiklerinin iki yanını kontrol et. İki tema, yatay/dikey görünüm, azaltılmış hareket, %200 metin büyütme, 1280 px görünümde %400 yakınlaştırma ve K7 metin aralıklarını dene. Mobilde güvenli alanı ve sanal klavyeyi, masaüstünde yalnız klavyeyle gezinmeyi denetle. Otomatik sonuçları gerçek cihaz ve ekran okuyucu denemeleriyle tamamla.
+
+### Regresyon kontrolleri
+
+| Risk | Beklenen davranış |
+|---|---|
+| Hızlı filtre geçişi | Son seçim kazanır. Filtre değişince imleç sıfırlanır. |
+| Hızlı kaydet/kaldır | Kart başına tek yazma sürer. En son tercih korunur, eski GET sonucu geri almaz. |
+| Detaydan geri dönüş | Filtre, sayfalar, sayaç, konum ve odak korunur. Kendiliğinden yenileme olmaz. |
+| Elle yenileme | Hatada önceki liste ve konum kalır. Başarıda aynı filtreyle başa dönülür, ek sayfalar ve sayaç sıfırlanır. |
+| İletişim kesintisi | Belirsiz gönderim başarısız diye gösterilmez. Aynı kimlikle tekrar çift kayıt üretmez. |
+| Yeni deneme | Form boş açılır. Önceki sonuç korunur, yeni sonuç yalnız kaynak kartta görünür. |
+| Erişim kaybı veya hesap değişimi | Özel içerik temizlenir. Geç yanıt veya geri alma eski veriyi geri getirmez. |
+| Arşiv ve denemenin çakışması | Arşiv önce bittiyse yeni yazma reddedilir, kullanıcının notu aynı oturumda korunur. |
+| Pilot sınırları | Ön yükleme, yazarın kendi denemesi ve bitiş anındaki kayıtlar bağımsız sayımı artırmaz. |
+
+## Uygulama öncesi kararlar ve geri alma
+
+[Ürün tasarımı §D4](design/PRODUCT_DESIGN_SPEC.md) içindeki açık kararları ilgili aşamadan önce netleştir. Öneri niteliğindeki limitleri onaylanmış API kuralı sayma.
+
+| En geç | Kesinleştirilecek konu |
+|---|---|
+| Faz 1 başlangıcı | Uyumlu Python, Node.js ve PostgreSQL sürümleri. Yerel ortam, imajlar ve CI eşleşmeli. |
+| Faz 2 başlangıcı | Yerel font lisansı, Türkçe glifler ve aktarım boyutu |
+| Faz 3 başlangıcı | Form limitleri ve sayfalama adetleri. Başlangıç önerisi 12 kart, en çok iki otomatik ek sayfa, ilk 5 deneme. |
+| Faz 3B öncesi | FastAPI sunucu oturumu, HttpOnly çerez ve CSRF koruması. Pilot için HTTPS ve Secure çerez. |
+| Faz 4B öncesi | Fotoğraf sınırları ve mevcut metnin karşılamadığı görsel bilgi için ürün ve API kararı |
+| Faz 4C öncesi | Arşiv okuma ve saklama politikası, güvenlik nedeniyle kapatma yolu ve yetkisi. Yeni uç nokta varsayma. |
+| Faz 5 öncesi | Pilot sağlayıcısı, bütçe, HTTPS, yedekleme ve geri yükleme yöntemi |
+| Pilot öncesi | Katılımcılar, inceleme sorumlusu ve yedeği, denemeler için bildirim kanalı |
+
+### Geri alma sırası
+
+1. Her iş paketini küçük, bağımsız ve test edilmiş commit’lere ayır. Geri dönülecek son doğrulanmış sürümü belirle.
+2. Migration öncesinde geri yüklenebilir yedeği ve önceki uygulama sürümünün şema uyumluluğunu doğrula. Kodun geri alınması veriyi kendiliğinden geri yüklemez.
+3. Etkilenen commit’leri bağımlılıkların ters sırasıyla `git revert` kullanarak geri al. Uygulanmış migration geçmişini ve veriyi koru. Gerekirse düzeltici migration hazırla.
+4. Yıkıcı migration, veri silme veya geri yükleme için açık onay al. Standart geri alma adımlarında `git reset --hard` ve Docker volume temizliği kullanma.
+5. Etkilenen lint, tip, test, build ve rota kontrollerini yeniden çalıştır. Sonucu ve kalan engelleri [STATUS](STATUS.md) içinde kaydet.
+
+**İlk teslimin sınırı.** Bu plan, `docs/TECH_STACK.md` §6 bağlantısı ve `docs/STATUS.md` kaydı tek bir yerel dokümantasyon commit’i oluşturur. Dosya taşımaları ve Faz 1 kurulumu ayrı bir geliştirme işidir. Push kullanıcıya aittir.

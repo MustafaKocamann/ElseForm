@@ -88,11 +88,7 @@ Davet tek kullanımlık ve sürelidir. Kullanıcı kimliği kalıcıdır. Öneri
 
 ## 6. Uygulama sırası
 
-1. Repo düzeni, sürümler, lock dosyaları, yerel Compose ve ilk zorunlu CI kontrolü.
-2. PostgreSQL migration, davetli oturum, yetkilendirme ve özel görsel yükleme.
-3. Kart oluşturma, manuel güvenlik incelemesi ve ilk SSR akışı.
-4. Kaydetme, deneme, arşivleme ve pilot sayımının uçtan uca doğrulanması.
-5. Pilot öncesinde sağlayıcı, bütçe, HTTPS, yedekleme ve erişim kararları.
+Geliştirme sırası, fazlar arasındaki bağımlılıklar, kabul kontrolleri ve geri alma adımları [PoC geliştirme planında](PLAN.md) tanımlıdır.
 
 **İlgili belgeler** — [Ürün](SPEC.md) · [Veri](data/architecture_spec.md) · [İstemci](client/client_architecture_spec.md) · [Agent](agent/memory_architecture_spec.md)
 

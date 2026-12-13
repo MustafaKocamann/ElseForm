@@ -1,14 +1,16 @@
 # ElseForm — Proje durumu
 
-**13 Aralık 2026 · Deneme Defteri denetimindeki sekiz bulgu giderildi**
+**13 Aralık 2026 · PoC geliştirme planı hazır**
 
-- **Tamamlanan iş** — [DESIGN.md](../DESIGN.md) ve bu kayıt güncellendi. İnceleme, erişim kaybı, belirsiz gönderim, düğme geçişi, URL filtresi ve taslak fotoğrafı kuralları netleştirildi. Deneme satırının sırası ve koyu tema açıklaması düzeltildi.
-- **Karar** — Eksik incelemeyi önlemek için zorunlu fotoğraf görünene kadar onay kapalı kalır. Erişim kaybında eski içerik geri getirilmez. Yanıt kaybında kullanıcıya paylaşımın başarısız olduğu söylenmez.
-- **Doğrulama** — YAML önceki sürümle bayt düzeyinde aynı. 10 bölümün sırası, 34 bileşen ve durum tanımındaki 68 başvuru, iki temada 66 kontrast çifti ve yerel bağlantılar kontrol edildi. K1–K10 matrisi değişmedi. Frontend kodu veya bağımlılık eklenmedi.
-- **Açık karar** — Fotoğrafa özgü bilginin metin eşdeğeri, arşiv erişimi ve saklama, güvenlik nedeniyle kapatma ve bildirim süreci için ürün tasarımı §D4 geçerli.
-- **Sonraki adım** — Uygulama öncesi yerel yazı dosyalarının lisansını, Türkçe gliflerini ve aktarım boyutunu doğrula. K1–K10, cihaz ve erişilebilirlik kontrolleri çalışan arayüzü bekliyor.
+- **Tamamlanan iş** — [PLAN.md](PLAN.md) beş fazın dosyalarını, bağımlılıklarını, paralel işleri, testleri ve geri alma adımlarını tanımlar. [TECH_STACK.md §6](TECH_STACK.md) artık aynı plana yönlendirir. Bu kayıtla birlikte yalnızca üç belge değişti. Uygulama geliştirmesine başlanmadı.
+- **Karar** — Temel kullanıcı akışını kart oluşturma ve inceleme süreçlerini beklemeden doğrulamak için Faz 3A’da örnek veriler kullanılacak. Tarayıcı ve erişilebilirlik kontrolleri geçince Faz 3B’de gerçek davet, oturum, API ve PostgreSQL bağlanacak. K10 Faz 5’te kalacak.
+- **Doğrulama** — Yerel bağlantılar, dosya taşıma sırası, R1–R8 ve K1–K10 eşlemeleri ile belge farkları kontrol edildi. Çalışan uygulama gerektiren testler henüz yapılmadı.
+- **Açık kararlar** — Sürümler ve yerel fontların lisans, Türkçe glif ve boyut doğrulaması ilk iki fazda ele alınacak. Fotoğrafa özgü bilgi, arşiv erişimi ve saklama, güvenlik nedeniyle kapatma ve bildirim için [ürün tasarımı §D4](design/PRODUCT_DESIGN_SPEC.md) geçerli.
+- **Sonraki adım** — Ayrı bir geliştirme talebiyle Faz 1’e başla. Önce yerel ortam ve CI için uyumlu sürümleri doğrula.
 
 ## Önceki çalışmalar
+
+13 Aralık 2026 — [DESIGN.md](../DESIGN.md) denetimindeki sekiz bulgu giderildi. İnceleme, erişim kaybı, belirsiz gönderim, düğme geçişi, URL filtresi ve taslak fotoğrafı kuralları netleşti. Deneme satırının sırası ve koyu tema açıklaması düzeltildi. YAML ve K1–K10 matrisi değişmedi.
 
 13 Aralık 2026 — Deneme Defteri onaylandı. [DESIGN.md](../DESIGN.md) görsel değerlerin tek kaynağı oldu. [Görsel referans](design/atmospheric-glass.md), [AGENTS.md](../AGENTS.md) ve ürün tasarımı eşitlendi.
 
