@@ -18,6 +18,14 @@
 
 Eksik belgeyi, API’yi, bağımlılığı, komutu veya sonucu varsayma. Çelişkileri bildir. Yalnızca kararı etkileyen belirsizliklerde açıklama iste.
 
+## Skill Usage Policy
+
+- Görevin çıktısını ve kapsamını belirle. Kullanıcının istediği skill’leri ve yalnızca işe doğrudan katkı sağlayan mevcut skill’leri seç. Basit işte ek bir süreç başlatma.
+- Seçtiğin skill’in `SKILL.md` dosyasını oku. Yalnız gereken referansları izle. Aynı işi yapan rehberlerden birini temel al, diğerini ancak belirli bir boşluğu kapatıyorsa kullan.
+- Örneğin arayüz hiyerarşisi ve etkileşim planı için `impeccable`, erişilebilirlik hatasını teşhis için `a11y-debugging`, çalışan kritik akışı tarayıcıda sınamak için `playwright` uygundur. Bir tasarım belgesi hazırlamak bu kontrollerin çalıştığı anlamına gelmez.
+- Skill önerilerini kullanıcı talebi, onaylı proje kararları ve yetki sınırları içinde uygula. Örnekler yeni ürün gereksinimi, bağımlılık, dosya üretme veya dış işlem izni vermez. Araç çalışmazsa etkisini bildir, mümkünse doğrudan kaynaklarla devam et.
+- Skill seçimi ve ajan çalışma kuralları burada tutulur. İleride oluşturulacak `DESIGN.md` yalnızca onaylı tasarım sistemini tanımlar.
+
 ## Çalışma akışı
 
 - Basit işi doğrudan yap. Karmaşık işte planı, bağımlılıkları, kabul kriterlerini ve doğrulamayı belirle.
