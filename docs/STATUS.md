@@ -8,6 +8,8 @@
 - **Açık kararlar** — Sürümler ve yerel fontların lisans, Türkçe glif ve boyut doğrulaması ilk iki fazda ele alınacak. Fotoğrafa özgü bilgi, arşiv erişimi ve saklama, güvenlik nedeniyle kapatma ve bildirim için [ürün tasarımı §D4](design/PRODUCT_DESIGN_SPEC.md) geçerli.
 - **Sonraki adım** — Ayrı bir geliştirme talebiyle Faz 1’e başla. Önce yerel ortam ve CI için uyumlu sürümleri doğrula.
 
+13 Aralık 2026 — [TESTING.md](TESTING.md) içinde gereksinimlere göre çözüm seçme, eksik birim testlerini ekleme, mevcut testleri koruma ve sorunları bildirme kuralları netleştirildi. Belge bağlantıları ve tutarlılık kontrol edildi. Faz 1 planı değişmedi.
+
 ## Önceki çalışmalar
 
 13 Aralık 2026 — [DESIGN.md](../DESIGN.md) denetimindeki sekiz bulgu giderildi. İnceleme, erişim kaybı, belirsiz gönderim, düğme geçişi, URL filtresi ve taslak fotoğrafı kuralları netleşti. Deneme satırının sırası ve koyu tema açıklaması düzeltildi. YAML ve K1–K10 matrisi değişmedi.

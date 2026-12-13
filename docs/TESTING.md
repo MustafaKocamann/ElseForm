@@ -1,6 +1,12 @@
 # ElseForm — PoC test politikası
 
-Değişen davranışı en dar uygun testle doğrula. Her hata düzeltmesinde hatayı önce yeniden üret, ardından regresyon testiyle kapat.
+Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kolay bir çözüm geliştir. Testler çözümün doğruluğunu teyit eder, nasıl uygulanacağını belirlemez.
+
+## Test yazarken
+
+- Mevcut testleri incele. Eksik kontroller için aynı kuralları izleyen yeni birim testleri yaz.
+- Değişen davranışı en dar uygun testle doğrula. Her hata düzeltmesinde hatayı önce yeniden üret, ardından regresyon testiyle kapat.
+- Mevcut testleri değiştirme, kaldırma, atlama veya zayıflatma. Gereksinimler çelişkili ya da uygulanamazsa veya bir test hatalıysa geçici çözüm üretmeden sorunu gerekçesiyle kullanıcıya bildir.
 
 ## Hangi test ne zaman çalışır?
 
@@ -22,6 +28,6 @@ Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıc�
 - **Her PR** — GitHub Actions’ta Gitleaks ve değişikliğe uygun lint, format, tip, test, build ve güvenlik kontrolleri çalışır. Eksik veya başarısız zorunlu kontrol birleştirmeyi engeller.
 - **Pilot öncesi** — Kritik akışları mobil ve masaüstünde doğrula. Yetki, migration ve yedekten geri yükleme testlerini tamamla.
 
-Başarısız testi atlama veya zayıflatma. Çalıştırılamayan kontrolleri gerekçesiyle bildir.
+Çalıştırılamayan kontrolleri gerekçesiyle bildir.
 
 Ayrıntılar — [TECH_STACK.md §4](TECH_STACK.md) · [SPEC.md §5–6](SPEC.md) · [İstemci §5](client/client_architecture_spec.md)
