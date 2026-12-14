@@ -1,0 +1,61 @@
+import { useEffect, useState } from "react";
+import { Dialog } from "../ui/Dialog";
+import type { Preview } from "../../lib/types";
+import { CardPreview } from "./CardPreview";
+import { CardDetail } from "./CardDetail";
+
+export function CardList({ cards }: { cards: Preview[] }) {
+  const [selected, setSelected] = useState<Preview | null>(null);
+  useEffect(() => {
+    function navigate(event: PopStateEvent) {
+      setSelected(cards.find((c) => c.id === event.state?.detail) ?? null);
+    }
+    window.addEventListener("popstate", navigate);
+    return () => window.removeEventListener("popstate", navigate);
+  }, [cards]);
+  function open(card: Preview, index: number) {
+    const top = document.querySelector(".page-scroll")?.scrollTop;
+    history.replaceState(
+      { returnCard: card.id, next: cards[index + 1]?.id, top },
+      "",
+    );
+    history.pushState({ detail: card.id }, "", "/cards/" + card.id);
+    setSelected(card);
+  }
+  function restore() {
+    const { returnCard, next, top } = history.state ?? {};
+    const area = document.querySelector(".page-scroll");
+    if (area && top !== undefined) area.scrollTop = top;
+    const target =
+      document.getElementById("card-" + returnCard) ??
+      document.getElementById("card-" + next) ??
+      document.querySelector("h1");
+    target?.focus({
+      preventScroll: !!document.getElementById("card-" + returnCard),
+    });
+  }
+  return (
+    <>
+      <div className="card-grid">
+        {cards.map((card, i) => (
+          <CardPreview
+            key={card.id}
+            card={card}
+            first={!i}
+            onOpen={() => open(card, i)}
+          />
+        ))}
+      </div>
+      <Dialog
+        open={!!selected}
+        title={selected?.title ?? ""}
+        onRestore={restore}
+        onOpenChange={(open) => {
+          if (!open) history.back();
+        }}
+      >
+        {selected && <CardDetail id={selected.id} dialog />}
+      </Dialog>
+    </>
+  );
+}

@@ -9,7 +9,7 @@ const labels = {
 type Route = keyof typeof labels;
 
 export type NavigationProps = {
-  current: Route;
+  current: Route | null;
   available?: readonly Route[];
 };
 

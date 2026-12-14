@@ -5,20 +5,33 @@ import { useRef, type ReactElement, type ReactNode } from "react";
 
 type DialogProps = Omit<Radix.DialogProps, "modal"> & {
   title: string;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  onRestore?: () => void;
   children: ReactNode;
 };
 
-export function Dialog({ title, trigger, children, ...props }: DialogProps) {
+export function Dialog({
+  title,
+  trigger,
+  children,
+  onRestore,
+  ...props
+}: DialogProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <Radix.Root {...props}>
-      <Radix.Trigger asChild>{trigger}</Radix.Trigger>
+      {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
       <Radix.Portal>
         <Radix.Overlay className="dialog-overlay fixed inset-0 z-20 bg-scrim" />
         <Radix.Content
           className="dialog-panel"
           aria-modal="true"
+          onCloseAutoFocus={(event) => {
+            if (onRestore) {
+              event.preventDefault();
+              onRestore();
+            }
+          }}
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
             event.preventDefault();

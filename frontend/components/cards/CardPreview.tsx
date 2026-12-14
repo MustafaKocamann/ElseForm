@@ -1,0 +1,75 @@
+import Image from "next/image";
+import { useState } from "react";
+import { categories, type Preview } from "../../lib/types";
+
+export function Photo({
+  src,
+  preview = false,
+  first = false,
+}: {
+  src: string;
+  preview?: boolean;
+  first?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span className="grid aspect-[4/3] place-items-center rounded-photo bg-muted text-meta">
+      Fotoğraf yüklenemedi
+    </span>
+  ) : (
+    <Image
+      unoptimized
+      src={src}
+      width={720}
+      height={540}
+      loading={first ? "eager" : "lazy"}
+      alt=""
+      className={`w-full rounded-photo ${preview ? "aspect-[4/3] object-cover" : "h-auto object-contain"}`}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export function CardPreview({
+  card,
+  first,
+  onOpen,
+}: {
+  card: Preview;
+  first: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <article className="relative min-w-0 bg-card p-4">
+      <Photo src={card.photo} preview first={first} />
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          <p className="text-meta text-muted-foreground">
+            {categories[card.category]} · {card.author}
+          </p>
+          <h2 className="mt-1 font-serif text-card-title">
+            <a
+              id={"card-" + card.id}
+              className="inline-flex min-h-11 items-center after:absolute after:inset-0"
+              href={"/cards/" + card.id}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.altKey ||
+                  event.shiftKey ||
+                  event.button !== 0
+                )
+                  return;
+                event.preventDefault();
+                onOpen();
+              }}
+            >
+              {card.title}
+            </a>
+          </h2>
+        </div>
+      </div>
+    </article>
+  );
+}
