@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Güvenlik politikası**
+
+- [SECURITY.md](../SECURITY.md) tehdit modelindeki iki etki derecesini, erişim ve veri kurallarını, özel bildirim sürecini ve istisnaları tanımlar. Mevcut davranış ile Faz 4 ve pilot koşulları ayrıldı. Mimari ve kod değişmedi. Kaynak ve belge bağlantıları kontrol edildi. Kalıcı özel bildirim kanalı ile pilot oturum ve arşiv kararları açık. Sıradaki ürün işi [Faz 4](PLAN.md).
+
 **14 Aralık 2026 · Bağımsız tehdit modeli incelemesi**
 
 - [Tehdit modeli](security/threat-model.md) bağımsız inceleme sonrası kod, test kaynakları ve mimari belgelerle karşılaştırıldı. Mevcut kontroller, planlanan işler ve doğrulanmamış varsayımlar ayrıldı. Mimari ve kod değişmedi. PoC hata yanıtları ve günlüklerinde hassas veri kontrolü açık. Sıradaki ürün işi [Faz 4](PLAN.md).
