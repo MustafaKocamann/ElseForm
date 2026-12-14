@@ -2,11 +2,13 @@
 
 **14 Aralık 2026 · Faz 1 sürüyor**
 
-- **Tamamlanan iş** — Python dosyaları ayrı commit ile taşındı. `backend/` içinde FastAPI, SQLAlchemy, Psycopg 3, Alembic ve testler kuruldu. Uygulama tablosu henüz yok.
-- **Karar** — Yerel Python 3.13 ve Node.js 24 serileri korunuyor. Testler ve Compose aynı PostgreSQL 17 imajını kullanacak. FastAPI TestClient için Starlette’in önerdiği HTTPX 2 seçildi.
-- **Doğrulama** — `uv sync --frozen`, Ruff, ty, pytest (3 test) ve `uv audit --locked` geçti. Testcontainers ile boş PostgreSQL üzerinde Alembic ve sağlık kontrolünün 200/503 yanıtları sınandı.
+- **Tamamlanan iş** — Python dosyaları ayrı commit ile taşındı. `backend/` içinde FastAPI, SQLAlchemy, Psycopg 3 ve Alembic kuruldu. `frontend/` içinde Next.js App Router, aynı origin üzerinden `/api` yönlendirmesi ve sağlık durumu sayfası hazır.
+- **Karar** — Yerel Python 3.13 ve Node.js 24 serileri korunuyor. Testler ve Compose aynı PostgreSQL 17 imajını kullanıyor. FastAPI TestClient için Starlette’in önerdiği HTTPX 2 seçildi.
+- **Doğrulama** — `uv sync --frozen`, Ruff, ty, pytest (3 test) ve `uv audit --locked` geçti. Testcontainers ile boş PostgreSQL üzerinde Alembic ve sağlık kontrolünün 200/503 yanıtları sınandı. ESLint, Prettier, TypeScript, Vitest (2 test) ve Next.js derlemesi geçti.
 - **Açık konu** — GitHub API, `main` dalının korumasız olduğunu gösterdi. Zorunlu sonuç işini dal kuralına bağlamak ayrıca yetki gerektirir.
-- **Sonraki adım** — Web istemcisini, Compose bağlantısını ve CI kontrollerini tamamla.
+- **Ortam** — İki Dockerfile, `compose.yaml` ve `.env.example` ile üç servis kuruldu. Web ve API yalnız yerel makineye açılıyor. PostgreSQL verileri volume’da kalıyor.
+- **Entegrasyon** — Compose yapılandırması, üç sağlık kontrolü, Alembic CLI ve temiz `npm ci` kurulumu geçti. Playwright (2 test) Chromium’da aynı origin yanıtını ve kesinti mesajını doğruladı. npm audit bulgu bildirmedi.
+- **Sonraki adım** — CI kontrollerini ve imaj taramalarını tamamla.
 
 ## Önceki çalışmalar
 
