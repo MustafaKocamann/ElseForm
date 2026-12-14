@@ -10,5 +10,5 @@ def database_url() -> URL:
         password=os.environ["POSTGRES_PASSWORD"],
         host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
         port=int(os.getenv("POSTGRES_PORT", "5432")),
-        database="elseform",
+        database=os.getenv("POSTGRES_DB", "elseform"),
     )
