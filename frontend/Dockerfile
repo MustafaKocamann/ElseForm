@@ -3,8 +3,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit
 COPY app/ app/
+COPY components/ components/
 COPY lib/ lib/
-COPY tsconfig.json next.config.ts ./
+COPY styles/ styles/
+COPY tsconfig.json next.config.ts postcss.config.mjs ./
 ENV NEXT_TELEMETRY_DISABLED=1 API_ORIGIN=http://api:8000
 RUN npm run build
 

@@ -12,7 +12,7 @@ export default defineConfig([
   ]),
   tseslint.configs.recommended,
   {
-    files: ["app/**/*.tsx"],
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
     extends: [next.configs["core-web-vitals"], hooks.configs.flat.recommended],
   },
 ]);

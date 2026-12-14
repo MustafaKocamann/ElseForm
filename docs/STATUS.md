@@ -1,12 +1,22 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 2 yerelde tamamlandı**
+
+- **Karar** — [Literata](https://github.com/google/fonts/tree/main/ofl/literata) 3.103 (600, optik boyut 24) ve [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) 3.052 (400–600) Latin alt kümeleri `frontend/app/fonts/` içinde. İki OFL 1.1 metni dosyalarda ve fontların içinde yer alıyor. Adobe'nin [korunan adı](https://openfontlicense.org/webfonts-and-reserved-font-names/) nedeniyle değiştirilmiş ikinci fontun adı ElseForm Sans.
+- **Yazılar** — FontTools 4.69.1 ile Türkçe harfler ve gömülü lisanslar doğrulandı. [Dosyalar](../frontend/tests/fonts.test.ts) 133.468 bayt. Chromium yalnızca uygulamanın kendi adresinden 134.068 bayt (130,9 KiB) aktardı. Sınır 160 KiB. İki temada altı genişlikte yazıları 400 ms geciktirince ana ekrandaki en yüksek yerleşim kayması 0,003 oldu.
+- **Arayüz** — Tailwind ve PostCSS, [tasarım değişkenleri](../frontend/styles/tokens.css), [ortak kontroller](../frontend/components/ui/) ve [gezinme](../frontend/components/layout/) eklendi. Keşfet'te Yenile sağlık sorgusunu tekrarlar. Açılmamış sayfalar bağlantı üretmez. İnceleme yalnız erişim verildiğinde görünür.
+- **Doğrulama** — ESLint, Prettier, TypeScript, [Vitest](../frontend/tests/) (10), Next.js ve Docker derlemeleri geçti. npm audit bulgu bildirmedi. [Playwright](../frontend/e2e/) ile yerel üretim imajında 20 test geçti. Henüz uygulama ekranı olmayan kontrolleri [ayrı test görünümünde](../frontend/e2e/controls.tsx) aynı CSS ile sınadık. Üretime test rotası eklenmedi.
+- **Erişilebilirlik** — İki temada axe-core ihlal bildirmedi. Diyalog arkasındaki olası odak noktaları klavyeyle ve tek tek odaklanma denemeleriyle kontrol edildi. En düşük kontrast metinde 5,74∶1 ve düğme yazısında 7,70∶1. 320–1440 CSS px, eşiklerin iki yanı, %200 metin, K7 metin aralıkları, azaltılmış hareket ve zorlanmış renkler sınandı. Daralan ekranda odak kaybı ve ekran çentiğinin diyalog ile geçiş bağlantısını örtmesi giderildi.
+- **Açık kontroller** — Sanal klavye, güvenli alan ve %400 yakınlaştırma Chromium'da eşdeğer ekran ölçüleriyle sınandı. Gerçek mobil cihaz, tarayıcıda elle yakınlaştırma, VoiceOver/Safari ve NVDA/Firefox kontrolleri pilot öncesinde tamamlanmalı. K6–K7 için tam uygunluk henüz doğrulanmadı.
+- **Sonraki adım** — [Faz 3A](PLAN.md) öncesinde form sınırları ve sayfalama adetlerini netleştir. Örnek kart akışı ve detay bu aşamada başlayacak. [Node.js 26 geçişi](PLAN.md#nodejs-26-geçişi) ayrı kalıyor.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 2 öncesi sürümler korundu**
 
 - **Karar** — [Dependabot](../.github/dependabot.yml) kurallarına Docker için `node`, npm için `@types/node` ana sürüm istisnaları eklendi. Minor ve patch önerileri açık. Paketler ve imaj sürümleri değişmedi.
 - **Doğrulama** — YAML kontrolü önce iki eksik kuralı yakaladı, ardından geçti. Yerel ortam, Docker, CI ve kilit dosyasındaki tipler 24 serisinde. Beş CI testi geçti.
 - **Sonraki adım** — Faz 2’ye mevcut sürümlerle devam et. [Node.js 26 geçişini](PLAN.md#nodejs-26-geçişi) daha sonra tek PR’da yap. Ayrı sürüm PR’ları birleştirilmedi. Yeni kuralların GitHub’da uygulanması varsayılan dala ulaşmasını bekliyor.
-
-## Önceki çalışmalar
 
 **14 Aralık 2026 · Faz 1 sonrası Dependabot ayarı**
 

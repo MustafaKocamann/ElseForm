@@ -1,0 +1,135 @@
+:root {
+  color-scheme: light;
+  --ef-canvas: #f7f4ea;
+  --ef-surface: #fffdf6;
+  --ef-tint: #e5efe8;
+  --ef-ink: #19332f;
+  --ef-muted: #49605a;
+  --ef-outline: #6b8077;
+  --ef-action: #005c50;
+  --ef-action-hover: #004d43;
+  --ef-action-pressed: #003c35;
+  --ef-on-action: #ffffff;
+  --ef-accent: #99401f;
+  --ef-error: #9c273b;
+  --ef-success: #206032;
+  --ef-focus: #2857b0;
+  --ef-scrim: rgb(0 0 0 / 48%);
+
+  --background: var(--ef-canvas);
+  --foreground: var(--ef-ink);
+  --card: var(--ef-surface);
+  --card-foreground: var(--ef-ink);
+  --popover: var(--ef-surface);
+  --popover-foreground: var(--ef-ink);
+  --primary: var(--ef-action);
+  --primary-foreground: var(--ef-on-action);
+  --muted: var(--ef-tint);
+  --muted-foreground: var(--ef-muted);
+  --accent: var(--ef-tint);
+  --accent-foreground: var(--ef-ink);
+  --border: var(--ef-outline);
+  --input: var(--ef-outline);
+  --ring: var(--ef-focus);
+  --destructive: var(--ef-error);
+
+  --ef-target: 44px;
+  --ef-focus-ring: 3px;
+  --ef-focus-gap: 2px;
+  --ef-selection: 2px;
+  --ef-icon: 20px;
+  --ef-stroke: 2px;
+  --ef-state: 120ms;
+  --ef-enter: 180ms;
+  --ef-exit: 120ms;
+  --ef-travel: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ef-canvas: #102422;
+    --ef-surface: #192f2c;
+    --ef-tint: #223f38;
+    --ef-ink: #f7f4ea;
+    --ef-muted: #b8cdc4;
+    --ef-outline: #87a499;
+    --ef-action: #84dec4;
+    --ef-action-hover: #9cead3;
+    --ef-action-pressed: #6bcab0;
+    --ef-on-action: #0c2b25;
+    --ef-accent: #ffb18f;
+    --ef-error: #ff9da7;
+    --ef-success: #9adda1;
+    --ef-focus: #a9c8ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ef-state: 0ms;
+    --ef-enter: 0ms;
+    --ef-exit: 0ms;
+    --ef-travel: 0px;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-ef-accent: var(--ef-accent);
+  --color-success: var(--ef-success);
+  --color-primary-hover: var(--ef-action-hover);
+  --color-primary-pressed: var(--ef-action-pressed);
+  --color-scrim: var(--ef-scrim);
+}
+
+@theme {
+  --font-serif: Literata, Georgia, serif;
+  --font-sans: "ElseForm Sans", system-ui, sans-serif;
+  --text-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 600;
+  --text-card-title: 1.375rem;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--font-weight: 600;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.35;
+  --text-section--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 400;
+  --text-control: 1rem;
+  --text-control--line-height: 1.5;
+  --text-control--font-weight: 600;
+  --text-meta: 0.875rem;
+  --text-meta--line-height: 1.5;
+  --text-meta--font-weight: 400;
+
+  --spacing: 0.25rem;
+  --radius-control: 8px;
+  --radius-photo: 12px;
+  --radius-dialog: 16px;
+  --container-page: 76rem;
+  --container-form: 40rem;
+  --container-dialog: 44rem;
+  --container-prose: 65ch;
+  --breakpoint-*: initial;
+  --breakpoint-pair: 42em;
+  --breakpoint-dialog: 48em;
+  --breakpoint-wide: 68em;
+}

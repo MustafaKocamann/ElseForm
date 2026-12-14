@@ -1,6 +1,6 @@
 # ElseForm
 
-[Faz 1](docs/PLAN.md) kurulumunda Next.js, FastAPI ve PostgreSQL arasındaki bağlantıyı tarayıcıdan kontrol edebilirsiniz. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+[Faz 2](docs/PLAN.md) ana sayfası sistemin açık veya koyu temasını izler. Keşfet ekranında **Yenile** ile Next.js, FastAPI ve PostgreSQL bağlantısını yeniden kontrol edebilirsiniz. Kart akışı ve diğer bölümler sonraki fazlarda açılacak. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
 
 ## Yerel kurulum
 
@@ -41,7 +41,7 @@ uv audit --locked
 
 ### Web
 
-`frontend/` dizininde Node.js 24 ve npm kullanın. Playwright testleri çalışan Compose servislerine bağlanır.
+`frontend/` dizininde Node.js 24 ve npm kullanın. Playwright testleri çalışan Compose servislerine bağlanır. Font aktarımını ölçmek için üretim derlemesini kullanın. Testler varsayılan olarak `http://127.0.0.1:3000` adresini kullanır. Farklı bir yerel adres için `PLAYWRIGHT_BASE_URL` ayarlanabilir.
 
 ```sh
 npm ci

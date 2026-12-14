@@ -1,0 +1,157 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+test("initial paint follows the system theme without scripting", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    javaScriptEnabled: false,
+    colorScheme: "light",
+  });
+  await page.goto("/");
+  const body = page.locator("body");
+  await expect(body).toHaveCSS("background-color", "rgb(247, 244, 234)");
+  await expect(body).toHaveCSS("color", "rgb(25, 51, 47)");
+  await expect(body).toHaveCSS("color-scheme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(body).toHaveCSS("background-color", "rgb(16, 36, 34)");
+  await expect(body).toHaveCSS("color", "rgb(247, 244, 234)");
+  await expect(body).toHaveCSS("color-scheme", "dark");
+  await page.close();
+});
+
+test("Turkish headings and body text use only the two same-origin fonts within budget", async ({
+  page,
+  baseURL,
+}) => {
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "font") urls.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  const sample = "İşe yaradı Işık öğütülmüş çığ ÇĞİÖŞÜ çğıöşü ÂÎÛâîû";
+  const bytes = await page.evaluate(async (text) => {
+    for (const selector of ["h1", "[role=status]"]) {
+      document.querySelector(selector)!.textContent = text;
+    }
+    await document.fonts.ready;
+    return performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.endsWith(".woff2"))
+      .reduce(
+        (sum, entry) => sum + (entry as PerformanceResourceTiming).transferSize,
+        0,
+      );
+  }, sample);
+  expect(urls).toHaveLength(2);
+  for (const url of urls)
+    expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
+  expect(bytes).toBeGreaterThan(0);
+  expect(bytes).toBeLessThanOrEqual(160 * 1024);
+
+  const client = await page.context().newCDPSession(page);
+  await client.send("DOM.enable");
+  await client.send("CSS.enable");
+  const { root } = await client.send("DOM.getDocument");
+  for (const [selector, family] of [
+    ["h1", "Literata"],
+    ["[role=status]", "ElseForm Sans"],
+  ]) {
+    const { nodeId } = await client.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector,
+    });
+    const { fonts } = await client.send("CSS.getPlatformFontsForNode", {
+      nodeId,
+    });
+    expect(fonts).toHaveLength(1);
+    expect(fonts[0].isCustomFont).toBe(true);
+    expect(fonts[0].familyName).toContain(family);
+  }
+});
+
+test("skip link reaches the main content and a keyboard retry restores the connection", async ({
+  page,
+}) => {
+  await page.route("**/api/health", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı kurulamadı.");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Ana içeriğe geç" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS("outline-width", "3px");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  const retry = page.getByRole("button", { name: "Yenile" });
+  await expect(retry).toBeFocused();
+  await page.unroute("**/api/health");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  await expect(retry).toBeFocused();
+});
+
+async function checkAccessibility(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+  expect(incomplete.map((result) => result.id)).toEqual([]);
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`shell has no axe violations and navigation is reachable (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+    await expect(page.getByRole("link", { name: "Keşfet" })).toBeVisible();
+    await page.getByRole("link", { name: "Keşfet" }).click({ trial: true });
+    await checkAccessibility(page);
+  });
+}
+
+test("button and focus colors track system changes, including reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  const button = page.getByRole("button", { name: "Yenile" });
+  for (const [colorScheme, normal, hover, pressed, ink, ring] of [
+    [
+      "light",
+      "rgb(0, 92, 80)",
+      "rgb(0, 77, 67)",
+      "rgb(0, 60, 53)",
+      "rgb(255, 255, 255)",
+      "rgb(40, 87, 176)",
+    ],
+    [
+      "dark",
+      "rgb(132, 222, 196)",
+      "rgb(156, 234, 211)",
+      "rgb(107, 202, 176)",
+      "rgb(12, 43, 37)",
+      "rgb(169, 200, 255)",
+    ],
+  ] as const) {
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await expect(button).toHaveCSS("transition-duration", "0s");
+    await expect(button).toHaveCSS("background-color", normal);
+    await expect(button).toHaveCSS("color", ink);
+    await page.keyboard.press("Tab");
+    await button.focus();
+    await expect(button).toHaveCSS("outline-color", ring);
+    await button.hover();
+    await expect(button).toHaveCSS("background-color", hover);
+    await page.mouse.down();
+    await expect(button).toHaveCSS("background-color", pressed);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  }
+});

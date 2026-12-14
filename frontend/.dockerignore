@@ -3,5 +3,8 @@
 !package-lock.json
 !tsconfig.json
 !next.config.ts
+!postcss.config.mjs
 !app/
+!components/
 !lib/
+!styles/

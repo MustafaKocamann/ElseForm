@@ -1,0 +1,306 @@
+@import "tailwindcss" source(none);
+@import "../styles/tokens.css";
+@source "./";
+@source "../components";
+
+@font-face {
+  font-family: Literata;
+  src: url("./fonts/literata.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* Source Sans 3 Latin subset, renamed to respect Adobe's reserved name. */
+@font-face {
+  font-family: "ElseForm Sans";
+  src: url("./fonts/source-sans-3.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-body text-foreground;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    @apply font-serif text-title;
+  }
+
+  p {
+    @apply max-w-prose;
+  }
+
+  :focus-visible {
+    outline: var(--ef-focus-ring) solid var(--ef-focus);
+    outline-offset: var(--ef-focus-gap);
+  }
+}
+
+@property --button-fill {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@layer components {
+  .button {
+    @apply inline-flex max-w-full items-center justify-center gap-2 rounded-control border px-4 py-2 text-control;
+    min-inline-size: var(--ef-target);
+    min-block-size: var(--ef-target);
+  }
+
+  .button-primary {
+    --button-fill: var(--ef-action);
+  }
+
+  /* Only interactive fills interpolate. Both disabled colors switch together. */
+  .button-primary:enabled:not([aria-disabled="true"]) {
+    @apply border-transparent text-primary-foreground;
+    background-color: var(--button-fill);
+    transition: --button-fill var(--ef-state) ease-out;
+  }
+
+  .button-risk {
+    @apply border-destructive bg-card text-destructive;
+  }
+
+  .button:is(:disabled, [aria-disabled="true"]) {
+    @apply border-border bg-card text-muted-foreground;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .button-primary:enabled:hover {
+      --button-fill: var(--ef-action-hover);
+    }
+  }
+
+  .button-primary:enabled:active {
+    --button-fill: var(--ef-action-pressed);
+  }
+}
+
+@layer components {
+  .field :is(input, textarea) {
+    @apply w-full min-w-0 rounded-control border border-input bg-card px-3 py-2 text-body text-foreground;
+    min-block-size: var(--ef-target);
+    scroll-margin-block: calc(2 * var(--spacing));
+  }
+
+  .field [aria-invalid="true"] {
+    @apply border-destructive;
+  }
+
+  .field :disabled {
+    @apply text-muted-foreground;
+  }
+}
+
+@layer components {
+  .choice {
+    @apply inline-flex min-w-0 items-center gap-2 rounded-control border border-input bg-card px-3 py-2 text-control;
+    min-inline-size: var(--ef-target);
+    min-block-size: var(--ef-target);
+  }
+
+  .choice input {
+    @apply shrink-0 accent-primary;
+    inline-size: var(--ef-icon);
+    block-size: var(--ef-icon);
+  }
+
+  .choice:has(:checked) {
+    @apply border-primary bg-muted;
+    box-shadow: inset 0 0 0 var(--ef-selection) var(--ef-action);
+  }
+
+  .choice:has(:focus-visible) {
+    outline: var(--ef-focus-ring) solid var(--ef-focus);
+    outline-offset: var(--ef-focus-gap);
+  }
+
+  .choice input:focus-visible {
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    .choice:has(:checked) {
+      border-color: Highlight;
+    }
+  }
+}
+
+@layer components {
+  .dialog-close {
+    width: var(--ef-target);
+    height: var(--ef-target);
+  }
+
+  .dialog-close svg {
+    width: var(--ef-icon);
+    stroke-width: var(--ef-stroke);
+  }
+
+  .dialog-panel[data-state="open"] {
+    animation: enter var(--ef-enter) ease-out;
+  }
+
+  .dialog-panel {
+    @apply fixed inset-x-0 top-0 z-20 m-auto w-full overflow-y-auto overscroll-contain bg-popover text-popover-foreground;
+    --visible-height: min(100dvh, var(--ef-viewport, 100dvh));
+    height: var(--visible-height);
+    --inset: calc(4 * var(--spacing));
+    @variant pair {
+      --inset: calc(6 * var(--spacing));
+    }
+    padding: calc(var(--inset) + env(safe-area-inset-top))
+      calc(var(--inset) + env(safe-area-inset-right))
+      calc(var(--inset) + env(safe-area-inset-bottom))
+      calc(var(--inset) + env(safe-area-inset-left));
+    @variant dialog {
+      @apply h-fit max-w-dialog rounded-dialog p-6;
+      bottom: calc(100% - var(--visible-height));
+      max-height: calc(var(--visible-height) - 3rem);
+    }
+  }
+
+  /* Only the scrim stays mounted on exit, so focus returns immediately. */
+  .dialog-overlay[data-state="closed"] {
+    pointer-events: none;
+    animation: exit var(--ef-exit) ease-out;
+  }
+
+  @keyframes enter {
+    from {
+      transform: translateY(var(--ef-travel));
+      opacity: 0;
+    }
+  }
+
+  @keyframes exit {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply grid grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto] bg-card;
+    height: min(100dvh, var(--ef-viewport, 100dvh));
+    --gutter: calc(4 * var(--spacing));
+    padding-top: env(safe-area-inset-top);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+
+    @variant pair {
+      --gutter: calc(6 * var(--spacing));
+    }
+
+    @variant wide {
+      --gutter: calc(8 * var(--spacing));
+    }
+  }
+
+  .page-width {
+    @apply mx-auto max-w-page;
+    width: calc(100% - 2 * var(--gutter));
+  }
+
+  .page-scroll {
+    @apply col-span-full row-start-2 min-h-0 overflow-y-auto border-t border-border bg-background;
+  }
+
+  .card-grid {
+    @apply grid grid-cols-1 gap-6 pair:grid-cols-2 wide:grid-cols-3;
+  }
+
+  .detail-layout {
+    @apply grid grid-cols-1 gap-6 wide:grid-cols-12;
+  }
+
+  .detail-layout > :first-child {
+    @apply min-w-0 wide:col-span-5;
+  }
+
+  .detail-layout > :last-child {
+    @apply min-w-0 wide:col-span-7;
+  }
+
+  .skip-link {
+    @apply sr-only;
+    &:focus {
+      @apply not-sr-only fixed z-10 flex items-center rounded-control bg-card px-3 text-control text-primary underline;
+      top: calc(2 * var(--spacing) + env(safe-area-inset-top));
+      left: calc(2 * var(--spacing) + env(safe-area-inset-left));
+      min-block-size: var(--ef-target);
+    }
+  }
+
+  .navigation {
+    @apply col-span-full contents wide:flex wide:flex-wrap wide:items-center wide:gap-6;
+  }
+
+  .brand {
+    @apply mr-auto;
+    margin-inline-start: var(--gutter);
+    @variant wide {
+      margin-inline-start: 0;
+    }
+  }
+
+  .nav-actions,
+  .personal-nav {
+    @apply flex min-w-0 flex-wrap items-center gap-x-4 py-2;
+  }
+
+  .personal-nav {
+    @apply justify-end;
+    margin-inline-end: var(--gutter);
+    @variant wide {
+      margin-inline-end: 0;
+    }
+  }
+
+  .nav-actions {
+    @variant max-wide {
+      @apply col-span-full row-start-3 justify-evenly gap-x-2 overflow-y-auto border-t border-border px-2;
+      padding-bottom: calc(2 * var(--spacing) + env(safe-area-inset-bottom));
+      max-block-size: 35dvh;
+    }
+  }
+
+  .nav-item {
+    @apply flex min-w-0 items-center justify-center text-center text-control;
+    min-inline-size: var(--ef-target);
+    min-block-size: var(--ef-target);
+  }
+
+  .nav-item[aria-current] {
+    @apply text-primary underline decoration-2 underline-offset-4;
+  }
+
+  a {
+    @apply text-primary underline;
+    transition: color var(--ef-state) ease-out;
+  }
+
+  .nav-item:not([aria-current]) {
+    text-decoration: none;
+  }
+
+  a.nav-item:not([aria-current]) {
+    @apply text-foreground;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a[href]:hover {
+      color: var(--ef-action-hover);
+    }
+  }
+
+  a[href]:active {
+    color: var(--ef-action-pressed);
+  }
+}

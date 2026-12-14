@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`navigation changes edges without clipping at layout breakpoints (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+    await page.evaluate(() => document.fonts.ready);
+    const nav = page.getByRole("navigation", { name: "Ana gezinme" });
+    const current = nav.getByRole("link", { name: "Keşfet" });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await expect(current).toHaveCSS("text-decoration-line", "underline");
+    await expect(nav.getByText("İnceleme")).toHaveCount(0);
+
+    for (const width of [
+      320, 390, 671, 672, 673, 767, 768, 769, 1024, 1087, 1088, 1089, 1440,
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      const main = page.getByRole("main");
+      const box = await main.boundingBox();
+      const side = width >= 1088 ? 32 : width >= 672 ? 24 : 16;
+      expect(box!.width).toBe(Math.min(1216, width - 2 * side));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      for (const label of ["Keşfet", "Paylaş", "Kaydedilenler", "Kartlarım"]) {
+        const item = nav.getByText(label, { exact: true });
+        await expect(item).toBeInViewport({ ratio: 1 });
+        const rect = (await item.boundingBox())!;
+        expect(rect.width).toBeGreaterThanOrEqual(44);
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+        if (width >= 1088 || label === "Kartlarım") {
+          expect(rect.y + rect.height).toBeLessThanOrEqual(box!.y);
+        } else {
+          expect(rect.y).toBeGreaterThan(700);
+        }
+      }
+    }
+  });
+}
+
+test("Turkish fallback text stays visible while both web fonts are blocked", async ({
+  page,
+}) => {
+  await page.route("**/*.woff2", (route) => route.abort());
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  const text = "İşe yaradı, Işık, öğütülmüş, çığ. ";
+  for (const locator of [
+    page.getByRole("heading", { level: 1 }),
+    page.getByRole("status"),
+  ]) {
+    await locator.evaluate((element, value) => {
+      element.textContent = value;
+    }, text);
+    await expect(locator).toBeVisible();
+    await expect(locator).toHaveText(text);
+    expect(
+      await locator.evaluate(
+        (node) =>
+          node.scrollWidth <= node.clientWidth &&
+          node.scrollHeight <= node.clientHeight + 1,
+      ),
+    ).toBe(true);
+  }
+  const failed = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts)
+      .filter((font) => font.status === "error")
+      .map((font) => font.family);
+  });
+  expect(failed.join(" ")).toContain("Literata");
+  expect(failed.join(" ")).toContain("ElseForm Sans");
+});
+
+test("reflows at the 320 CSS pixel equivalent of 400% zoom on a 1280px screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 200 });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  await page.getByRole("button", { name: "Yenile" }).focus();
+  await expect(page.getByRole("button", { name: "Yenile" })).toBeInViewport({
+    ratio: 1,
+  });
+  const status = page.getByRole("status");
+  await status.scrollIntoViewIfNeeded();
+  await expect(status).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
