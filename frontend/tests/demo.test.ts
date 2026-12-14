@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { demo } from "../lib/demo";
+import { demo } from "./fixtures/demo";
 import { readFileSync } from "node:fs";
 
 it.each(["food", "life-hacks"])("ships a WebP fixture for %s", (name) => {
   const bytes = readFileSync(
-    new URL("../public/demo/" + name + ".webp", import.meta.url),
+    new URL("../../backend/tests/fixtures/" + name + ".webp", import.meta.url),
   );
   expect(bytes.toString("ascii", 8, 12)).toBe("WEBP");
 });

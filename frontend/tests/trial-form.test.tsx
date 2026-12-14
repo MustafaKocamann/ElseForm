@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
 
-import { demo } from "../lib/demo";
+import { demo } from "./fixtures/demo";
+vi.mock("../lib/api",async()=>({api:(await import("./fixtures/demo")).demo}));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

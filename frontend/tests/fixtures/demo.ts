@@ -1,4 +1,4 @@
-import data from "../public/demo/cards.json";
+import data from "../../../backend/tests/fixtures/cards.json";
 import type {
   Category,
   Detail,
@@ -8,7 +8,7 @@ import type {
   Trial,
   TrialInput,
   Outcome,
-} from "./types";
+} from "../../lib/types";
 
 function page<T>(rows: T[], size: number, cursor: string | null): Page<T> {
   const start = cursor ? Number(atob(cursor)) : 0;

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
 import { api } from "../lib/api";
-import { demo } from "../lib/demo";
+import { demo } from "./fixtures/demo";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

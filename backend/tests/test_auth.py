@@ -1,21 +1,4 @@
-from datetime import UTC, datetime, timedelta
-from hashlib import sha256
-from secrets import token_urlsafe
-
-from app.models import Invite
-
-
-def issue(db, user_id=None, days=1):
-    token = token_urlsafe()
-    db.add(
-        Invite(
-            digest=sha256(token.encode()).hexdigest(),
-            expires_at=datetime.now(UTC) + timedelta(days=days),
-            user_id=user_id,
-        )
-    )
-    db.commit()
-    return token
+from seed import issue
 
 
 def test_explicit_acceptance_is_single_use_and_new_invite_reopens_account(client, db):
