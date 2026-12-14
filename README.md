@@ -1,6 +1,6 @@
 # ElseForm
 
-[Faz 2](docs/PLAN.md) ana sayfası sistemin açık veya koyu temasını izler. Keşfet ekranında **Yenile** ile Next.js, FastAPI ve PostgreSQL bağlantısını yeniden kontrol edebilirsiniz. Kart akışı ve diğer bölümler sonraki fazlarda açılacak. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+[Faz 3](docs/PLAN.md) ile davetli katılımcı Keşfet’te kart bulabilir, özel listesine kaydedebilir ve aynı kartta deneme paylaşabilir. Kart oluşturma, fotoğraf yükleme ve inceleme Faz 4 kapsamındadır. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
 
 ## Yerel kurulum
 
@@ -21,13 +21,15 @@ docker compose exec -T api alembic upgrade head
 
 [Ana sayfada](http://127.0.0.1:3000) **Bağlantı hazır.** mesajını bekleyin. Tarayıcı [GET /api/health](http://127.0.0.1:3000/api/health) isteğini aynı origin üzerinden gönderir. Next.js isteği FastAPI'ye iletir. PostgreSQL sorgusu başarılıysa API `200 {"status":"ok"}`, bağlantı hatasında `503 {"detail":"unavailable"}` döndürür. PostgreSQL yalnız Compose ağına açıktır.
 
+Oturum açılmadan ana sayfa bağlantı durumunu gösterir. Davet adresi `/invite#<belirteç>` biçimindedir. Belirteç ilk açılışta adresten kaldırılır ve yalnızca açık kabulde kullanılır. Yerel sunucu oturumu en fazla 24 saat sürer. `WEB_ORIGIN` tarayıcının tam adresiyle eşleşmelidir. HTTPS için çerezde Secure etkinleşir. Normal kurulum örnek kart veya davet oluşturmaz.
+
 Servisleri durdurmak için `docker compose stop` kullanın. Veriler `postgres_data` volume'unda kalır. Web ve API imajları Alpine tabanlıdır. uv, pip ve npm yalnızca derleme sırasında kullanılır. Paket komutlarını yerel geliştirme ortamında çalıştırın.
 
 ## Geliştirme ve kontroller
 
 ### Backend
 
-`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. FastAPI TestClient, HTTPX 2 kullanır. Alembic'in çalıştığını boş veritabanında sınarız. Henüz uygulama tablosu veya önceki şema yoktur.
+`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. FastAPI TestClient, HTTPX 2 kullanır. İlk Alembic migration’ı boş veritabanında uygulanır ve modellerle karşılaştırılır.
 
 ```sh
 uv lock --check
@@ -41,7 +43,16 @@ uv audit --locked
 
 ### Web
 
-`frontend/` dizininde Node.js 24 ve npm kullanın. Playwright testleri çalışan Compose servislerine bağlanır. Font aktarımını ölçmek için üretim derlemesini kullanın. Testler varsayılan olarak `http://127.0.0.1:3000` adresini kullanır. Farklı bir yerel adres için `PLAYWRIGHT_BASE_URL` ayarlanabilir.
+Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Testler normal kurulumdaki veritabanına bağlanmaz. Yalnız test API’si sentetik kartları ve görselleri salt okunur bağlar.
+
+```sh
+docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml up --build -d --wait
+docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml exec -T api alembic upgrade head
+```
+
+Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca test verileri silinir. Yeniden başlatınca migration’ı tekrar çalıştırın.
+
+`frontend/` dizininde Node.js 24 ve npm kullanın. Font aktarımını ölçmek için üretim derlemesini kullanın.
 
 ```sh
 npm ci

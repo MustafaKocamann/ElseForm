@@ -1,16 +1,28 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 3A ve 3B yerelde tamamlandı**
+
+- **Sunucu** — [İlk migration](../backend/migrations/versions/0001_core.py) hesap, davet, oturum, kart, özel kayıt ve deneme tablolarını kuruyor. [FastAPI](../backend/app/routers/) yayın durumunu ve oturumu denetliyor. Aynı kullanıcı ve istek kimliğiyle tekrarda önceki deneme dönüyor. İçerik farklıysa yanıt 409.
+- **Kararlar** — [Davet](../frontend/components/auth/InviteGate.tsx) belirteci URL parçasından okunup geçmişten kaldırılıyor. Yalnız açık kabul daveti tüketiyor. [Sunucu oturumu](../backend/app/routers/invites.py) için yerelde 24 saat seçildi. HttpOnly ve SameSite=Strict, HTTPS’te Secure, yazmalarda origin ve oturuma bağlı CSRF doğrulaması var. Pilot için süre ve HTTPS yapılandırması doğrulanmalı.
+- **İstemci** — [İlk HTML ve sorgu verisi](../frontend/lib/session.ts) aynı yanıttan geliyor. Gecikmeli açılışta veri korunuyor. Filtre değişimi ilk sayfadan başlıyor. [Kaydetme](../frontend/components/cards/BookmarkButton.tsx) kayıp yanıttan sonra son tercihi koruyor. Açık detayda kaldırılıp yeniden kaydedilen kart özel listede tekrar görünüyor.
+- **Ortam** — [README](../README.md) ve [CI](../.github/workflows/ci.yml) ayrı [Compose test ortamını](../compose.e2e.yaml) kullanıyor. [Sentetik kartlar](../backend/tests/fixtures/) ve [örnek servis](../frontend/tests/fixtures/demo.ts) yalnız testlerde. Web imajında herkese açık demo klasörü yok. Normal veritabanına migration veya test verisi uygulanmadı.
+- **Doğrulama** — 9 pytest, 28 Vitest ve CI yapılandırması için 5 yerel test geçti. Ruff, ty, ESLint, Prettier, TypeScript, Next.js ve Docker derlemeleri başarılı. uv ve npm taramalarında bulgu yok. [Oturum senaryoları](../frontend/e2e/session.spec.ts) yeni oturumda kayıt ve deneme, ikinci hesap, sekmeler arası değişim, kayıp yanıt ve yinelenmeyen ilk sorguyu doğruladı.
+- **Odak ve erişilebilirlik** — [Deneme formu kapanınca](../frontend/components/trials/TrialList.tsx) odak düğme eklenirken geri geliyor. [Gecikmeli yanıt testi](../frontend/tests/trial-form.test.tsx) önceki odak kaybını doğruladı. [Erişilebilirlik testi](../frontend/e2e/accessibility.spec.ts) diyalog sınırında ölçülemeyen metni tamamen görünürken axe ile tekrar denetliyor ve kaydırma konumunu geri yüklüyor.
+
+- **Tarayıcı** — Gerçek API ve PostgreSQL ile 38 Chromium testi geçti. [Altı adımlı akış](../frontend/e2e/journey.spec.ts) 390 ve 1440 px genişlikte tamamlandı. Açık ve koyu temada klavye ve axe kontrolleri geçti.
+- **Açık kontroller ve sonraki adım** — GitHub Actions koşusu, gerçek cihaz, elle yakınlaştırma ve ekran okuyucu kontrolleri doğrulanmadı. [Faz 4](PLAN.md) davet yönetimi, kart oluşturma, fotoğraf, insan incelemesi ve pilot ölçümlerini kapsıyor.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 3A yerelde tamamlandı**
 
 - **Tamamlanan iş** — [Deneme formu](../frontend/components/trials/) ve [şema](../frontend/lib/trial-schema.ts) iki kategoriye göre seçim ve 1–500 karakter not alıyor. Yanıt kaybında aynı istek kimliği korunuyor. Kaydedilmemiş metinle geri dönüş onay gerektiriyor.
 - **Doğrulama** — Lint, biçim, tip, Next.js derlemesi, 20 Vitest ve üretim derlemesinde 33 Chromium testi geçti. [Yolculuk](../frontend/e2e/journey.spec.ts) 390 ve 1440 px’te tamamlandı. [İki temada](../frontend/e2e/accessibility.spec.ts) axe ihlali yok. Radix odak hedefleri tek tek sınandı. K6–K7 için gerçek cihaz ve ekran okuyucu kontrolleri pilot öncesinde açık.
 - **Sonraki adım** — 3B’de sentetik veriyi testlere taşı, sunucu oturumuyla aynı akışı PostgreSQL üzerinde doğrula.
 
-## Önceki çalışmalar
-
 **14 Aralık 2026 · Faz 3A · Keşfet ve Kaydedilenler**
 
-- **Tamamlanan iş** — [37 sentetik kart](../frontend/public/demo/cards.json), [akış ve ortak detay](../frontend/components/cards/) ile filtreli dönüş ve kaydetme çalışıyor. Örnek veri yalnız 3A için. 3B’de testlere taşınacak.
+- **Tamamlanan iş** — [37 sentetik kart](../backend/tests/fixtures/cards.json), [akış ve ortak detay](../frontend/components/cards/) ile filtreli dönüş ve kaydetme çalışıyor. Örnek veri 3B’de testlere taşındı.
 - **Doğrulama** — [Keşif](../frontend/e2e/discovery.spec.ts) ve [kaydetme](../frontend/e2e/journey.spec.ts) için 3 Chromium testi geçti. Vitest ile geç filtre yanıtı, yenileme hatası ve hızlı kaydet/kaldır doğrulandı. Elle yüklemede odak, kart DOM’a eklendiğinde taşınıyor.
 - **Sonraki adım** — Deneme formu ve sonuçları ekle, ardından 3A kabul testlerini çalıştır.
 
