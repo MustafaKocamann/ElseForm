@@ -1,5 +1,10 @@
 # ElseForm — Proje durumu
 
+**15 Aralık 2026 · Güvenlik fark analizi**
+
+- [Güvenlik fark analizi](security/security-gap-analysis.md) on alanı kod, test ve gereksinimlerle eşliyor. GA-01 çalışma zamanında, GA-02 statik incelemede saptandı. Sonraki adım bu iki görev için ayrı High EGM süreci ve GA-03 ile çıktı denetimi. Kaynak kodu ve mimari değişmedi.
+- 9 pytest, 28 Vitest, 5 CI birim testi ve izole ortamda seçilen 4 Chromium testi geçti. uv ve npm paket denetimleri bulgu bildirmedi. Pilot ortamı, geri yükleme, uzak CI ve imaj taramaları doğrulanmadı. Faz 4 kabul koşulları raporda ayrı tutuldu.
+
 **14 Aralık 2026 · Güvenlik politikası**
 
 - [SECURITY.md](../SECURITY.md) tehdit modelindeki iki etki derecesini, erişim ve veri kurallarını, özel bildirim sürecini ve istisnaları tanımlar. Mevcut davranış ile Faz 4 ve pilot koşulları ayrıldı. Mimari ve kod değişmedi. Kaynak ve belge bağlantıları kontrol edildi. Kalıcı özel bildirim kanalı ile pilot oturum ve arşiv kararları açık. Sıradaki ürün işi [Faz 4](PLAN.md).
