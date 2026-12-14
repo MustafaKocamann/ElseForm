@@ -1,0 +1,145 @@
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.paths.outputs.backend }}
+      frontend: ${{ steps.paths.outputs.frontend }}
+      integration: ${{ steps.paths.outputs.integration }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s .github
+      - id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: git diff --name-only --no-renames -z "$BASE...$HEAD" | python3 .github/ci.py >> "$GITHUB_OUTPUT"
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact --log-opts="$BASE..$HEAD" .
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: backend/.python-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.16"
+      - run: uv lock --check
+      - run: uv sync --frozen
+      - run: uv run ruff check . ../.github
+      - run: uv run ruff format --check . ../.github
+      - run: uv run ty check
+      - run: uv run pytest
+      - run: uv audit --locked
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - run: npm audit
+
+  integration:
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Start a fresh stack
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export POSTGRES_PASSWORD
+          docker compose config --quiet
+          docker compose up --build -d --wait
+          docker compose ps
+          docker compose exec -T api alembic upgrade head
+          mkdir "$RUNNER_TEMP/images"
+          for service in api web; do
+            image="$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q "$service")")"
+            docker image save -o "$RUNNER_TEMP/images/$service.tar" "$image"
+          done
+      - name: Check the browser connection
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+          npm run test:e2e
+      - name: Scan application images
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/images:/images:ro" --entrypoint sh aquasec/trivy:0.77.0 -c '
+            status=0
+            for service in api web; do
+              echo "$service"
+              trivy image --timeout 20m --no-progress --input "/images/$service.tar" \
+                --scanners vuln --severity HIGH,CRITICAL --exit-code 1 || status=1
+            done
+            exit "$status"
+          '
+
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, gitleaks, backend, frontend, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/ci.py verify
