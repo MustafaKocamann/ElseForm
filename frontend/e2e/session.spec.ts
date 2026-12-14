@@ -82,3 +82,23 @@ test("retry after a lost response persists once on the same card in a new sessio
   ).toBeVisible();
   await expect(page.getByText(note)).toHaveCount(0);
 });
+
+test("accepting another invitation clears a private list in the first tab", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/");
+  await page.getByRole("article").first().getByRole("button").click();
+  await expect(page.getByRole("status")).toHaveText("Kaydedildi");
+  await page.goto("/saved");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  const second = await page.context().newPage();
+  await second.goto("/invite#" + invitation());
+  await second.getByLabel("Görünen ad").fill("Deniz");
+  await second.getByRole("button", { name: "Daveti kabul et" }).click();
+  await expect(second).toHaveURL("/");
+  await expect(page).toHaveURL("/invite");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await second.goto("/saved");
+  await expect(second.getByText("Henüz kart kaydetmedin")).toBeVisible();
+});
