@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Tehdit modeli**
+
+- [Yerel PoC tehdit modeli](security/threat-model.md) mevcut kontrolleri pilot varsayımlarından ayırıyor. API, istemci, Compose ve ilgili test kaynaklarıyla karşılaştırıldı. Çalışma zamanı davranışı değişmedi. Pilot öncesinde davet teslimi, HTTPS, veri erişimi ve saklama kararları açık. Sıradaki ürün işi [Faz 4](PLAN.md).
+
 **14 Aralık 2026 · Selective EGM Adoption**
 
 - [AGENTS.md](../AGENTS.md) beş rolü ve üç risk akışını tanımlar. Low için doğrudan kısa plan, Medium için EGM Lite, High için bağımsız inceleme ve açık insan onayı uygulanır. Sıradaki ürün işi [Faz 4](PLAN.md).
