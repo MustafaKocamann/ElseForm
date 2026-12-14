@@ -6,6 +6,7 @@ import type {
   Page,
   Preview,
   Trial,
+  TrialInput,
   Outcome,
 } from "./types";
 
@@ -45,7 +46,25 @@ function preview({
     is_saved: saved().includes(id),
   };
 }
+function mine(id: number): (Trial & { request_id: string })[] {
+  return typeof window === "undefined"
+    ? []
+    : JSON.parse(sessionStorage.getItem("trials-" + id) ?? "[]");
+}
 export const demo = {
+  async submit(id: number, input: TrialInput): Promise<Trial> {
+    const rows = mine(id);
+    const duplicate = rows.find((row) => row.request_id === input.request_id);
+    if (duplicate) return duplicate;
+    const trial = {
+      ...input,
+      id: 100 + rows.length,
+      author: "Aslı",
+      is_owner: false,
+    };
+    sessionStorage.setItem("trials-" + id, JSON.stringify([trial, ...rows]));
+    return trial;
+  },
   async bookmark(id: number, value: boolean) {
     const ids = saved().filter((key) => key !== id);
     if (value) ids.unshift(id);
@@ -78,17 +97,20 @@ export const demo = {
       minutes,
       steps,
       trials: await demo.trials(id, null),
-      has_tried: false,
+      has_tried: mine(id).length > 0,
     };
   },
   async trials(id: number, cursor: string | null) {
     const card = find(id);
     return page<Trial>(
-      card.trials.map((row) => ({
-        ...row,
-        outcome: row.outcome as Outcome,
-        is_owner: row.author === card.author,
-      })),
+      [
+        ...mine(id),
+        ...card.trials.map((row) => ({
+          ...row,
+          outcome: row.outcome as Outcome,
+          is_owner: row.author === card.author,
+        })),
+      ],
       5,
       cursor,
     );

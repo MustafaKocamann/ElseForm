@@ -27,3 +27,48 @@ test("save does not open or reorder a card and removing it leaves an empty priva
     page.getByRole("heading", { name: "Kaydedilenler" }),
   ).toBeFocused();
 });
+
+for (const width of [390, 1440]) {
+  test(
+    "discover, save, reopen and report two trials at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const title = "Limonlu nohut salatası";
+      await page.getByRole("link", { name: title }).click();
+      const dialog = page.getByRole("dialog", { name: title });
+      await dialog.getByRole("button", { name: /Kaydet —/ }).click();
+      await expect(
+        dialog.getByText("Kaydedildi", { exact: true }).first(),
+      ).toBeVisible();
+      await dialog.getByRole("button", { name: "Kapat" }).click();
+      await page.getByRole("link", { name: "Kaydedilenler" }).click();
+      await page.getByRole("link", { name: title }).click();
+      await dialog.getByRole("button", { name: "Denedim" }).click();
+      await expect(
+        dialog.getByLabel("Beğendim", { exact: true }),
+      ).toBeFocused();
+      await dialog.getByLabel("Beğenmedim", { exact: true }).check();
+      await dialog.getByLabel("Kısa not").fill("Ekşi oldu.");
+      await dialog.getByRole("button", { name: "Sonucu paylaş" }).click();
+      await expect(dialog.getByRole("status")).toHaveText("Denemen paylaşıldı");
+      const rows = dialog.getByRole("listitem");
+      await expect(rows.first()).toContainText("Ekşi oldu.");
+      const repeat = dialog.getByRole("button", { name: "Tekrar denedim" });
+      await expect(repeat).toBeFocused();
+      await repeat.click();
+      await expect(dialog.getByLabel("Kısa not")).toHaveValue("");
+      await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+      await dialog.getByLabel("Kararsızım").check();
+      await dialog.getByLabel("Kısa not").fill("Bu kez limon az geldi.");
+      await dialog.getByRole("button", { name: "Sonucu paylaş" }).click();
+      await expect(rows.first()).toContainText("Bu kez limon az geldi.");
+      await expect(rows.nth(1)).toContainText("Ekşi oldu.");
+      await page.reload();
+      await expect(page.getByRole("listitem").first()).toContainText(
+        "Bu kez limon az geldi.",
+      );
+      await expect(page.getByText("Ekşi oldu.")).toHaveCount(1);
+    },
+  );
+}

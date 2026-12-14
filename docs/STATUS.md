@@ -1,12 +1,18 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 3A yerelde tamamlandı**
+
+- **Tamamlanan iş** — [Deneme formu](../frontend/components/trials/) ve [şema](../frontend/lib/trial-schema.ts) iki kategoriye göre seçim ve 1–500 karakter not alıyor. Yanıt kaybında aynı istek kimliği korunuyor. Kaydedilmemiş metinle geri dönüş onay gerektiriyor.
+- **Doğrulama** — Lint, biçim, tip, Next.js derlemesi, 20 Vitest ve üretim derlemesinde 33 Chromium testi geçti. [Yolculuk](../frontend/e2e/journey.spec.ts) 390 ve 1440 px’te tamamlandı. [İki temada](../frontend/e2e/accessibility.spec.ts) axe ihlali yok. Radix odak hedefleri tek tek sınandı. K6–K7 için gerçek cihaz ve ekran okuyucu kontrolleri pilot öncesinde açık.
+- **Sonraki adım** — 3B’de sentetik veriyi testlere taşı, sunucu oturumuyla aynı akışı PostgreSQL üzerinde doğrula.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 3A · Keşfet ve Kaydedilenler**
 
 - **Tamamlanan iş** — [37 sentetik kart](../frontend/public/demo/cards.json), [akış ve ortak detay](../frontend/components/cards/) ile filtreli dönüş ve kaydetme çalışıyor. Örnek veri yalnız 3A için. 3B’de testlere taşınacak.
 - **Doğrulama** — [Keşif](../frontend/e2e/discovery.spec.ts) ve [kaydetme](../frontend/e2e/journey.spec.ts) için 3 Chromium testi geçti. Vitest ile geç filtre yanıtı, yenileme hatası ve hızlı kaydet/kaldır doğrulandı. Elle yüklemede odak, kart DOM’a eklendiğinde taşınıyor.
 - **Sonraki adım** — Deneme formu ve sonuçları ekle, ardından 3A kabul testlerini çalıştır.
-
-## Önceki çalışmalar
 
 **14 Aralık 2026 · Faz 2 kapanış incelemesi tamamlandı**
 

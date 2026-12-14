@@ -93,3 +93,57 @@ test("reflows at the 320 CSS pixel equivalent of 400% zoom on a 1280px screen", 
     320,
   );
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "card grid and detail reflow at each breakpoint in " + colorScheme,
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/");
+      const cards = page.getByRole("article");
+      await expect(cards).toHaveCount(12);
+      for (const width of [
+        320, 390, 671, 672, 673, 767, 768, 769, 1024, 1087, 1088, 1089, 1440,
+      ]) {
+        await page.setViewportSize({
+          width,
+          height: width === 1024 ? 600 : 844,
+        });
+        const first = (await cards.first().boundingBox())!;
+        const count = await cards.evaluateAll(
+          (nodes) =>
+            nodes.filter(
+              (node) =>
+                node.getBoundingClientRect().top ===
+                nodes[0].getBoundingClientRect().top,
+            ).length,
+        );
+        expect(count).toBe(width >= 1088 ? 3 : width >= 672 ? 2 : 1);
+        expect(first.x + first.width).toBeLessThanOrEqual(width);
+        await cards.first().getByRole("link").click();
+        const dialog = page.getByRole("dialog");
+        await expect(
+          dialog.getByRole("button", { name: "Denedim" }),
+        ).toBeVisible();
+        const box = (await dialog.boundingBox())!;
+        expect(box.width).toBe(width < 768 ? width : 704);
+        await page.keyboard.press("Escape");
+        await expect(cards.first().getByRole("link")).toBeFocused();
+      }
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.addStyleTag({
+        content:
+          "html{font-size:200%} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
+      });
+      await cards.first().getByRole("link").click();
+      await page.getByRole("button", { name: "Denedim" }).click();
+      const dialog = page.getByRole("dialog");
+      const submit = dialog.getByRole("button", { name: "Sonucu paylaş" });
+      await submit.focus();
+      await expect(submit).toBeInViewport();
+      expect(
+        await dialog.evaluate((n) => n.scrollWidth <= n.clientWidth),
+      ).toBeTruthy();
+    },
+  );
+}

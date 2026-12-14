@@ -94,6 +94,30 @@ test("skip link reaches the main content and a keyboard retry restores the conne
   await expect(retry).toBeFocused();
 });
 
+async function checkModalAccessibility(page: Page) {
+  const dialog = page.getByRole("dialog");
+  const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+  await expect(page.locator(".app-shell")).toHaveJSProperty("inert", true);
+  // Check each potential focus target reported by axe, including Radix guards.
+  for (const finding of incomplete) {
+    expect(finding.id).toBe("aria-hidden-focus");
+    for (const node of finding.nodes) {
+      const targets =
+        node.all.find((item) => item.id === "focusable-modal-open")
+          ?.relatedNodes ?? [];
+      expect(targets.length).toBeGreaterThan(0);
+      for (const target of targets) {
+        expect(target.target).toHaveLength(1);
+        const outside = page.locator(String(target.target[0]));
+        await outside.evaluate((el) => (el as HTMLElement).focus());
+        await expect(outside).not.toBeFocused();
+        await expect(dialog.locator(":focus")).toHaveCount(1);
+      }
+    }
+  }
+}
+
 async function checkAccessibility(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
@@ -188,3 +212,49 @@ test("button and focus colors track system changes, including reduced motion", a
     await page.mouse.up();
   }
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard and axe cover discovery, trial errors and success in " +
+      colorScheme,
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.getByLabel("Tümü").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(page.getByLabel("Food", { exact: true })).toBeChecked();
+      const link = page.getByRole("link", { name: "Limonlu nohut salatası" });
+      await expect(link).toBeVisible();
+      await checkAccessibility(page);
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("button", { name: "Denedim" }),
+      ).toBeVisible();
+      await checkModalAccessibility(page);
+      for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByRole("button", { name: "Denedim" }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Space");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      const note = dialog.getByLabel("Kısa not");
+      await expect(note).toHaveAttribute("aria-invalid", "true");
+      await expect(note).toHaveAccessibleDescription(/Kısa bir not yaz/);
+      await expect(note).toBeFocused();
+      await checkModalAccessibility(page);
+      await page.keyboard.type("Limon iyi geldi.");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("status")).toHaveText("Denemen paylaşıldı");
+      await checkModalAccessibility(page);
+      await page.keyboard.press("Escape");
+      await expect(link).toBeFocused();
+    },
+  );
+}

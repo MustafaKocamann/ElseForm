@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { ExitGuard } from "../trials/TrialForm";
 import { Dialog } from "../ui/Dialog";
 import type { Preview } from "../../lib/types";
 import { CardPreview } from "./CardPreview";
@@ -12,8 +13,21 @@ export function CardList({
   announce: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<Preview | null>(null);
+  const guard = useRef<null | (() => boolean)>(null);
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".app-shell");
+    if (!selected || !shell) return;
+    shell.inert = true;
+    return () => {
+      shell.inert = false;
+    };
+  }, [selected]);
   useEffect(() => {
     function navigate(event: PopStateEvent) {
+      if (event.state?.returnCard && guard.current?.()) {
+        history.forward();
+        return;
+      }
       setSelected(cards.find((c) => c.id === event.state?.detail) ?? null);
     }
     window.addEventListener("popstate", navigate);
@@ -61,7 +75,9 @@ export function CardList({
           if (!open) history.back();
         }}
       >
-        {selected && <CardDetail id={selected.id} dialog />}
+        <ExitGuard value={guard}>
+          {selected && <CardDetail id={selected.id} dialog />}
+        </ExitGuard>
       </Dialog>
     </>
   );

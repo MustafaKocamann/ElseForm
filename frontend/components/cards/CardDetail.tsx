@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BookmarkButton } from "./BookmarkButton";
 import { categories } from "../../lib/types";
 import { Photo } from "./CardPreview";
+import { TrialList } from "../trials/TrialList";
 import { StatusMessage } from "../ui/StatusMessage";
 
 export function CardDetail({
@@ -55,6 +56,7 @@ export function CardDetail({
             <h3 className="text-control">Adımlar</h3>
             <p className="whitespace-pre-line">{card.steps}</p>
           </section>
+          <TrialList card={card} announce={announce} />
         </div>
       </div>
     </div>
