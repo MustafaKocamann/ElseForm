@@ -1,27 +1,39 @@
 # ElseForm tehdit modeli
 
-**14 Aralık 2026 · Yerel PoC, Faz 3A–3B.** Başlıca riskler, ele geçirilen davetle mevcut hesaba giriş ve başka bir üyenin özel kayıtlarının açığa çıkmasıdır. Model anonim ziyaretçiyi, kötü niyetli üyeyi ve yanlış yapılandırılmış işletim ortamını dikkate alır.
+**14 Aralık 2026 · Yerel PoC, Faz 3A–3B.** Kaynak kod incelemesi. Anonim ziyaretçi, kötü niyetli üye, yanlış alıcı ve işletmen hatası dikkate alındı. Önem, kontrol başarısız olursa beklenen etkiyi gösterir. **Yüksek** hesap, özel veri veya katılımcı güvenliğini, **Orta** sınırlı içerik, ölçüm doğruluğu veya hizmet sürekliliğini etkiler. Olasılık ölçülmedi. Bir senaryonun listelenmesi gerçekleşmiş ihlal kanıtı değildir.
 
-## Güven sınırları ve hassas veri akışları
+## Güven sınırları ve veri akışları
 
-- **Tarayıcı → Next.js → FastAPI.** [Web katmanı](../../frontend/next.config.ts) `/api/*` isteklerini iletir. [Sunucu tarafında ilk yükleme](../../frontend/lib/session.ts) oturum çerezini API’ye, kişisel sorgu sonucunu ve CSRF değerini tarayıcıya taşır. İstemciye güvenilmez. Yetkiyi her korumalı istekte [API](../../backend/app/auth.py) belirler.
-- **API → PostgreSQL ve fotoğraf dizini.** Veritabanı davet ve oturum belirteçlerinin SHA-256 özetlerini, CSRF değerini, adları, özel kayıtları ve denemeleri saklar. [Yayımlanmış kartların](../../backend/app/routers/cards.py) fotoğrafları, deneme sonuçları, notları ve yazar adları oturum açmış üyelere görünür. Kaydedilenler ve kişisel durum işaretleri yalnız ilgili hesaba aittir.
-- **Yerel makine → servisler.** [Compose](../../compose.yaml) web ve API portlarını yerel makineye bağlar. PostgreSQL portunu dışarı açmaz. Makineye, konteyner ağına, ortam sırlarına ve kalıcı diske erişen işletmenlere güvenilir.
+- **Pilot sorumlusu → alıcı → tarayıcı.** [Davet](../../frontend/components/auth/InviteGate.tsx) URL parçasından okunur, adres geçmişindeki mevcut kayıttan kaldırılır ve açık kabulde görünen adla POST gövdesine girer. Bağlı hesabı belirleyen davettir. Ad kimlik kanıtı değildir.
+- **Tarayıcı → Next.js → FastAPI.** [Web katmanı](../../frontend/next.config.ts) `/api/*` çağrılarını iletir. [İlk yüklemede](../../frontend/lib/session.ts) sunucu oturum çerezini API’ye, kişisel verileri ve CSRF değerini tarayıcıya taşır. [Sonraki isteklerde](../../frontend/lib/api.ts) istemci CSRF başlığı ekler. Doğrudan API çağrılarında da yetkiyi sunucu belirler.
+- **API → [PostgreSQL](../../backend/app/models.py) ve fotoğraf dizini.** Veritabanı davet ve oturum belirteçlerinin SHA-256 özetlerini, CSRF değerini, adları, kartları, fotoğraf anahtarlarını, kayıtları ve denemeleri tutar. Kaydedilenler ve kişisel durum işaretleri hesaba özeldir. Yayımlanmış kartların fotoğraflarını, deneme sonuçlarını, notlarını ve yazar adlarını tüm oturumlu üyeler görebilir.
+- **İşletmen → servisler.** [Yerel Compose](../../compose.yaml) web ve API portlarını yalnız yerel makineye bağlar, veritabanı portunu yayımlamaz. Migration, davet üretimi, yayın durumunu değiştirme, dosya yazma ve geri yükleme ayrıcalıklıdır. [E2E ortamı](../../compose.e2e.yaml) yayımlanmayan API portu, geçici veritabanı ve salt okunur test dosyaları kullanır. [Test aracı](../../backend/tests/seed.py) komut satırında `ELSEFORM_E2E=1` koşuluyla hesaba bağlı davet üretebilir ve belirteci çıktıya yazar.
 
-## Saldırı yüzeyleri ve mevcut kontroller
+## Mevcut kontroller ve sınırları
 
-| Güvenilmeyen girdi | Tehdit ve etkisi | Kodun uyguladığı kontrol |
+| Önem | Güvenilmeyen girdi ve tehdit | Kod kanıtı ve kontrolün sınırı |
 | --- | --- | --- |
-| [Davet](../../frontend/components/auth/InviteGate.tsx) bağlantısı, belirteç ve görünen ad | Daveti ilk kullanan kişi bağlı hesabı açabilir. Görünen ad kimliği kanıtlamaz. | İstemci URL parçasını geçmişten kaldırır ve açık kabulde POST gövdesiyle gönderir. [API](../../backend/app/routers/invites.py) Origin, süre ve tek kullanımı denetler, davet satırını kilitler. |
-| Çerez, Origin ve CSRF başlıkları | Oturumun çalınması veya üye adına yazma | Sunucu oturumu 24 saat geçerlidir. Çerez HttpOnly ve SameSite=Strict kullanır. Secure, HTTPS olarak ayarlanmış `WEB_ORIGIN` değerine bağlıdır. Oturumlu yazmalarda Origin ve oturuma bağlı CSRF zorunludur. |
-| Kart kimliği, kategori, sayfalama imleci, depodaki fotoğraf anahtarı | Yayın dışı içeriğe, başka hesabın [kayıtlarına](../../backend/app/services/bookmarks.py) veya dizin dışı dosyalara erişim | [Sorgular](../../backend/app/services/cards.py) yayın durumunu ve özel kayıtlarda oturum sahibini esas alır. İmleç yalnız sayfalama içindir. Çözümlenen fotoğraf yolu doğrudan izinli dizindeki bir WebP dosyasını göstermelidir. |
-| [Deneme](../../backend/app/services/trials.py) sonucu, notu ve istek UUID’si | Yinelenen yazma veya notta kişisel bilgi paylaşımı | [Şema](../../backend/app/schemas.py) sonucu sınırlar, kırpılmış notta 1–500 karakter arar. Aynı hesap ve istek kimliğiyle farklı içerik 409 döndürür. Uzunluk kontrolü hassas bilgiyi ayıklamaz. |
-| Hesap değişimi ve eski sekmeler | Önceki hesabın verisinin ekranda kalması | [API](../../backend/app/main.py) yanıtları `private, no-store` olarak işaretler. [İstemci](../../frontend/app/providers.tsx) oturum değişikliği bildiriminde istekleri iptal eder ve sorgu önbelleğini temizler. |
+| Yüksek | Davetin yanlış kişiye ulaşması veya tekrar kullanımı | [Kabul](../../backend/app/routers/invites.py) Origin, süre, satır kilidi ve tek kullanımı uygular. İlk alıcının kimliğini doğrulamaz. Yalnız istekteki eski çerezin oturumunu siler. |
+| Yüksek | Çerez ve başlıklar üzerinden hesap adına işlem | [Oturum](../../backend/app/auth.py) sunucuda 24 saat geçerli. HttpOnly, SameSite=Strict ve HTTPS olarak ayarlanmış `WEB_ORIGIN` ile Secure kullanılır. Oturumlu yazmalarda Origin ve CSRF zorunlu. Bunlar çalınmış oturumu iptal etmez. |
+| Yüksek | Kart kimliği, kategori, imleç veya fotoğraf anahtarıyla yetkisiz okuma | [Sorgular](../../backend/app/services/cards.py) yayın durumunu ve özel kayıtlarda oturum sahibini esas alır. İmleç yalnız sayfalama içindir. [Fotoğraf okuma](../../backend/app/routers/cards.py) çözümlenen yolun doğrudan izinli dizinde bir dosya olduğunu ve `.webp` uzantısını denetler. Gerçek türü doğrulamaz. |
+| Yüksek | Hesap değişiminde eski sayfa veya yanıtın görünmesi | [API](../../backend/app/main.py) yanıtları `private, no-store` taşır. [İstemci](../../frontend/app/providers.tsx) oturum değişikliği bildiriminde veya geçmiş önbelleğinden dönüşte istekleri iptal eder ve sorgu önbelleğini temizler. Pilot ara katmanları doğrulanmadı. |
+| Yüksek | Ad ve not üzerinden yanıltıcı içerik, özel bilgi paylaşımı veya kalıcı betik enjeksiyonu | [Liste](../../frontend/components/trials/TrialList.tsx) ad ve notu JSX metni olarak gösterir. [Şema](../../backend/app/schemas.py) sonuçları sınırlar ve kırpılmış notta 1–500 karakter arar. İçerik güvenliğini veya gizliliğini garanti etmez. |
+| Orta | Tekrar gönderim veya yayından kaldırmayla yarışan yazma | [Deneme](../../backend/app/services/trials.py) ve [kaydetme](../../backend/app/services/bookmarks.py) işlemleri kartı kilitleyerek yayını denetler. Denemede hesap ve istek UUID’si tekildir, farklı içerik 409 döndürür. Kaydetmede hesap ve kart çifti tekildir. |
+| Orta | Yoğun davet ve [sağlık](../../backend/app/main.py) istekleriyle kaynak tüketimi | Her iki uç oturumsuzdur ve veritabanına erişir. Uygulamada hız sınırı, kabul şemasında ad ve belirteç için üst uzunluk sınırı görülmedi. |
+| Yüksek | Hata yanıtıyla istemciye veya günlüklerle işletmene hassas veri aktarımı | [SQLAlchemy](../../backend/app/database.py) SQL parametrelerini gizler. Sağlık denetimi bağlantı hatasında genel 503 döndürür. Diğer hata yanıtları ve günlükler için kapsamlı ayıklama doğrulanmadı. |
 
-## Ayrıcalıklı işlemler ve pilot öncesi açıklar
+## Planlanan kontroller ve açık doğrulamalar
 
-1. **Hesap erişimi.** Davet üretimi, hesapla eşleme ve teslim yetkisini sınırla. [Test aracı](../../backend/tests/seed.py) mevcut hesaba davet üretebilir ve belirteci çıktıya yazar. Yalnız izole test verisiyle çalıştır. Pilot için HTTPS, doğru Origin, oturum iptali ve günlüklerde belirteç, çerez ve notların gizlendiğini doğrula.
-2. **Veri bütünlüğü.** Migration, yayın durumu değişikliği ve fotoğraf dizinine yazma tüm üyeleri etkileyebilir. [API bağlantısı](../../backend/app/config.py) Compose ile aynı PostgreSQL başlangıç rolünü kullanır. Pilot öncesi çalışma rolünün yetkilerini ve yedek erişimini incele. [Arşiv erişimi, saklama ve kalıcı silme](../SPEC.md) henüz açık kararlardır.
-3. **Kullanılabilirlik.** Oturumsuz davet kabulü ve veritabanına sorgu gönderen `/api/health` yoğun isteklerle kaynak tüketebilir. Uygulama katmanında hız sınırı, davet belirteci ve ad için şemada üst uzunluk sınırı görünmüyor. Pilot girişinde istek boyutu ve hız sınırlarını doğrula.
+[PoC gereksinimleri](../SPEC.md) ve [uygulama planı](../PLAN.md) aşağıdaki kontrolleri tanımlar. Bunlar henüz uçtan uca doğrulanmadı.
 
-**Kapsam sınırı.** Kart yükleme, moderasyon ve [ajan belleği](../agent/memory_architecture_spec.md) mevcut API akışlarında yer almıyor. Devreye alınırken taslakların ve izinsiz kişisel verilerin modele veya dizine aktarılması ayrıca değerlendirilmeli.
+- **Yüksek · PoC tanılama (§4).** Sentetik hatalarda istemciye dönen gövdeleri ve günlükleri ayrı denetle. Davet, deneyim metni veya görsel içeriği çıkmamalı. Çerez ve CSRF değerlerini de kontrol et.
+- **Yüksek · Faz 4A–4B.** Hesap değişiminde eski yanıt ve [taslak](../client/client_architecture_spec.md) görünmemeli. Kart ve deneme fotoğraflarında gerçek tür ve boyutu doğrula, konumu temizle, özel depoya yaz ve sahipsiz dosyaları temizle. Kesin yükleme sınırları açık.
+- **Yüksek · Faz 4C.** Tehlikeli içeriğin yayınını önlemek için yazar kendi kartını onaylayamamalı. İnceleme kararı ve durum birlikte yazılmalı, yayın sonrası içerik sabit kalmalı. Denemeler ön incelemeden geçmediği için bildirim kanalı gerekli. Güvenlik nedeniyle kapatma bağlı içerik dahil tüm katılımcı erişimini kesmeli. Kapatma yetkisi ve yöntemi, normal arşiv okuma, saklama ve kalıcı silme kararları açık. Arşivleme silme değildir.
+- **Orta · Faz 4D.** [Pilot ölçümünde](../data/architecture_spec.md) gereksiz izleme ve çift sayımı önlemek için sabit pilot üyeliği ve 14 günlük pencere içinde başka üyeye ait yayındaki kartın ilk gerçek açılışını kaydet. Ön yükleme, kendi kartı ve test hesaplarını dışla.
+
+## Doğrulanmamış varsayımlar ve öneriler
+
+- **Yüksek.** Davetin doğru kişiye teslimi, işletmenlerin yetkileri, servis ağı ve ortam sırlarının korunması varsayılıyor. [API](../../backend/app/config.py) ve Compose aynı PostgreSQL başlangıç rolünü kullanır. Etkin yetkileri, yedek erişimini ve geri yüklemeyi kontrol et. Pilot HTTPS, Origin, Secure çerez ve önbellek davranışını sınayıp kayıp cihazda oturum iptali beklentisini netleştir.
+- **Orta.** Pilot trafik kapasitesi bilinmiyor. İstek boyutu ve hız sınırı ihtiyacını beklenen yükle değerlendir.
+
+[Ajan belleği](../agent/memory_architecture_spec.md) PoC sonrasındadır. Devreye alınırken taslakların, izinlerin ve silmenin etkisini yeniden değerlendir.

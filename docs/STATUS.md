@@ -1,8 +1,8 @@
 # ElseForm — Proje durumu
 
-**14 Aralık 2026 · Tehdit modeli**
+**14 Aralık 2026 · Bağımsız tehdit modeli incelemesi**
 
-- [Yerel PoC tehdit modeli](security/threat-model.md) mevcut kontrolleri pilot varsayımlarından ayırıyor. API, istemci, Compose ve ilgili test kaynaklarıyla karşılaştırıldı. Çalışma zamanı davranışı değişmedi. Pilot öncesinde davet teslimi, HTTPS, veri erişimi ve saklama kararları açık. Sıradaki ürün işi [Faz 4](PLAN.md).
+- [Tehdit modeli](security/threat-model.md) bağımsız inceleme sonrası kod, test kaynakları ve mimari belgelerle karşılaştırıldı. Mevcut kontroller, planlanan işler ve doğrulanmamış varsayımlar ayrıldı. Mimari ve kod değişmedi. PoC hata yanıtları ve günlüklerinde hassas veri kontrolü açık. Sıradaki ürün işi [Faz 4](PLAN.md).
 
 **14 Aralık 2026 · Selective EGM Adoption**
 
