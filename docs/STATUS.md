@@ -1,5 +1,13 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 1 sonrası Dependabot ayarı**
+
+- **Karar** — [Dependabot](../.github/dependabot.yml) yapılandırmasında yalnızca TypeScript ve PostgreSQL ana sürüm önerileri kapatıldı. Minor ve patch güncellemeleri açık. [PR #4](https://github.com/MustafaKocamann/ElseForm/pull/4) TypeScript 7 ile typescript-eslint uyumsuzluğunu, [PR #1](https://github.com/MustafaKocamann/ElseForm/pull/1) PostgreSQL 19 ile veri dizini uyumsuzluğunu gösterdi.
+- **Doğrulama** — Yerel YAML kontrolü değişiklik öncesinde iki eksik kuralı yakaladı. Sonrasında yalnızca bu iki paket için ana sürümlerin dışlandığı ve diğer ayarların korunduğu doğrulandı. Beş CI testi geçti.
+- **Açık konu** — Açık PR’lar değiştirilmedi. Yeni ayarın GitHub’da uygulanması varsayılan dala ulaşmasını bekliyor. TypeScript geçişinden önce lint uyumluluğunu, PostgreSQL geçişinden önce veri taşıma ve geri yüklemeyi doğrula.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 1 yerelde tamamlandı**
 
 - **Tamamlanan iş** — Python dosyaları ayrı commit ile taşındı. `backend/` içinde FastAPI, SQLAlchemy, Psycopg 3 ve Alembic kuruldu. `frontend/` içinde Next.js App Router, aynı origin üzerinden `/api` yönlendirmesi ve sağlık durumu sayfası hazır.
@@ -11,8 +19,6 @@
 - **Güvenlik** — Gitleaks ve npm audit bulgu bildirmedi. İlk imaj taramasındaki bulgular nedeniyle Alpine tabanına geçildi ve kurulum araçları çalışan imajlardan çıkarıldı. Trivy son iki uygulama imajında yüksek veya kritik bulgu bildirmedi. Alpine 3.25 sürümünün destek sonu listesinde bulunmadığı uyarısını verdi.
 - **Açık konu** — GitHub API, `main` dalının korumasız olduğunu gösterdi. Push ve PR yapılmadı. Gerçek GitHub Actions çalışması ve `CI result` kontrolünün birleştirmeyi engellemesi yerelde doğrulanamaz. Dal kuralı değiştirilmedi.
 - **Sonraki adım** — İlk PR’da CI sonuçlarını kontrol et. Faz 2’de yerel fontların lisansını, Türkçe glifleri ve aktarım boyutunu doğrula.
-
-## Önceki çalışmalar
 
 **13 Aralık 2026 · PoC geliştirme planı hazır**
 
