@@ -1,6 +1,8 @@
 # ElseForm — Proje durumu
 
-**14 Aralık 2026 · EGM kurulumu**
+**14 Aralık 2026 · Selective EGM Adoption**
+
+- [AGENTS.md](../AGENTS.md) beş rolü ve üç risk akışını tanımlar. Low için doğrudan kısa plan, Medium için EGM Lite, High için bağımsız inceleme ve açık insan onayı uygulanır. Sıradaki ürün işi [Faz 4](PLAN.md).
 
 - [Google EGM](https://github.com/google/elephant-goldfish-model/tree/c377cbe2b0ec2bb7a0393ec7d10080920669044f) 0.2.0 yerel Codex profilinde etkinleştirildi. Kurulum makineye özgü. Yeni ortamda `codex plugin marketplace add google/elephant-goldfish-model` ve `codex plugin add egm@egm` çalıştırıp yeni oturum aç.
 - Eklenti manifesti, `egm` ve `egm-lite` dosyalarının SHA-256 değerleri kaynakla eşleşti. Yeni oturumdaki inceleme akışı henüz sınanmadı.

@@ -28,9 +28,29 @@ Eksik belgeyi, API’yi, bağımlılığı, komutu veya sonucu varsayma. Çeliş
 - Skill önerilerini kullanıcı talebi, onaylı proje kararları ve yetki sınırları içinde uygula. Örnekler yeni ürün gereksinimi, bağımlılık, dosya üretme veya dış işlem izni vermez. Araç çalışmazsa etkisini bildir, mümkünse doğrudan kaynaklarla devam et.
 - Skill seçimi ve ajan çalışma kuralları burada tutulur. `DESIGN.md` yalnızca onaylı tasarım sistemini tanımlar.
 
+## Selective EGM Adoption
+
+Riski değişikliğin etkisine göre seç. Mimari kararlar, veri modeli, kimlik doğrulama, yetkilendirme, ajan belleği ve veri izolasyonu her zaman High kapsamındadır.
+
+| Risk | İş akışı |
+| --- | --- |
+| Low | Plan → Implement → Test |
+| Medium | Plan → EGM Lite → Implement → Test |
+| High | Elephant → Goldfish → Resolve → Human Approval → Implement → Test |
+
+- **Elephant** gereksinimleri analiz eder, teknik tasarımı ve uygulama planını hazırlar.
+- **Goldfish** tasarımı önceki konuşmadan bağımsız bir bağlamda inceler. Hataları, tutarsızlıkları, güvenlik risklerini ve eksik gereksinimleri bildirir.
+- **Coding Agent** onaylanan planı uygular.
+- **Automated Tests** uygulamanın doğruluğunu ve gereksinimlere uygunluğunu doğrular.
+- **Human** nihai kararı verir ve planı onaylar.
+
+Medium için `egm-lite`, High için `egm` kullan. İnceleme sonrası Elephant bulguları otomatik kabul etmez. Her bulguyu kanıt ve proje gereksinimleriyle değerlendirip mevcut planı günceller. Planı yalnız gerektiğinde baştan oluşturur. Kritik bulgular çözülmeden uygulamaya geçme. High için güncel plana açık insan onayı al.
+
+EGM, otomatik testlerin veya kod incelemesinin yerini tutmaz. PoC sınırlarını koru. Gereksiz soyutlama, belge ve inceleme döngülerinden kaçın.
+
 ## Çalışma akışı
 
-- Basit işi doğrudan yap. Karmaşık işte planı, bağımlılıkları, kabul kriterlerini ve doğrulamayı belirle.
+- Basit işte planı kısa tut. Karmaşık işte bağımlılıkları, kabul kriterlerini ve doğrulamayı belirle.
 - Onaylı kapsamda en küçük tutarlı değişikliği yap. İlgisiz refactoring, erken optimizasyon ve gereksiz bağımlılıklardan kaçın.
 - Güvenli ve bağımsız işlemleri paralel yürüt. Bağımlı işlemleri ve çakışabilecek yazmaları sırala.
 - Sonuçları doğrula. Yeni kanıtla yaklaşımını düzelt. Hatayı teşhis et, yalnızca gerekçeli tekrar yap. Engellenmeyen işlere devam et.
