@@ -1,5 +1,10 @@
 # ElseForm — Proje durumu
 
+**15 Aralık 2026 · Bağımsız güvenlik incelemesi**
+
+- [İnceleme raporu](security/security-gap-analysis-review.md) 12 kaydı yeniden değerlendirdi. GA-01 API yanıtında, GA-02 istemci bileşeninde, GA-12 birleştirme kuralında doğrulandı. GA-03 için servis ve CI çıktıları açık. Faz 4 ve pilot doğrulamaları ayrı tutuldu.
+- 9 pytest, 28 Vitest ve 5 CI birim testi geçti. Kaynak kodu, testler ve depo ayarları değişmedi. Öncelik mevcut iki uygulama uyumsuzluğu ve ilk ilgili PR öncesinde birleştirme koşulu.
+
 **15 Aralık 2026 · Güvenlik fark analizi**
 
 - [Güvenlik fark analizi](security/security-gap-analysis.md) on alanı kod, test ve gereksinimlerle eşliyor. GA-01 çalışma zamanında, GA-02 statik incelemede saptandı. Sonraki adım bu iki görev için ayrı High EGM süreci ve GA-03 ile çıktı denetimi. Kaynak kodu ve mimari değişmedi.
