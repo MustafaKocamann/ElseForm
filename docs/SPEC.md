@@ -1,7 +1,7 @@
 # ElseForm — PoC ürün ve tasarım spesifikasyonu
 
 **v0.3 · 13 Aralık 2026**
-Dayanak — Paylaşılan ürün niyeti ve onaylanan ürün kararları. Teknoloji seçimi `docs/TECH_STACK.md` belgesinde tanımlıdır. Sayısal form limitleri öneridir.
+Dayanak — Paylaşılan ürün niyeti ve onaylanan ürün kararları. Teknoloji seçimi `docs/TECH_STACK.md` belgesinde tanımlıdır.
 
 ## 0. Endişeler ve açık sorular
 
@@ -34,16 +34,16 @@ Dayanak — Paylaşılan ürün niyeti ve onaylanan ürün kararları. Teknoloji
 ### 2.1 Kullanıcı akışı
 
 1. **Katıl** — Daveti kabul eden kişi görünen adını belirler. Sonraki oturumlarda aynı kimlikle kayıtlarına döner.
-2. **Keşfet** — Akışta görsel, başlık, kategori ve yazar görünür. Filtreler “Tümü”, “Food” ve “Life Hacks” seçeneklerini sunar. Boş filtre sonucunda “Tümünü göster” eylemi bulunur.
+2. **Keşfet** — Akışta görsel, başlık, kategori ve yazar görünür. Filtreler “Tümü”, “Food” ve “Life Hacks” seçeneklerini sunar. Boş filtre sonucunda “Tümünü göster” eylemi bulunur. Her sayfada en fazla 12 kart vardır. İlk sayfadan sonra en çok iki ek sayfa otomatik yüklenir. Sonrası için kullanıcı “Daha fazla göster”i seçer.
 3. **Kaydet** — Kartı kaydetmek akıştaki sırasını değiştirmez. “Kaydettiklerim” yalnızca ilgili kullanıcıya açıktır. Kayıttan çıkarma kaynak kartı etkilemez.
-4. **Dene** — Kart detayında malzemeler, adımlar ve geçmiş sonuçlar görünür. “Denedim” yeni bir form açar. Başarılı kayıt en üstte gösterilir. Yazarın sonuçları “Kart sahibi” etiketi taşır.
+4. **Dene** — Kart detayında malzemeler, adımlar ve ilk 5 deneme görünür. Daha eski denemeler kullanıcı istediğinde yüklenir. “Denedim” yeni bir form açar. Başarılı kayıt en üstte gösterilir. Yazarın sonuçları “Kart sahibi” etiketi taşır.
 5. **Paylaş** — Yeni kart gönderen kişi inceleme durumunu görür. Kart yalnızca onaydan sonra akışa girer.
 
 ### 2.2 Kart ve deneme formları
 
 Formun ana sorusu **“Neyi farklı yaptın?”** Kullanıcıya alışılmadık bir kombinasyon, alternatif kullanım veya yaratıcı dönüşüm örneği gösterilir. Örneğin, “Kaset kutusunu telefon standına çevirdim.”
 
-| Kart alanı | Zorunlu | Önerilen doğrulama |
+| Kart alanı | Zorunlu | Doğrulama |
 |---|---|---|
 | Kategori | Evet | Food veya Life Hacks |
 | Başlık | Evet | 1–80 karakter |
@@ -51,7 +51,7 @@ Formun ana sorusu **“Neyi farklı yaptın?”** Kullanıcıya alışılmadık 
 | Neyi farklı yaptın? | Evet | 1–240 karakter |
 | Neye ihtiyacın var? | Hayır | En fazla 300 karakter |
 | Nasıl yaptın? | Evet | 1–800 karakter. Malzeme alanı boşsa gerekenleri burada belirtmeye yönlendir. |
-| Tahmini süre | Hayır | Pozitif tam sayı, dakika |
+| Tahmini süre | Hayır | Öneri · Dakika cinsinden pozitif tam sayı |
 
 | Saklanan sonuç | Food | Life Hacks |
 |---|---|---|
@@ -59,7 +59,7 @@ Formun ana sorusu **“Neyi farklı yaptın?”** Kullanıcıya alışılmadık 
 | `mixed` | Kararsızım | Kısmen işe yaradı |
 | `negative` | Beğenmedim | İşe yaramadı |
 
-Deneme notu için öneri 1–500 karakterdir. “Ne oldu, ikinci seferde neyi değiştirdin?” ipucu gösterilir. Boşluklar kırpıldıktan sonra zorunlu metinler boş kalamaz. Olumsuz sonuçlar da geçerli denemedir. Food kişisel beğeniyi, Life Hacks işlevi ölçer. İki kategorinin olumlu sonuçları tek bir etkililik puanında birleştirilmez.
+Deneme notu zorunludur ve 1–500 karakter olmalıdır. “Ne oldu, ikinci seferde neyi değiştirdin?” ipucu gösterilir. Boşluklar kırpıldıktan sonra zorunlu metinler boş kalamaz. Olumsuz sonuçlar da geçerli denemedir. Food kişisel beğeniyi, Life Hacks işlevi ölçer. İki kategorinin olumlu sonuçları tek bir etkililik puanında birleştirilmez.
 
 ### 2.3 Yayın ve arşiv kuralları
 

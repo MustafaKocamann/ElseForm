@@ -10,15 +10,10 @@ type RadioGroupProps = {
   required?: boolean;
 };
 
-export function RadioGroup({
-  label,
-  name,
-  options,
-  value,
-  onChange,
-  error,
-  required,
-}: RadioGroupProps) {
+export function RadioGroup(props: RadioGroupProps) {
+  const { label, name, options, value, onChange, error, required } = props;
+  // An explicit undefined clears the selection. Only an omitted value is native.
+  const controlled = "value" in props;
   const errorId = useId();
   return (
     <fieldset className="min-w-0">
@@ -30,7 +25,7 @@ export function RadioGroup({
               type="radio"
               name={name}
               value={option.value}
-              checked={value === undefined ? undefined : option.value === value}
+              checked={controlled ? option.value === value : undefined}
               onChange={onChange}
               required={required}
               aria-invalid={error ? true : undefined}

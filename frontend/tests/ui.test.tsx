@@ -76,6 +76,34 @@ it("selects one named choice with the keyboard and submits its value", async () 
   expect(screen.getByRole("form")).toHaveFormValues({ result: "mixed" });
 });
 
+it("clears the required result when a controlled trial is reset", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const result = (value?: string) => (
+    <RadioGroup
+      required
+      name="result"
+      label="Sonuç"
+      options={[
+        { label: "İşe yaradı", value: "positive" },
+        { label: "İşe yaramadı", value: "negative" },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
+  );
+  const { rerender } = render(result());
+  const choice = screen.getByRole("radio", { name: "İşe yaramadı" });
+  await user.click(choice);
+  expect(onChange).toHaveBeenCalledOnce();
+  rerender(result("negative"));
+  expect(choice).toBeChecked();
+  expect(choice).toBeValid();
+  rerender(result());
+  expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+  expect(choice).toBeInvalid();
+});
+
 it("updates a single live region and reserves alerts for blocking errors", () => {
   const { rerender } = render(<StatusMessage>Bekleniyor…</StatusMessage>);
   const status = screen.getByRole("status");

@@ -194,6 +194,28 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("the focused page field stays visible below wrapped navigation at 200%", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addStyleTag({
+    content: `
+      html { font-size: 200% }
+      * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important }
+      p { margin-block-end: 2em !important }
+    `,
+  });
+  await expect(page.getByRole("link", { name: "İnceleme" })).toBeVisible();
+  const field = page.getByRole("textbox", { name: "Başlık" });
+  await field.fill("Işık");
+  await page.setViewportSize({ width: 320, height: 300 });
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(field).toHaveValue("Işık");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(field).toBeInViewport({ ratio: 1 });
+});
+
 test("modal content reflows at 200% and keeps the note above the keyboard", async ({
   page,
 }) => {

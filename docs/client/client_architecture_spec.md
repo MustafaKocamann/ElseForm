@@ -17,7 +17,7 @@
 | B → D · Kart taslağı | Oturum içinde koruma | Sunucuda otomatik taslak |
 | C → D · Yeni yayınlar | Manuel yenileme | “Yeni keşifler” bildirimi, dokununca yenileme |
 
-Aşağıdaki sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uygulama önerileridir.
+[Metin sınırları ve sayfalama](../SPEC.md#21-kullanıcı-akışı) onaylandı. Diğer sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uygulama önerileridir.
 
 ## 0. Mimari karar ve sınırları
 
@@ -102,7 +102,7 @@ Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçene
 ### 2.2 Ne zaman istek yapılır?
 
 - **Sorgu anahtarı** — Oturum nesli, kaynak, filtre veya kart kimliği ve cursor. Aynı anahtar için eş zamanlı okuma tek isteği paylaşır. Filtre değişince terk edilen isteği mümkünse iptal et. Geç sonuç etkin görünümü değiştiremez.
-- **Sayfalama** — Akışta (published_at, id) azalan sırada opak cursor kullan. Pilot önerisi ilk 12 karttan sonra en fazla iki otomatik ek sayfadır. Kullanıcı kaydırarak listenin sonuna yaklaştığında ve next_cursor varsa bir sayfa iste. Önceki yükleme bitmeden yenisini başlatma. Detay açıkken veya sekme görünmezken otomatik istek yok. İki başarılı ek sayfadan sonra yalnızca “Daha fazla göster” çalışır. Her dokunuş tek sayfa getirir. Son sayfada düğmeyi kaldır. Hata olursa otomatik döngüyü durdur ve aynı cursor için “Tekrar dene” sun. Bu kural yalnızca keşif akışındadır. Kartta ilk 5 denemeden sonrası kullanıcı isteğiyle gelir.
+- **Sayfalama** — Akışta (published_at, id) azalan sırada opak cursor kullan. Sayfa başına en fazla 12 kart getir. İlk sayfadan sonra en fazla iki ek sayfayı otomatik yükle. Kullanıcı kaydırarak listenin sonuna yaklaştığında ve next_cursor varsa bir sayfa iste. Önceki yükleme bitmeden yenisini başlatma. Detay açıkken veya sekme görünmezken otomatik istek yok. İki başarılı ek sayfadan sonra yalnızca “Daha fazla göster” çalışır. Her dokunuş tek sayfa getirir. Son sayfada düğmeyi kaldır. Hata olursa otomatik döngüyü durdur ve aynı cursor için “Tekrar dene” sun. Bu kural yalnızca keşif akışındadır. Kartta ilk 5 denemeden sonrası kullanıcı isteğiyle gelir.
 - **Güncellik** — Yüklenmiş akışı sırf zaman geçtiği için tekrar çekme. Yeni filtre ilk sayfadan başlar. Detaya yeni girişte erişimi doğrula. Yerel kaydetme ve arşivleme sonuçlarını anında uygula. Yetki kaybı veya içerik kaldırma öğrenildiği anda ilgili veriyi temizle. Diğer kullanıcıların değişiklikleri bir sonraki ilgili sunucu yanıtında öğrenilir. Her yazma sunucuda yeniden yetkilendirilir.
 - **Görüntüleme** — GET, ön yükleme ve liste kartı CardView yazmaz. Görünür detay ve etkin sekme koşulunda pilot PUT isteği ekranı bekletmeden gider. Yanıt kaybında aynı işlem güvenle yinelenebilir. Kalıcı hata metriklerde izlenir. Deneme paylaşımı engellenmez.
 - **Hızlı kaydet/kaldır** — Kart başına tek yazma uçuşta olsun. Yeni dokunuşlarda ekranda son seçimi göster. Önceki yanıt gelince hâlâ fark varsa son seçimi gönder. Daha önce başlamış liste okuması bu işlemi geri alamaz.

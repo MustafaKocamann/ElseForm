@@ -103,7 +103,7 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 ### C2 · Keşif, kaydetme ve geri dönüş
 
 - **Filtre** — Seçimi URL’ye yaz, imleci sıfırla ve yeni kategoriyi ilk sayfadan aç. Odak filtrede kalır. Geç yanıt son seçimi değiştiremez. Sıra yayın zamanı ve kimliğe göre azalan. Eşleşme yoksa “Bu kategoride henüz kart yok” ve “Tümünü göster”. Tümü boşsa “Henüz yayımlanmış kart yok” ve “Yenile”.
-- **Kaydırma** — İstemci önerisi ilk 12 kart ve en fazla iki başarılı otomatik ek sayfa. Son yaklaştığında devam imleci varsa tek sayfa iste. Gizli sekme veya açık detayda dur. Sonra yalnız “Daha fazla göster” ile birer sayfa getir. Hata otomatik yüklemeyi durdurur. “Tekrar dene” aynı imleci kullanır. Veri bittiğinde düğmeyi kaldır. Elle yüklemede ilk yeni başlığa odaklan, otomatik yükleme odağı taşımaz.
+- **Kaydırma** — Sayfa başına 12 kart göster. İlk sayfadan sonra en fazla iki başarılı otomatik ek sayfa yükle. Son yaklaştığında devam imleci varsa tek sayfa iste. Gizli sekme veya açık detayda dur. Sonra yalnız “Daha fazla göster” ile birer sayfa getir. Hata otomatik yüklemeyi durdurur. “Tekrar dene” aynı imleci kullanır. Veri bittiğinde düğmeyi kaldır. Elle yüklemede ilk yeni başlığa odaklan, otomatik yükleme odağı taşımaz.
 - **Yenile** — Bir istek boyunca liste ve konum sabit. Başarıda aynı filtreyle başa dön, ek sayfaları ve sayacı sıfırla. Hatada “Yenilenemedi. Önceki kartları görüyorsun.” Sekmeye dönüş veya detayın kapanması yenileme tetiklemez.
 - **Kaydet** — Kartı açmadan ve sırasını değiştirmeden sonucu göster. “Kaydedildi” düğmesinin erişilebilir adı örneğin “Kaydedildi, kayıttan çıkar — Kaset kutusundan telefon standı”. Kart başına aynı anda tek yazma. Son seçim farklıysa yanıt ardından uygula. Sunucunun `is_saved` değerini akış, detay ve açık listeyle eşitle. Belirsiz yanıtta yalnız o kartı doğrula.
 - **Detay · `/cards/{id}`** — Akıştan ve Kaydedilenler’den açıldığında adres değişir. Diyalog dar ekranda görünümü kaplar, [diyalog eşiğinden](../../DESIGN.md#layout) itibaren ortalanır. İçerik tek alanda kayar, arka plan hareketsiz ve etkileşime kapalıdır. Başlık odak alır, Tab ve Shift+Tab içeride dolaşır. Kapat, Escape ve tarayıcı geri aynı geçmiş adımını geri alır. Önceki filtre, sayfalar, sayaç, konum ve tetikleyici odak geri gelir. Kart kaybolduysa sıradaki başlığı, o da yoksa liste başlığını hedefle.
@@ -111,7 +111,7 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 
 ### C3 · Sonuç bildirme
 
-**Detay sırası** — Başlık, kategori ve yazar, Kaydet, tam fotoğraf, Fikir başlığı, farklılık, varsa malzeme ve süre, adımlar, Denedim, Denemeler. Eksik isteğe bağlı bölüm için boş kutu çizme. İlk beş deneme önerilen sayfa boyutudur. Devamı yalnız “Daha fazla deneme göster” ile gelir. Sıfır sonuçta “Henüz deneme paylaşılmadı” yeterlidir.
+**Detay sırası** — Başlık, kategori ve yazar, Kaydet, tam fotoğraf, Fikir başlığı, farklılık, varsa malzeme ve süre, adımlar, Denedim, Denemeler. Eksik isteğe bağlı bölüm için boş kutu çizme. İlk açılışta en fazla beş deneme göster. Devamı yalnız “Daha fazla deneme göster” ile gelir. Sıfır sonuçta “Henüz deneme paylaşılmadı” yeterlidir.
 
 **Denedim** aynı detayda, ikinci diyalog açmadan formu gösterir. Odak “Nasıl sonuçlandı?” grubuna geçer. Sonuç seçimi ve kısa not zorunlu. “Ne oldu, ikinci seferde neyi değiştirdin?” ipucunu alanla ilişkilendir. Tek fotoğraf isteğe bağlı. “Sonucu paylaş” ve “Vazgeç” ayrı eylemlerdir.
 
@@ -128,7 +128,7 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 
 **Paylaş** [tek sütunlu form](../../DESIGN.md#layout) kullanır. Kategori → başlık → tek fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Örnek “Kaset kutusunu telefon standına çevirdim.” Malzeme boşsa gerekenleri adımlarda belirtmeyi hatırlat.
 
-[SPEC §2 ve §4](../SPEC.md) önerileri başlık 1–80, farklılık 1–240, malzeme en çok 300, adımlar 1–800, deneme notu 1–500 karakter, süre pozitif tam sayı, tek JPEG/PNG/WebP en fazla 5 MB. Kesin sınırları API ile eşleştir. Zorunlu metni kırpıp denetle. Gönderimle hataları göster, ilk hatalı alana git. Dosya hatasında metinler korunur. Kartta yeni fotoğraf gerekir, denemede kaldırıp devam edilebilir.
+[SPEC §2](../SPEC.md) uyarınca başlık 1–80, farklılık 1–240, malzeme en çok 300, adımlar 1–800, deneme notu 1–500 karakter olmalı. Bu sınırları API ile eşleştir. Süre için pozitif tam sayı, fotoğraf için en fazla 5 MB boyutunda tek JPEG/PNG/WebP öneriliyor. Zorunlu metni kırpıp denetle. Gönderimle hataları göster, ilk hatalı alana git. Dosya hatasında metinler korunur. Kartta yeni fotoğraf gerekir, denemede kaldırıp devam edilebilir.
 
 **Taslak** aynı hesap, sekme ve oturumda tek kart içindir. Önerilen `sessionStorage` yalnız doğrulanmış oturumda metin, kategori ve süreyi geri verir. Fotoğraf bellektedir. Yenilemede “Metnin geri geldi. Fotoğrafı yeniden seç.” Depolama yoksa yalnız bellekte tut ve yenileme riskini bildir. Başarı, açık vazgeçme, hesap değişimi ve oturum sonunda temizle. Deneme notu için kalıcı taslak veya kurtarma sözü verme.
 
@@ -179,7 +179,7 @@ Bu satırlar uygulama için test hedefidir. [Test politikası](../TESTING.md) ve
 | Kimlik | Yöntem ve senaryo | Geçiş koşulu |
 |---|---|---|
 | K1 · R7, R6 | Playwright ile davet önizlemesi → kabul → Food → kaydet → yeni oturum. İkinci hesapla kontrol et. | Önizleme daveti tüketmez. Tekrar kullanım başarısız. Filtre doğru, kaydetme kartı açmaz, sıra sabit. Kayıt yalnız sahibine görünür. |
-| K2 · R6 | 37 kartla liste sonuna ilerle, detayı aç, geri dön, elle yenile. Geç yanıt ve ağ kesintisini taklit et. | Önerilen sınırda 36 karttan sonra dokunmadan dördüncü istek yok. Dönüşte aynı kart, odak ve sayaç. Yenileme hatasında konum sabit. Doğrudan bağlantı tam sayfa. |
+| K2 · R6 | 37 kartla liste sonuna ilerle, detayı aç, geri dön, elle yenile. Geç yanıt ve ağ kesintisini taklit et. | 36 karttan sonra dokunmadan dördüncü istek yok. Dönüşte aynı kart, odak ve sayaç. Yenileme hatasında konum sabit. Doğrudan bağlantı tam sayfa. |
 | K3 · R1, R2, R8 | İki kategori, altı etiket, boş not, fotoğrafsız olumsuz sonuç, yanıt kaybı, ikinci deneme ve yazar kaydı. Vitest/RTL ve Playwright. | Etiketler doğru. Boş not reddedilir. Aynı isteğin tek sonucu, yeni denemenin ayrı satırı var. Yenilemeden sonra yalnız kaynakta görünür. Yazar etiketli. |
 | K4 · R3–R5 | Kart gönderimini görselsiz, bozuk dosyayla ve geçerli dosyayla dene. Ret → düzeltme → onay → arşiv. İki rol ve eşzamanlı deneme ile doğrula. | Metin korunur. Onaysız yayın ve kendi kartını onaylama yok. Yayın sonrası düzenleme yok. Arşiv önce biterse not korunur, gönderilmez. İki listeden de kart kalkar. |
 | K5 · Oturum | Vitest/RTL ile hızlı filtre ve kaydet/kaldır, depolama hatası, yenileme, hesap değişimi ve eski yanıt. | Son seçim kazanır. Aynı oturumda yenilemede metin geri gelir, fotoğraf istenir. Depolama kapalıyken uyarı var. Hesaplar arasında sıfır özel içerik sızıntısı. |
@@ -195,7 +195,7 @@ Bu satırlar uygulama için test hedefidir. [Test politikası](../TESTING.md) ve
 
 | Konu | İzlenen yol | Karar veya doğrulama |
 |---|---|---|
-| Deneme fotoğrafı | INTENT’teki önceki açık soru SPEC R2 ve veri §2 ile çözüldü. Denemede isteğe bağlı, kartta zorunlu. | INTENT eşitlendi. Form limitleri ve sayfalama adetleri öneri kalır. |
+| Deneme fotoğrafı | INTENT’teki önceki açık soru SPEC R2 ve veri §2 ile çözüldü. Denemede isteğe bağlı, kartta zorunlu. | INTENT eşitlendi. Metin sınırları ve sayfalama adetleri onaylandı. Fotoğraf sınırları Faz 4B öncesinde kesinleşir. |
 | Görsel referanslar | [Format belgesi](design-spec.md) dosya yapısını, [DESIGN.md](../../DESIGN.md) onaylı Deneme Defteri kimliğini tanımlar. | Font dosyaları ve cihaz performansı doğrulanmadı. |
 | Dil ve gezinti | Türkçe arayüz, mevcut Food ve Life Hacks etiketleri. SPEC’teki “Kaydettiklerim” ve istemcideki “Kaydedilenler” aynı özel listedir. | Arayüzde “Kaydedilenler” kullanılır. Bu listeden açılan kart da diyalogda gösterilir. |
 | Fotoğrafa özgü bilgi | Veri sözleşmesinde ayrı alternatif metin alanı yok. Kart açıklaması veya deneme notu her görseli kendiliğinden karşılamaz. | Mevcut metinle eşdeğer sağlanamıyorsa ürün ve API kararı gerekir. Çözülmeden ilgili içerik için AA beyanı yapılamaz. |

@@ -115,6 +115,39 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("theme switches apply matching text and background colors immediately with motion enabled", async ({
+  page,
+}) => {
+  await page.emulateMedia({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Bağlantı hazır.");
+  for (const [colorScheme, action, ink] of [
+    ["dark", "rgb(132, 222, 196)", "rgb(12, 43, 37)"],
+    ["light", "rgb(0, 92, 80)", "rgb(255, 255, 255)"],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    const colors = await page.evaluate(() => {
+      const button = document.querySelector("button")!;
+      const link = document.querySelector("a[aria-current]")!;
+      // Sample the start of any transition, independent of frame timing.
+      for (const element of [button, link]) {
+        for (const animation of element.getAnimations()) {
+          animation.currentTime = 0;
+        }
+      }
+      return {
+        fill: getComputedStyle(button).backgroundColor,
+        text: getComputedStyle(button).color,
+        link: getComputedStyle(link).color,
+      };
+    });
+    expect(colors).toEqual({ fill: action, text: ink, link: action });
+  }
+});
+
 test("button and focus colors track system changes, including reduced motion", async ({
   page,
 }) => {

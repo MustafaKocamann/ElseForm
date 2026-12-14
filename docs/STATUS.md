@@ -1,5 +1,14 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 2 kapanış incelemesi tamamlandı**
+
+- **Düzeltmeler** — [RadioGroup](../frontend/components/ui/RadioGroup.tsx) açıkça sıfırlanan seçimi temizler ve zorunlu grubu tekrar geçersiz sayar. [Yerleşim](../frontend/app/globals.css) daralan ekranda içerik için en az 4rem ayırır. Gezinme sığmazsa dış alan da kayar. Sistem teması değiştiğinde düğme yazısı, dolgu ve bağlantılar aynı anda güncellenir.
+- **Doğrulama** — [Seçim sıfırlama](../frontend/tests/ui.test.tsx), [320 × 300 görünümde %200 metin ve K7 aralıklarıyla odak](../frontend/e2e/controls.spec.ts) ve [hareket açıkken iki yönlü tema değişimi](../frontend/e2e/accessibility.spec.ts) testleri düzeltme öncesinde üç hatayı da yeniden üretti. Düzeltmelerden sonra 11 Vitest ve yerel üretim imajında 22 Chromium testi geçti. ESLint, Prettier, TypeScript, Next.js ve Docker web derlemesi başarılı.
+- **Kararlar** — [SPEC §2](SPEC.md) metin sınırları ve [sayfalama](client/client_architecture_spec.md) onaylandı. Deneme notu 1–500, başlık 1–80, farklılık 1–240, malzeme en fazla 300, adımlar 1–800 karakter. Keşfet’te sayfa başına 12 kart ve en çok iki otomatik ek sayfa, detayda ilk 5 deneme. [Plan](PLAN.md), [ürün tasarımı](design/PRODUCT_DESIGN_SPEC.md) ve [tasarım sistemi](../DESIGN.md) eşitlendi.
+- **Sonraki adım** — [Faz 3A](PLAN.md) örnek verilerle başlayacak. Gerçek cihaz, elle yakınlaştırma ve ekran okuyucu kontrolleri pilot öncesinde açık kalıyor.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 2 yerelde tamamlandı**
 
 - **Karar** — [Literata](https://github.com/google/fonts/tree/main/ofl/literata) 3.103 (600, optik boyut 24) ve [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) 3.052 (400–600) Latin alt kümeleri `frontend/app/fonts/` içinde. İki OFL 1.1 metni dosyalarda ve fontların içinde yer alıyor. Adobe'nin [korunan adı](https://openfontlicense.org/webfonts-and-reserved-font-names/) nedeniyle değiştirilmiş ikinci fontun adı ElseForm Sans.
@@ -8,9 +17,7 @@
 - **Doğrulama** — ESLint, Prettier, TypeScript, [Vitest](../frontend/tests/) (10), Next.js ve Docker derlemeleri geçti. npm audit bulgu bildirmedi. [Playwright](../frontend/e2e/) ile yerel üretim imajında 20 test geçti. Henüz uygulama ekranı olmayan kontrolleri [ayrı test görünümünde](../frontend/e2e/controls.tsx) aynı CSS ile sınadık. Üretime test rotası eklenmedi.
 - **Erişilebilirlik** — İki temada axe-core ihlal bildirmedi. Diyalog arkasındaki olası odak noktaları klavyeyle ve tek tek odaklanma denemeleriyle kontrol edildi. En düşük kontrast metinde 5,74∶1 ve düğme yazısında 7,70∶1. 320–1440 CSS px, eşiklerin iki yanı, %200 metin, K7 metin aralıkları, azaltılmış hareket ve zorlanmış renkler sınandı. Daralan ekranda odak kaybı ve ekran çentiğinin diyalog ile geçiş bağlantısını örtmesi giderildi.
 - **Açık kontroller** — Sanal klavye, güvenli alan ve %400 yakınlaştırma Chromium'da eşdeğer ekran ölçüleriyle sınandı. Gerçek mobil cihaz, tarayıcıda elle yakınlaştırma, VoiceOver/Safari ve NVDA/Firefox kontrolleri pilot öncesinde tamamlanmalı. K6–K7 için tam uygunluk henüz doğrulanmadı.
-- **Sonraki adım** — [Faz 3A](PLAN.md) öncesinde form sınırları ve sayfalama adetlerini netleştir. Örnek kart akışı ve detay bu aşamada başlayacak. [Node.js 26 geçişi](PLAN.md#nodejs-26-geçişi) ayrı kalıyor.
-
-## Önceki çalışmalar
+- **Ayrı çalışma** — [Node.js 26 geçişi](PLAN.md#nodejs-26-geçişi) ayrı kalıyor.
 
 **14 Aralık 2026 · Faz 2 öncesi sürümler korundu**
 

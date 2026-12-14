@@ -259,7 +259,7 @@ Faz 4 tamamlandığında aynı üretim derlemesi üzerinde mobil ve masaüstü k
 | Kriter | İlk sınama | Beklenen kanıt |
 |---|---|---|
 | K1 · R7, R6 | 3B ve 4A | Davet, filtre, yeni oturumda kayıt ve ikinci hesaptan gizlilik |
-| K2 · R6 | 3A | 37 kartlık testte önerilen sayfa boyutuyla ilk 36 karttan sonra otomatik yükleme durur. Geri dönüş ve yenileme hatası konumu korur. |
+| K2 · R6 | 3A | 37 kartlık testte 12’şer kartlık üç sayfadan sonra otomatik yükleme durur. Geri dönüş ve yenileme hatası konumu korur. |
 | K3 · R1, R2, R8 | 3A ve 3B | İki kategoride altı etiket, boş not reddi, olumsuz sonuç, tekrar gönderim ve “Kart sahibi” etiketi |
 | K4 · R3–R5 | 4B ve 4C | Kart formu ve görsel (R5), ret, tekrar gönderim ve insan onayı (R4), eşzamanlı arşivleme (R3) |
 | K5 · Oturum | 3A, 3B, 4A ve 4B | Son seçim korunur. Taslak, depolama hatası ve hesap değişiminde özel veri sızmaz. |
@@ -348,7 +348,7 @@ Playwright ile ilgili rotaları doğrudan URL, uygulama içi geçiş, yenileme v
 |---|---|
 | Faz 1 başlangıcı | Uyumlu Python, Node.js ve PostgreSQL sürümleri. Yerel ortam, imajlar ve CI eşleşmeli. |
 | Faz 2 başlangıcı | Yerel font lisansı, Türkçe glifler ve aktarım boyutu |
-| Faz 3 başlangıcı | Form limitleri ve sayfalama adetleri. Başlangıç önerisi 12 kart, en çok iki otomatik ek sayfa, ilk 5 deneme. |
+| Faz 3 başlangıcı | [Metin sınırları ve sayfalama](SPEC.md#22-kart-ve-deneme-formları) onaylandı. Keşfet’te sayfa başına 12 kart, en çok iki otomatik ek sayfa, detayda ilk 5 deneme. |
 | Faz 3B öncesi | FastAPI sunucu oturumu, HttpOnly çerez ve CSRF koruması. Pilot için HTTPS ve Secure çerez. |
 | Faz 4B öncesi | Fotoğraf sınırları ve mevcut metnin karşılamadığı görsel bilgi için ürün ve API kararı |
 | Faz 4C öncesi | Arşiv okuma ve saklama politikası, güvenlik nedeniyle kapatma yolu ve yetkisi. Yeni uç nokta varsayma. |

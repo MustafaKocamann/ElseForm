@@ -39,12 +39,6 @@
   }
 }
 
-@property --button-fill {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: transparent;
-}
-
 @layer components {
   .button {
     @apply inline-flex max-w-full items-center justify-center gap-2 rounded-control border px-4 py-2 text-control;
@@ -52,15 +46,8 @@
     min-block-size: var(--ef-target);
   }
 
-  .button-primary {
-    --button-fill: var(--ef-action);
-  }
-
-  /* Only interactive fills interpolate. Both disabled colors switch together. */
   .button-primary:enabled:not([aria-disabled="true"]) {
-    @apply border-transparent text-primary-foreground;
-    background-color: var(--button-fill);
-    transition: --button-fill var(--ef-state) ease-out;
+    @apply border-transparent bg-primary text-primary-foreground;
   }
 
   .button-risk {
@@ -72,13 +59,27 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .button-primary:enabled:hover {
-      --button-fill: var(--ef-action-hover);
+    .button-primary:enabled:not([aria-disabled="true"]):hover:not(:active) {
+      background-color: var(--ef-action-hover);
+      animation: button-hover var(--ef-state) ease-out;
     }
   }
 
-  .button-primary:enabled:active {
-    --button-fill: var(--ef-action-pressed);
+  .button-primary:enabled:not([aria-disabled="true"]):active {
+    background-color: var(--ef-action-pressed);
+  }
+
+  /* Animate only interaction within the current palette, never a theme switch. */
+  @keyframes button-hover {
+    from {
+      background-color: var(--ef-action);
+    }
+  }
+
+  @keyframes link-hover {
+    from {
+      color: var(--ef-action);
+    }
   }
 }
 
@@ -188,7 +189,8 @@
 
 @layer components {
   .app-shell {
-    @apply grid grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto] bg-card;
+    /* Keep room for a focused field and let wrapped navigation scroll out of view. */
+    @apply grid grid-cols-2 grid-rows-[auto_minmax(4rem,1fr)_auto] overflow-y-auto bg-card;
     height: min(100dvh, var(--ef-viewport, 100dvh));
     --gutter: calc(4 * var(--spacing));
     padding-top: env(safe-area-inset-top);
@@ -283,7 +285,6 @@
 
   a {
     @apply text-primary underline;
-    transition: color var(--ef-state) ease-out;
   }
 
   .nav-item:not([aria-current]) {
@@ -295,8 +296,9 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    a[href]:hover {
+    a[href]:hover:not(:active) {
       color: var(--ef-action-hover);
+      animation: link-hover var(--ef-state) ease-out;
     }
   }
 
