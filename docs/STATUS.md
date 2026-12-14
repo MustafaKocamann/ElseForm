@@ -1,5 +1,15 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 1 sürüyor**
+
+- **Tamamlanan iş** — Python dosyaları ayrı commit ile taşındı. `backend/` içinde FastAPI, SQLAlchemy, Psycopg 3, Alembic ve testler kuruldu. Uygulama tablosu henüz yok.
+- **Karar** — Yerel Python 3.13 ve Node.js 24 serileri korunuyor. Testler ve Compose aynı PostgreSQL 17 imajını kullanacak. FastAPI TestClient için Starlette’in önerdiği HTTPX 2 seçildi.
+- **Doğrulama** — `uv sync --frozen`, Ruff, ty, pytest (3 test) ve `uv audit --locked` geçti. Testcontainers ile boş PostgreSQL üzerinde Alembic ve sağlık kontrolünün 200/503 yanıtları sınandı.
+- **Açık konu** — GitHub API, `main` dalının korumasız olduğunu gösterdi. Zorunlu sonuç işini dal kuralına bağlamak ayrıca yetki gerektirir.
+- **Sonraki adım** — Web istemcisini, Compose bağlantısını ve CI kontrollerini tamamla.
+
+## Önceki çalışmalar
+
 **13 Aralık 2026 · PoC geliştirme planı hazır**
 
 - **Tamamlanan iş** — [PLAN.md](PLAN.md) beş fazın dosyalarını, bağımlılıklarını, paralel işleri, testleri ve geri alma adımlarını tanımlar. [TECH_STACK.md §6](TECH_STACK.md) artık aynı plana yönlendirir. Bu kayıtla birlikte yalnızca üç belge değişti. Uygulama geliştirmesine başlanmadı.
@@ -9,8 +19,6 @@
 - **Sonraki adım** — Ayrı bir geliştirme talebiyle Faz 1’e başla. Önce yerel ortam ve CI için uyumlu sürümleri doğrula.
 
 13 Aralık 2026 — [TESTING.md](TESTING.md) içinde gereksinimlere göre çözüm seçme, eksik birim testlerini ekleme, mevcut testleri koruma ve sorunları bildirme kuralları netleştirildi. Belge bağlantıları ve tutarlılık kontrol edildi. Faz 1 planı değişmedi.
-
-## Önceki çalışmalar
 
 13 Aralık 2026 — [DESIGN.md](../DESIGN.md) denetimindeki sekiz bulgu giderildi. İnceleme, erişim kaybı, belirsiz gönderim, düğme geçişi, URL filtresi ve taslak fotoğrafı kuralları netleşti. Deneme satırının sırası ve koyu tema açıklaması düzeltildi. YAML ve K1–K10 matrisi değişmedi.
 
