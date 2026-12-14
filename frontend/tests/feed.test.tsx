@@ -4,8 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
-import { api } from "../lib/api";
 import { demo } from "./fixtures/demo";
+const api = demo;
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -24,7 +24,7 @@ it("keeps focus and the last URL filter when food arrives late", async () => {
     .mockReturnValueOnce(food.promise)
     .mockResolvedValueOnce(hacks);
   render(
-    <Providers>
+    <Providers api={demo}>
       <Feed initialFilter="all" />
     </Providers>,
   );
@@ -53,7 +53,7 @@ it("retains pages on refresh failure and replaces them with one page on success"
     .mockResolvedValueOnce(first);
   render(
     <div className="page-scroll">
-      <Providers>
+      <Providers api={demo}>
         <Feed initialFilter="all" />
       </Providers>
     </div>,

@@ -8,7 +8,11 @@ JOBS = ("backend", "frontend", "integration")
 def jobs_for(paths):
     jobs = set()
     for path in paths:
-        if path.startswith(("backend/app/", ".github/")) or path in {
+        if path.startswith(
+            ("backend/app/", "backend/tests/fixtures/", ".github/")
+        ) or path in {
+            "compose.e2e.yaml",
+            "backend/tests/seed.py",
             "compose.yaml",
             ".env.example",
             ".gitattributes",

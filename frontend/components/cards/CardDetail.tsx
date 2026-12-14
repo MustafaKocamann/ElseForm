@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 import { useState } from "react";
 import { BookmarkButton } from "./BookmarkButton";
 import { categories } from "../../lib/types";
@@ -15,6 +15,7 @@ export function CardDetail({
   id: number;
   dialog?: boolean;
 }) {
+  const api = useApi();
   const query = useQuery({
     queryKey: ["card", id],
     queryFn: () => api.detail(id),

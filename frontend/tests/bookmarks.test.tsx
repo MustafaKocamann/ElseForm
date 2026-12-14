@@ -4,8 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
-import { api } from "../lib/api";
 import { demo } from "./fixtures/demo";
+const api = demo;
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -23,7 +23,7 @@ it("shows the last intent immediately and serializes updates per card across two
     .mockResolvedValueOnce({ is_saved: false });
   const view = <BookmarkButton card={card} announce={() => {}} />;
   render(
-    <Providers>
+    <Providers api={demo}>
       {view}
       {view}
     </Providers>,

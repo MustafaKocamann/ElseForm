@@ -1,11 +1,7 @@
 "use client";
-import {
-  useInfiniteQuery,
-  useQueryClient,
-  useQuery,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
-import { api, checkHealth } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 import type { Filter } from "../../lib/types";
 import { CategoryFilter } from "./CategoryFilter";
 import { CardList } from "./CardDetailDialog";
@@ -13,17 +9,17 @@ import { Button } from "../ui/Button";
 import { StatusMessage } from "../ui/StatusMessage";
 
 export function Feed({ initialFilter }: { initialFilter: Filter }) {
+  const api = useApi();
   const [filter, setFilter] = useState(initialFilter);
   const [message, announce] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const client = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
-  const health = useQuery({ queryKey: ["health"], queryFn: checkHealth });
   const list = useInfiniteQuery({
     queryKey: ["cards", filter],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.cards(filter, pageParam),
+    queryFn: ({ pageParam, signal }) => api.cards(filter, pageParam, signal),
     getNextPageParam: (page) => page.next_cursor,
   });
   const pending = useRef(false);
@@ -69,7 +65,6 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
     const request = ++version.current;
     setRefreshing(true);
     setFailed(false);
-    void health.refetch();
     try {
       const page = await api.cards(filter, null);
       if (version.current !== request) return;
@@ -102,10 +97,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
     <div ref={root} className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 tabIndex={-1}>Keşfet</h1>
-        <Button
-          aria-disabled={refreshing || list.isFetching || health.isPending}
-          onClick={refresh}
-        >
+        <Button aria-disabled={refreshing || list.isFetching} onClick={refresh}>
           Yenile
         </Button>
       </div>
@@ -118,11 +110,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
               ? "Kartlar yüklenemedi."
               : refreshing || list.isFetching
                 ? "Kartlar yükleniyor…"
-                : health.isPending
-                  ? "Bağlantı kontrol ediliyor…"
-                  : health.data
-                    ? "Bağlantı hazır."
-                    : "Bağlantı kurulamadı.")}
+                : `${cards?.length ?? 0} kart gösteriliyor.`)}
       </StatusMessage>
       {cards?.length === 0 &&
         (filter === "all" ? (

@@ -1,21 +1,48 @@
 "use client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { useState, useEffect, type ReactNode } from "react";
+import { queryClient, type InitialQuery } from "../lib/query-client";
+import { ApiContext, type Api } from "../lib/queries";
+import { createApi } from "../lib/api";
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-            staleTime: Infinity,
-            gcTime: 0,
-            refetchOnWindowFocus: false,
-            refetchOnReconnect: false,
-          },
-        },
-      }),
+type Props = { children: ReactNode } & (
+  { session: InitialQuery; api?: never } | { api: Api; session?: never }
+);
+export function Providers(props: Props) {
+  return <Session key={props.session?.csrf} {...props} />;
+}
+
+function Session({ session, api, children }: Props) {
+  const [client] = useState(() => queryClient(session));
+  const [controller] = useState(() => new AbortController());
+  const [expired, setExpired] = useState(false);
+  const [service] = useState(
+    () => api ?? createApi(session.csrf, expire, controller.signal),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  function expire() {
+    if (controller.signal.aborted) return;
+    controller.abort();
+    client.clear();
+    setExpired(true);
+    location.replace("/invite");
+  }
+  useEffect(() => {
+    if (!session) return;
+    const channel = new BroadcastChannel("elseform-session");
+    channel.onmessage = expire;
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) expire();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => {
+      channel.close();
+      window.removeEventListener("pageshow", restore);
+    };
+  });
+  if (expired) return null;
+  return (
+    <QueryClientProvider client={client}>
+      <ApiContext value={service}>{children}</ApiContext>
+    </QueryClientProvider>
+  );
 }

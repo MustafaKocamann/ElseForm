@@ -14,7 +14,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { trialSchema, outcomes } from "../../lib/trial-schema";
 import type { Detail, Trial, TrialInput } from "../../lib/types";
-import { api } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 import { RadioGroup } from "../ui/RadioGroup";
 import { Button } from "../ui/Button";
 import { TextArea } from "../ui/TextArea";
@@ -28,6 +28,7 @@ export function TrialForm({
   onSuccess: (row: Trial) => void;
   onCancel: () => void;
 }) {
+  const api = useApi();
   const form = useRef<HTMLFormElement>(null);
   const pending = useRef<TrialInput | null>(null);
   const {

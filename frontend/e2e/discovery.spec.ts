@@ -1,4 +1,8 @@
+import { signIn } from "./accounts";
 import { expect, test } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 test("loads two more pages on scroll and focuses the last card after manual load", async ({
   page,
 }) => {

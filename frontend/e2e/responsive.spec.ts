@@ -1,3 +1,4 @@
+import { signIn } from "./accounts";
 import { expect, test } from "@playwright/test";
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -98,6 +99,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(
     "card grid and detail reflow at each breakpoint in " + colorScheme,
     async ({ page }) => {
+      await signIn(page);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto("/");
       const cards = page.getByRole("article");

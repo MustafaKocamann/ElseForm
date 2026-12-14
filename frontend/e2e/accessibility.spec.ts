@@ -1,3 +1,4 @@
+import { signIn } from "./accounts";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -218,15 +219,22 @@ for (const colorScheme of ["light", "dark"] as const) {
     "keyboard and axe cover discovery, trial errors and success in " +
       colorScheme,
     async ({ page }) => {
+      await signIn(page);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto("/");
       await page.getByLabel("Tümü").focus();
       await page.keyboard.press("ArrowRight");
       await expect(page.getByLabel("Food", { exact: true })).toBeChecked();
-      const link = page.getByRole("link", { name: "Limonlu nohut salatası" });
-      await expect(link).toBeVisible();
+      const first = page.getByRole("link", { name: "Limonlu nohut salatası" });
+      await expect(first).toBeVisible();
       await checkAccessibility(page);
       await page.keyboard.press("Tab");
+      await expect(first).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const link = page.getByRole("link", {
+        name: "Köz biberli bulgur salatası",
+      });
       await expect(link).toBeFocused();
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog");

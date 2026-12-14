@@ -1,10 +1,11 @@
 import {
   useQuery,
+  skipToken,
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
 import type { Preview, Page } from "../../lib/types";
-import { api } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 
 type State = { saved: boolean; busy: boolean };
 export function BookmarkButton({
@@ -14,12 +15,13 @@ export function BookmarkButton({
   card: Preview;
   announce: (message: string) => void;
 }) {
+  const api = useApi();
   const client = useQueryClient();
   const queryKey = ["bookmark", card.id];
-  const { data } = useQuery<State>({
+  const { data = { saved: card.is_saved, busy: false } } = useQuery<State>({
     queryKey,
     initialData: { saved: card.is_saved, busy: false },
-    enabled: false,
+    queryFn: skipToken,
     gcTime: Infinity,
   });
   const read = () => client.getQueryData<State>(queryKey);

@@ -6,7 +6,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
 
 import { demo } from "./fixtures/demo";
-vi.mock("../lib/api",async()=>({api:(await import("./fixtures/demo")).demo}));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -24,7 +23,7 @@ it.each([
     const card = await demo.detail(category === "food" ? 37 : 36);
     const success = vi.fn();
     render(
-      <Providers>
+      <Providers api={demo}>
         <TrialForm card={card} onSuccess={success} onCancel={() => {}} />
       </Providers>,
     );
@@ -50,7 +49,7 @@ it.each([
   },
 );
 
-import { api } from "../lib/api";
+const api = demo;
 it("preserves the note and key on a lost response and changes the key on editing", async () => {
   const card = await demo.detail(36);
   const submit = vi
@@ -58,7 +57,7 @@ it("preserves the note and key on a lost response and changes the key on editing
     .mockRejectedValue(new TypeError("offline"));
   const user = userEvent.setup();
   render(
-    <Providers>
+    <Providers api={demo}>
       <TrialForm card={card} onSuccess={vi.fn()} onCancel={vi.fn()} />
     </Providers>,
   );

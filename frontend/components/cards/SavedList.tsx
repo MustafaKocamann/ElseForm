@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { api } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 import { CardList } from "./CardDetailDialog";
 import { Button } from "../ui/Button";
 import { StatusMessage } from "../ui/StatusMessage";
 
 export function SavedList() {
+  const api = useApi();
   const [message, announce] = useState("");
   const list = useInfiniteQuery({
     queryKey: ["saved"],

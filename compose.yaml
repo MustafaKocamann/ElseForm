@@ -17,6 +17,7 @@ services:
     build: ./backend
     environment:
       POSTGRES_HOST: db
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:3000}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
       db:
@@ -31,6 +32,8 @@ services:
 
   web:
     build: ./frontend
+    environment:
+      API_ORIGIN: http://api:8000
     depends_on:
       api:
         condition: service_healthy

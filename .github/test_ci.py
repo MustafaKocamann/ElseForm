@@ -14,6 +14,9 @@ class PathSelection(unittest.TestCase):
             ("backend/migrations/env.py", {"backend", "integration"}),
             ("backend/app/main.py", all_jobs),
             ("compose.yaml", all_jobs),
+            ("compose.e2e.yaml", all_jobs),
+            ("backend/tests/fixtures/cards.json", all_jobs),
+            ("backend/tests/seed.py", all_jobs),
             (".github/workflows/ci.yml", all_jobs),
         ]:
             with self.subTest(path=path):

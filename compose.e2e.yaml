@@ -1,0 +1,17 @@
+name: elseform-e2e
+services:
+  db:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+  api:
+    environment:
+      WEB_ORIGIN: http://127.0.0.1:3105
+      CARD_PHOTO_DIR: /app/tests/fixtures
+      ELSEFORM_E2E: "1"
+    volumes:
+      - ./backend/tests:/app/tests:ro
+    ports: !override []
+  web:
+    ports: !override
+      - "127.0.0.1:3105:3000"

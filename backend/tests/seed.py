@@ -68,3 +68,20 @@ def seed_cards(db: Session):
                 )
             )
     db.commit()
+
+
+if __name__ == "__main__":
+    import os
+    import sys
+
+    from sqlalchemy import select, text
+
+    from app.database import open_engine
+
+    if os.environ.get("ELSEFORM_E2E") != "1":
+        raise SystemExit("Yalnızca izole test ortamında kullanılabilir.")
+    with Session(open_engine()) as db:
+        db.execute(text("LOCK TABLE cards IN SHARE ROW EXCLUSIVE MODE"))
+        if db.scalar(select(Card.id).limit(1)) is None:
+            seed_cards(db)
+        print(issue(db, int(sys.argv[1]) if len(sys.argv) > 1 else None))

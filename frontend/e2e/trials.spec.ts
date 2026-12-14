@@ -1,4 +1,8 @@
+import { signIn } from "./accounts";
 import { expect, test } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 test("the owner is labelled and only explicit action loads older trials", async ({
   page,
 }) => {

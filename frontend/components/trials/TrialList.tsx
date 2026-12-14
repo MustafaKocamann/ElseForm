@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import type { Detail, Trial } from "../../lib/types";
-import { api } from "../../lib/api";
+import { useApi } from "../../lib/queries";
 import { outcomes } from "../../lib/trial-schema";
 import { Button } from "../ui/Button";
 import { TrialForm } from "./TrialForm";
@@ -12,6 +12,7 @@ export function TrialList({
   card: Detail;
   announce: (message: string) => void;
 }) {
+  const api = useApi();
   const [writing, setWriting] = useState(false);
   const [tried, setTried] = useState(card.has_tried);
   const [page, setPage] = useState(card.trials);

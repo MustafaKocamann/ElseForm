@@ -91,6 +91,9 @@ jobs:
 
   integration:
     needs: changes
+    env:
+      COMPOSE_FILE: compose.yaml:compose.e2e.yaml
+      COMPOSE_PROJECT_NAME: elseform-e2e
     if: needs.changes.outputs.integration == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -108,6 +111,7 @@ jobs:
           docker compose up --build -d --wait
           docker compose ps
           docker compose exec -T api alembic upgrade head
+          docker compose exec -T web node -e "if(require('fs').existsSync('/app/public/demo')) process.exit(1)"
           mkdir "$RUNNER_TEMP/images"
           for service in api web; do
             image="$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q "$service")")"
