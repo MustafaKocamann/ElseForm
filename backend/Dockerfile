@@ -1,8 +1,9 @@
-FROM python:3.13-slim-bookworm
-COPY --from=ghcr.io/astral-sh/uv:0.11.16 /uv /usr/local/bin/uv
+FROM python:3.13-alpine
+RUN python -m pip uninstall -y pip
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-cache
+RUN --mount=from=ghcr.io/astral-sh/uv:0.11.16,source=/uv,target=/bin/uv \
+    uv sync --frozen --no-dev --no-cache
 COPY app/ app/
 COPY alembic.ini ./
 COPY migrations/ migrations/
