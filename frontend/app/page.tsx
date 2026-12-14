@@ -8,7 +8,7 @@ export default async function Home({
 }) {
   const { category } = await searchParams;
   return (
-    <AppShell current="/">
+    <AppShell current="/" available={["/saved"]}>
       <Providers>
         <Feed
           initialFilter={

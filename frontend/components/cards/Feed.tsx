@@ -14,6 +14,7 @@ import { StatusMessage } from "../ui/StatusMessage";
 
 export function Feed({ initialFilter }: { initialFilter: Filter }) {
   const [filter, setFilter] = useState(initialFilter);
+  const [message, announce] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const client = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -63,6 +64,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
   });
   const version = useRef(0);
   async function refresh() {
+    announce("");
     if (refreshing || list.isFetching) return;
     const request = ++version.current;
     setRefreshing(true);
@@ -84,6 +86,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
     }
   }
   function select(value: Filter) {
+    announce("");
     version.current++;
     setRefreshing(false);
     setFailed(false);
@@ -108,17 +111,18 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
       </div>
       <CategoryFilter value={filter} onChange={select} />
       <StatusMessage>
-        {failed
-          ? "Yenilenemedi. Önceki kartları görüyorsun."
-          : list.isError
-            ? "Kartlar yüklenemedi."
-            : refreshing || list.isFetching
-              ? "Kartlar yükleniyor…"
-              : health.isPending
-                ? "Bağlantı kontrol ediliyor…"
-                : health.data
-                  ? "Bağlantı hazır."
-                  : "Bağlantı kurulamadı."}
+        {message ||
+          (failed
+            ? "Yenilenemedi. Önceki kartları görüyorsun."
+            : list.isError
+              ? "Kartlar yüklenemedi."
+              : refreshing || list.isFetching
+                ? "Kartlar yükleniyor…"
+                : health.isPending
+                  ? "Bağlantı kontrol ediliyor…"
+                  : health.data
+                    ? "Bağlantı hazır."
+                    : "Bağlantı kurulamadı.")}
       </StatusMessage>
       {cards?.length === 0 &&
         (filter === "all" ? (
@@ -129,7 +133,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
             <Button onClick={() => select("all")}>Tümünü göster</Button>
           </div>
         ))}
-      <CardList cards={cards ?? []} />
+      <CardList cards={cards ?? []} announce={announce} />
       {list.hasNextPage && !auto && (
         <Button aria-disabled={!canLoad} onClick={() => load(true)}>
           {list.isFetchNextPageError ? "Tekrar dene" : "Daha fazla göster"}

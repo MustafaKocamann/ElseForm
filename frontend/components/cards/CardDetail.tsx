@@ -1,6 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { useState } from "react";
+import { BookmarkButton } from "./BookmarkButton";
 import { categories } from "../../lib/types";
 import { Photo } from "./CardPreview";
 import { StatusMessage } from "../ui/StatusMessage";
@@ -17,6 +19,7 @@ export function CardDetail({
     queryFn: () => api.detail(id),
   });
   const card = query.data;
+  const [message, announce] = useState("");
   if (!card)
     return (
       <StatusMessage>
@@ -32,6 +35,10 @@ export function CardDetail({
         <p className="text-meta text-muted-foreground">
           {categories[card.category]} · {card.author}
         </p>
+        <div className="mt-3">
+          <BookmarkButton card={card} announce={announce} />
+        </div>
+        <StatusMessage>{message}</StatusMessage>
       </div>
       <div className={dialog ? "grid min-w-0 gap-6" : "detail-layout"}>
         <Photo src={card.photo} first />

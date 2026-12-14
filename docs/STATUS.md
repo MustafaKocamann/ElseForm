@@ -1,13 +1,19 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 3A · Keşfet ve Kaydedilenler**
+
+- **Tamamlanan iş** — [37 sentetik kart](../frontend/public/demo/cards.json), [akış ve ortak detay](../frontend/components/cards/) ile filtreli dönüş ve kaydetme çalışıyor. Örnek veri yalnız 3A için. 3B’de testlere taşınacak.
+- **Doğrulama** — [Keşif](../frontend/e2e/discovery.spec.ts) ve [kaydetme](../frontend/e2e/journey.spec.ts) için 3 Chromium testi geçti. Vitest ile geç filtre yanıtı, yenileme hatası ve hızlı kaydet/kaldır doğrulandı. Elle yüklemede odak, kart DOM’a eklendiğinde taşınıyor.
+- **Sonraki adım** — Deneme formu ve sonuçları ekle, ardından 3A kabul testlerini çalıştır.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 2 kapanış incelemesi tamamlandı**
 
 - **Düzeltmeler** — [RadioGroup](../frontend/components/ui/RadioGroup.tsx) açıkça sıfırlanan seçimi temizler ve zorunlu grubu tekrar geçersiz sayar. [Yerleşim](../frontend/app/globals.css) daralan ekranda içerik için en az 4rem ayırır. Gezinme sığmazsa dış alan da kayar. Sistem teması değiştiğinde düğme yazısı, dolgu ve bağlantılar aynı anda güncellenir.
 - **Doğrulama** — [Seçim sıfırlama](../frontend/tests/ui.test.tsx), [320 × 300 görünümde %200 metin ve K7 aralıklarıyla odak](../frontend/e2e/controls.spec.ts) ve [hareket açıkken iki yönlü tema değişimi](../frontend/e2e/accessibility.spec.ts) testleri düzeltme öncesinde üç hatayı da yeniden üretti. Düzeltmelerden sonra 11 Vitest ve yerel üretim imajında 22 Chromium testi geçti. ESLint, Prettier, TypeScript, Next.js ve Docker web derlemesi başarılı.
 - **Kararlar** — [SPEC §2](SPEC.md) metin sınırları ve [sayfalama](client/client_architecture_spec.md) onaylandı. Deneme notu 1–500, başlık 1–80, farklılık 1–240, malzeme en fazla 300, adımlar 1–800 karakter. Keşfet’te sayfa başına 12 kart ve en çok iki otomatik ek sayfa, detayda ilk 5 deneme. [Plan](PLAN.md), [ürün tasarımı](design/PRODUCT_DESIGN_SPEC.md) ve [tasarım sistemi](../DESIGN.md) eşitlendi.
 - **Sonraki adım** — [Faz 3A](PLAN.md) örnek verilerle başlayacak. Gerçek cihaz, elle yakınlaştırma ve ekran okuyucu kontrolleri pilot öncesinde açık kalıyor.
-
-## Önceki çalışmalar
 
 **14 Aralık 2026 · Faz 2 yerelde tamamlandı**
 

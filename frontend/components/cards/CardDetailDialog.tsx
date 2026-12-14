@@ -4,7 +4,13 @@ import type { Preview } from "../../lib/types";
 import { CardPreview } from "./CardPreview";
 import { CardDetail } from "./CardDetail";
 
-export function CardList({ cards }: { cards: Preview[] }) {
+export function CardList({
+  cards,
+  announce,
+}: {
+  cards: Preview[];
+  announce: (message: string) => void;
+}) {
   const [selected, setSelected] = useState<Preview | null>(null);
   useEffect(() => {
     function navigate(event: PopStateEvent) {
@@ -42,6 +48,7 @@ export function CardList({ cards }: { cards: Preview[] }) {
             key={card.id}
             card={card}
             first={!i}
+            announce={announce}
             onOpen={() => open(card, i)}
           />
         ))}

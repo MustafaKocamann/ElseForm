@@ -10,7 +10,7 @@ export default async function CardPage({
 }) {
   const { id } = await params;
   return (
-    <AppShell current={null}>
+    <AppShell current={null} available={["/saved"]}>
       <Link href="/" className="mb-4 inline-flex min-h-11 items-center">
         Keşfe dön
       </Link>

@@ -22,6 +22,11 @@ function find(id: number) {
   if (!card) throw new Error("İçerik artık erişilebilir değil");
   return card;
 }
+function saved(): number[] {
+  return typeof window === "undefined"
+    ? []
+    : JSON.parse(sessionStorage.getItem("saved") ?? "[]");
+}
 function preview({
   id,
   author,
@@ -37,10 +42,23 @@ function preview({
     title,
     photo: "/demo/" + photo,
     published_at,
-    is_saved: false,
+    is_saved: saved().includes(id),
   };
 }
 export const demo = {
+  async bookmark(id: number, value: boolean) {
+    const ids = saved().filter((key) => key !== id);
+    if (value) ids.unshift(id);
+    sessionStorage.setItem("saved", JSON.stringify(ids));
+    return { is_saved: value };
+  },
+  async saved(cursor: string | null) {
+    return page(
+      saved().map((id) => preview(find(id))),
+      12,
+      cursor,
+    );
+  },
   async cards(filter: Filter, cursor: string | null = null) {
     return page(
       data

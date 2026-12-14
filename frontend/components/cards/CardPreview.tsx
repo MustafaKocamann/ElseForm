@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BookmarkButton } from "./BookmarkButton";
 import { useState } from "react";
 import { categories, type Preview } from "../../lib/types";
 
@@ -34,10 +35,12 @@ export function CardPreview({
   card,
   first,
   onOpen,
+  announce,
 }: {
   card: Preview;
   first: boolean;
   onOpen: () => void;
+  announce: (message: string) => void;
 }) {
   return (
     <article className="relative min-w-0 bg-card p-4">
@@ -69,6 +72,7 @@ export function CardPreview({
             </a>
           </h2>
         </div>
+        <BookmarkButton card={card} announce={announce} />
       </div>
     </article>
   );
