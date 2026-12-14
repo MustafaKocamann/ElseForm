@@ -1,12 +1,18 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · Faz 2 öncesi sürümler korundu**
+
+- **Karar** — [Dependabot](../.github/dependabot.yml) kurallarına Docker için `node`, npm için `@types/node` ana sürüm istisnaları eklendi. Minor ve patch önerileri açık. Paketler ve imaj sürümleri değişmedi.
+- **Doğrulama** — YAML kontrolü önce iki eksik kuralı yakaladı, ardından geçti. Yerel ortam, Docker, CI ve kilit dosyasındaki tipler 24 serisinde. Beş CI testi geçti.
+- **Sonraki adım** — Faz 2’ye mevcut sürümlerle devam et. [Node.js 26 geçişini](PLAN.md#nodejs-26-geçişi) daha sonra tek PR’da yap. Ayrı sürüm PR’ları birleştirilmedi. Yeni kuralların GitHub’da uygulanması varsayılan dala ulaşmasını bekliyor.
+
+## Önceki çalışmalar
+
 **14 Aralık 2026 · Faz 1 sonrası Dependabot ayarı**
 
 - **Karar** — [Dependabot](../.github/dependabot.yml) yapılandırmasında yalnızca TypeScript ve PostgreSQL ana sürüm önerileri kapatıldı. Minor ve patch güncellemeleri açık. [PR #4](https://github.com/MustafaKocamann/ElseForm/pull/4) TypeScript 7 ile typescript-eslint uyumsuzluğunu, [PR #1](https://github.com/MustafaKocamann/ElseForm/pull/1) PostgreSQL 19 ile veri dizini uyumsuzluğunu gösterdi.
 - **Doğrulama** — Yerel YAML kontrolü değişiklik öncesinde iki eksik kuralı yakaladı. Sonrasında yalnızca bu iki paket için ana sürümlerin dışlandığı ve diğer ayarların korunduğu doğrulandı. Beş CI testi geçti.
 - **Açık konu** — Açık PR’lar değiştirilmedi. Yeni ayarın GitHub’da uygulanması varsayılan dala ulaşmasını bekliyor. TypeScript geçişinden önce lint uyumluluğunu, PostgreSQL geçişinden önce veri taşıma ve geri yüklemeyi doğrula.
-
-## Önceki çalışmalar
 
 **14 Aralık 2026 · Faz 1 yerelde tamamlandı**
 

@@ -355,6 +355,10 @@ Playwright ile ilgili rotaları doğrudan URL, uygulama içi geçiş, yenileme v
 | Faz 5 öncesi | Pilot sağlayıcısı, bütçe, HTTPS, yedekleme ve geri yükleme yöntemi |
 | Pilot öncesi | Katılımcılar, inceleme sorumlusu ve yedeği, denemeler için bildirim kanalı |
 
+### Node.js 26 geçişi
+
+Faz 2 öncesinde Node.js ve `@types/node` 24 serisinde kalır. Geçiş zamanı geldiğinde tek PR içinde yerel Node.js sürümünü, `frontend/package.json` içindeki `engines.node` ve `@types/node` değerlerini, npm kilit dosyasını, `frontend/Dockerfile` içindeki iki aşamayı, CI’daki tüm Node.js kurulumlarını ve [kurulum belgesini](../README.md) birlikte güncelle. Node.js 26 ile temiz kurulum, web kontrolleri, Compose ve Playwright testleri geçmeden birleştirme.
+
 ### Geri alma sırası
 
 1. Her iş paketini küçük, bağımsız ve test edilmiş commit’lere ayır. Geri dönülecek son doğrulanmış sürümü belirle.
