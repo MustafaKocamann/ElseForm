@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
@@ -13,6 +13,38 @@ afterEach(() => {
 });
 
 import { TrialForm } from "../components/trials/TrialForm";
+import { TrialList } from "../components/trials/TrialList";
+import type { Trial } from "../lib/types";
+
+it("returns focus as soon as the repeat button mounts after a delayed response", async () => {
+  const user = userEvent.setup();
+  const card = await demo.detail(35);
+  const response = Promise.withResolvers<Trial>();
+  vi.spyOn(demo, "submit").mockReturnValueOnce(response.promise);
+  render(
+    <Providers api={demo}>
+      <TrialList card={card} announce={vi.fn()} />
+    </Providers>,
+  );
+  const start = screen.getByRole("button", { name: "Denedim" });
+  expect(start).not.toHaveFocus();
+  await user.click(start);
+  await user.click(screen.getAllByRole("radio")[0]);
+  await user.type(screen.getByLabelText("Kısa not"), "Güzel oldu.");
+  await user.click(screen.getByText("Sonucu paylaş"));
+  expect(screen.getByText("Gönderiliyor…")).toBeDisabled();
+  await act(async () => {
+    response.resolve({
+      id: 1234,
+      outcome: "positive",
+      author: "Aslı",
+      is_owner: false,
+      note: "Güzel oldu.",
+    });
+  });
+  expect(screen.getByRole("button", { name: "Tekrar denedim" })).toHaveFocus();
+});
+
 it.each([
   ["food", "Beğendim", "Kararsızım", "Beğenmedim"],
   ["life_hacks", "İşe yaradı", "Kısmen işe yaradı", "İşe yaramadı"],

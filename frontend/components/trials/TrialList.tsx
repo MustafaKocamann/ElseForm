@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import type { Detail, Trial } from "../../lib/types";
 import { useApi } from "../../lib/queries";
 import { outcomes } from "../../lib/trial-schema";
@@ -13,11 +13,12 @@ export function TrialList({
   announce: (message: string) => void;
 }) {
   const api = useApi();
-  const [writing, setWriting] = useState(false);
+  const [mode, setMode] = useState<"initial" | "writing" | "finished">(
+    "initial",
+  );
   const [tried, setTried] = useState(card.has_tried);
   const [page, setPage] = useState(card.trials);
   const [loading, setLoading] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
   const labels = outcomes[card.category];
   function finish(row?: Trial) {
     if (row) {
@@ -28,8 +29,7 @@ export function TrialList({
       setTried(true);
       announce("Denemen paylaşıldı");
     }
-    setWriting(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+    setMode("finished");
   }
   async function more() {
     if (loading) return;
@@ -53,15 +53,15 @@ export function TrialList({
   }
   return (
     <>
-      {writing ? (
+      {mode === "writing" ? (
         <TrialForm card={card} onCancel={() => finish()} onSuccess={finish} />
       ) : (
         <Button
           className="justify-self-start"
-          ref={trigger}
+          autoFocus={mode === "finished"}
           onClick={() => {
             announce("");
-            setWriting(true);
+            setMode("writing");
           }}
         >
           {tried ? "Tekrar denedim" : "Denedim"}
