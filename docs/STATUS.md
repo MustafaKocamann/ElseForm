@@ -1,14 +1,16 @@
 # ElseForm — Proje durumu
 
-**14 Aralık 2026 · Faz 1 sürüyor**
+**14 Aralık 2026 · Faz 1 yerelde tamamlandı**
 
 - **Tamamlanan iş** — Python dosyaları ayrı commit ile taşındı. `backend/` içinde FastAPI, SQLAlchemy, Psycopg 3 ve Alembic kuruldu. `frontend/` içinde Next.js App Router, aynı origin üzerinden `/api` yönlendirmesi ve sağlık durumu sayfası hazır.
 - **Karar** — Yerel Python 3.13 ve Node.js 24 serileri korunuyor. Testler ve Compose aynı PostgreSQL 17 imajını kullanıyor. FastAPI TestClient için Starlette’in önerdiği HTTPX 2 seçildi.
 - **Doğrulama** — `uv sync --frozen`, Ruff, ty, pytest (3 test) ve `uv audit --locked` geçti. Testcontainers ile boş PostgreSQL üzerinde Alembic ve sağlık kontrolünün 200/503 yanıtları sınandı. ESLint, Prettier, TypeScript, Vitest (2 test) ve Next.js derlemesi geçti.
-- **Açık konu** — GitHub API, `main` dalının korumasız olduğunu gösterdi. Zorunlu sonuç işini dal kuralına bağlamak ayrıca yetki gerektirir.
-- **Ortam** — İki Dockerfile, `compose.yaml` ve `.env.example` ile üç servis kuruldu. Web ve API yalnız yerel makineye açılıyor. PostgreSQL verileri volume’da kalıyor.
-- **Entegrasyon** — Compose yapılandırması, üç sağlık kontrolü, Alembic CLI ve temiz `npm ci` kurulumu geçti. Playwright (2 test) Chromium’da aynı origin yanıtını ve kesinti mesajını doğruladı. npm audit bulgu bildirmedi.
-- **Sonraki adım** — CI kontrollerini ve imaj taramalarını tamamla.
+- **Ortam** — İki Dockerfile, `compose.yaml` ve `.env.example` ile üç servis kuruldu. Web ve API yalnız yerel makineye açılıyor. PostgreSQL verileri volume’da kalıyor. [README](../README.md) ve [PLAN](PLAN.md) kurulum ve test sırasını gösteriyor.
+- **Entegrasyon** — Compose yapılandırması, üç sağlık kontrolü, Alembic CLI ve temiz `npm ci` kurulumu geçti. Playwright (2 test) Chromium’da aynı origin yanıtını ve kesinti mesajını doğruladı. Yerel PostgreSQL durdurulunca web üzerinden 503, yeniden başlatılınca 200 alındı. Uygulama tablosu veya önceki migration henüz yok.
+- **CI** — [İş akışı](../.github/workflows/ci.yml), [yol ve sonuç kontrolleri](../.github/ci.py) ve [Dependabot](../.github/dependabot.yml) eklendi. actionlint, YAML ve 5 CI testi geçti. Zorunlu işin eksik, atlanmış, iptal edilmiş veya başarısız olduğu durumlar yerelde sınandı.
+- **Güvenlik** — Gitleaks ve npm audit bulgu bildirmedi. İlk imaj taramasındaki bulgular nedeniyle Alpine tabanına geçildi ve kurulum araçları çalışan imajlardan çıkarıldı. Trivy son iki uygulama imajında yüksek veya kritik bulgu bildirmedi. Alpine 3.25 sürümünün destek sonu listesinde bulunmadığı uyarısını verdi.
+- **Açık konu** — GitHub API, `main` dalının korumasız olduğunu gösterdi. Push ve PR yapılmadı. Gerçek GitHub Actions çalışması ve `CI result` kontrolünün birleştirmeyi engellemesi yerelde doğrulanamaz. Dal kuralı değiştirilmedi.
+- **Sonraki adım** — İlk PR’da CI sonuçlarını kontrol et. Faz 2’de yerel fontların lisansını, Türkçe glifleri ve aktarım boyutunu doğrula.
 
 ## Önceki çalışmalar
 

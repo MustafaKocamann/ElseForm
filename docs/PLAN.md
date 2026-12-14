@@ -1,6 +1,6 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 2 · 13 Aralık 2026 · Uygulama geliştirmesine henüz başlanmadı.**
+**Revizyon 2 · 13 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
 Faz 3’te bir katılımcının başkasına ait bir fikri bulup daha sonra aynı kartta deneyimini paylaşabildiğini doğrulayacağız. Katılımcı bu akışı kendi kartını oluşturmadan tamamlayabilecek.
 
@@ -10,7 +10,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 
 ## Başlangıç ve sınırlar
 
-Depoda `main.py` yalnızca bir karşılama mesajı yazdırıyor. `pyproject.toml` Python 3.13 veya üstünü istiyor, uygulama bağımlılığı yok. `.python-version` 3.13, kökteki `README.md` boş. Web paketi, FastAPI uygulaması, Compose, migration, çalıştırılabilir testler ve CI henüz kurulmadı. Aşağıdaki dosyalar ve komutlar hedef yapıyı gösterir.
+Plan hazırlanırken depoda yalnızca Python 3.13 başlangıç dosyaları ve boş bir README vardı. Aşağıdaki dosyalar ve komutlar hedef yapıyı gösterir. Çalışan kurulum ve doğrulama adımları [README](../README.md) içindedir.
 
 [İstemci §1–2](client/client_architecture_spec.md) ve [veri §1–2](data/architecture_spec.md) uyarınca durumun sahibi her aşamada aynı kalır.
 
@@ -273,7 +273,7 @@ Faz 4 tamamlandığında aynı üretim derlemesi üzerinde mobil ve masaüstü k
 
 ## Doğrulama stratejisi
 
-Aşağıdaki komutlar Faz 1’de kurulacak betikleri ve araçları gösterir. Çalıştırmadan önce ilgili paket yapılandırması ve CI ile karşılaştır. Yerelde değişen davranışın testlerini, PR’da [TECH_STACK §4](TECH_STACK.md) ve [TESTING](TESTING.md) kapsamındaki zorunlu kontrolleri çalıştır. Yalnız belge değiştiğinde bağlantı, içerik tutarlılığı ve `git diff --check` yeterlidir.
+Aşağıdaki komutlar Faz 1 betiklerini ve araçlarını gösterir. Çalıştırmadan önce ilgili paket yapılandırması ve CI ile karşılaştır. Yerelde değişen davranışın testlerini, PR’da [TECH_STACK §4](TECH_STACK.md) ve [TESTING](TESTING.md) kapsamındaki zorunlu kontrolleri çalıştır. Yalnız belge değiştiğinde bağlantı, içerik tutarlılığı ve `git diff --check` yeterlidir.
 
 **Web · `frontend/`** — Kurulum ve CI için npm ile tek `package-lock.json` kullan. Test betiği bir kez çalışıp çıkmalı.
 
@@ -297,15 +297,17 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run pytest
-uv run alembic upgrade head
 ```
+
+Bağımsız PostgreSQL test örneğinde `POSTGRES_HOST`, `POSTGRES_PORT` ve `POSTGRES_PASSWORD` ayarlandıktan sonra `uv run alembic upgrade head` çalıştır. Compose kurulumu için aynı komutu aşağıdaki gibi API container’ında çalıştır.
 
 **Altyapı · Depo kökü** — Servis gerektiren kontrollerden önce Compose yapılandırmasını doğrula ve servislerin hazır olduğunu denetle.
 
 ```sh
-docker compose config
-docker compose up --build -d
+docker compose config --quiet
+docker compose up --build -d --wait
 docker compose ps
+docker compose exec -T api alembic upgrade head
 ```
 
 ### Rota düzeyinde tarayıcı kontrolleri
