@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
 import { demo } from "./fixtures/demo";
+import { SavedList } from "../components/cards/SavedList";
 const api = demo;
 afterEach(() => {
   cleanup();
@@ -42,4 +43,49 @@ it("shows the last intent immediately and serializes updates per card across two
   await act(async () => first.resolve({ is_saved: true }));
   expect(save).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenLastCalledWith(card.id, false);
+});
+
+it("applies the latest intent even when a lost response needs a detail check", async () => {
+  const user = userEvent.setup();
+  const detail = await demo.detail(37);
+  const check = Promise.withResolvers<typeof detail>();
+  const save = vi
+    .spyOn(api, "bookmark")
+    .mockRejectedValueOnce(new TypeError())
+    .mockResolvedValueOnce({ is_saved: false });
+  vi.spyOn(api, "detail").mockReturnValueOnce(check.promise);
+  render(
+    <Providers api={demo}>
+      <BookmarkButton card={detail} announce={() => {}} />
+    </Providers>,
+  );
+  await user.click(screen.getByRole("button"));
+  await user.click(screen.getByRole("button"));
+  await act(async () => check.resolve({ ...detail, is_saved: true }));
+  expect(save).toHaveBeenLastCalledWith(detail.id, false);
+  expect(screen.getByRole("button")).toHaveAccessibleName(/Kaydet —/);
+});
+
+it("restores a removed card if saved again before leaving its dialog", async () => {
+  const user = userEvent.setup();
+  const card = await demo.detail(37);
+  vi.spyOn(api, "saved").mockResolvedValue({
+    items: [{ ...card, is_saved: true }],
+    next_cursor: null,
+  });
+  vi.spyOn(api, "bookmark")
+    .mockResolvedValueOnce({ is_saved: false })
+    .mockResolvedValueOnce({ is_saved: true });
+  render(
+    <Providers api={demo}>
+      <SavedList />
+    </Providers>,
+  );
+  await user.click(await screen.findByRole("link", { name: card.title }));
+  await user.click(
+    await screen.findByRole("button", { name: /kayıttan çıkar/ }),
+  );
+  await user.click(await screen.findByRole("button", { name: /Kaydet —/ }));
+  await user.keyboard("{Escape}");
+  expect(await screen.findByRole("link", { name: card.title })).toBeVisible();
 });

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import type { Preview, Page } from "../../lib/types";
 import { useApi } from "../../lib/queries";
+import { ApiError } from "../../lib/api";
 
 type State = { saved: boolean; busy: boolean };
 export function BookmarkButton({
@@ -38,7 +39,7 @@ export function BookmarkButton({
       try {
         confirmed = (await api.bookmark(card.id, wanted)).is_saved;
       } catch (error) {
-        if (error instanceof TypeError) {
+        if (!(error instanceof ApiError) || error.status >= 500) {
           try {
             confirmed = (await api.detail(card.id)).is_saved;
           } catch {
@@ -48,37 +49,49 @@ export function BookmarkButton({
             }
             return;
           }
-        }
-        if (read()) {
+        } else if (read()) {
           set(confirmed, false);
-          announce(
-            confirmed === wanted
-              ? "Kayıt durumu doğrulandı."
-              : "Kayıt değiştirilemedi.",
-          );
+          announce("Kayıt değiştirilemedi.");
+          return;
         }
-        return;
       }
       const latest = read();
       if (!latest) return;
-      if (confirmed !== latest.saved) {
+      if (confirmed !== latest.saved && latest.saved !== wanted) {
         wanted = latest.saved;
         continue;
       }
       set(confirmed, false);
-      if (!confirmed)
-        client.setQueryData<InfiniteData<Page<Preview>>>(
-          ["saved"],
-          (old) =>
-            old && {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                items: page.items.filter((item) => item.id !== card.id),
-              })),
-            },
+      client.setQueryData<InfiniteData<Page<Preview>>>(["saved"], (old) => {
+        if (!old) return old;
+        const present = old.pages.some((page) =>
+          page.items.some((item) => item.id === card.id),
         );
-      announce(confirmed ? "Kaydedildi" : "Kayıttan çıkarıldı");
+        if (confirmed === present) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page, index) => {
+            if (confirmed)
+              return index === 0
+                ? {
+                    ...page,
+                    items: [{ ...card, is_saved: true }, ...page.items],
+                  }
+                : page;
+            return {
+              ...page,
+              items: page.items.filter((item) => item.id !== card.id),
+            };
+          }),
+        };
+      });
+      announce(
+        confirmed !== latest.saved
+          ? "Kayıt değiştirilemedi."
+          : confirmed
+            ? "Kaydedildi"
+            : "Kayıttan çıkarıldı",
+      );
       return;
     }
   }
