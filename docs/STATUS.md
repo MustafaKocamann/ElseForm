@@ -1,5 +1,10 @@
 # ElseForm — Proje durumu
 
+**14 Aralık 2026 · EGM kurulumu**
+
+- [Google EGM](https://github.com/google/elephant-goldfish-model/tree/c377cbe2b0ec2bb7a0393ec7d10080920669044f) 0.2.0 yerel Codex profilinde etkinleştirildi. Kurulum makineye özgü. Yeni ortamda `codex plugin marketplace add google/elephant-goldfish-model` ve `codex plugin add egm@egm` çalıştırıp yeni oturum aç.
+- Eklenti manifesti, `egm` ve `egm-lite` dosyalarının SHA-256 değerleri kaynakla eşleşti. Yeni oturumdaki inceleme akışı henüz sınanmadı.
+
 **14 Aralık 2026 · Faz 3A ve 3B yerelde tamamlandı**
 
 - **Sunucu** — [İlk migration](../backend/migrations/versions/0001_core.py) hesap, davet, oturum, kart, özel kayıt ve deneme tablolarını kuruyor. [FastAPI](../backend/app/routers/) yayın durumunu ve oturumu denetliyor. Aynı kullanıcı ve istek kimliğiyle tekrarda önceki deneme dönüyor. İçerik farklıysa yanıt 409.
