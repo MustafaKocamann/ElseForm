@@ -102,6 +102,40 @@ async function checkModalAccessibility(page: Page) {
   await expect(page.locator(".app-shell")).toHaveJSProperty("inert", true);
   // Check each potential focus target reported by axe, including Radix guards.
   for (const finding of incomplete) {
+    // Content above or below the scrollport needs a conclusive audit in view.
+    if (finding.id === "color-contrast") {
+      const top = await dialog.evaluate((el) => el.scrollTop);
+      const panel = (await dialog.boundingBox())!;
+      expect(finding.nodes.length).toBeGreaterThan(0);
+      for (const node of finding.nodes) {
+        expect(node.target).toHaveLength(1);
+        const selector = String(node.target[0]);
+        const target = page.locator(selector);
+        expect(
+          await target.evaluate((el) => !!el.closest('[role="dialog"]')),
+        ).toBe(true);
+        const rect = (await target.boundingBox())!;
+        expect(
+          rect.y < panel.y || rect.y + rect.height > panel.y + panel.height,
+        ).toBe(true);
+        await target.evaluate((el) =>
+          el.scrollIntoView({ block: "center", behavior: "instant" }),
+        );
+        await expect(target).toBeInViewport({ ratio: 1 });
+        const visible = (await target.boundingBox())!;
+        expect(visible.y).toBeGreaterThan(panel.y);
+        expect(visible.y + visible.height).toBeLessThan(panel.y + panel.height);
+        const audit = await new AxeBuilder({ page })
+          .include(selector)
+          .withRules(["color-contrast"])
+          .analyze();
+        expect(audit.violations).toEqual([]);
+        expect(audit.incomplete).toEqual([]);
+        expect(audit.passes.map((rule) => rule.id)).toContain("color-contrast");
+        await dialog.evaluate((el, y) => (el.scrollTop = y), top);
+      }
+      continue;
+    }
     expect(finding.id).toBe("aria-hidden-focus");
     for (const node of finding.nodes) {
       const targets =
@@ -255,7 +289,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(note).toHaveAttribute("aria-invalid", "true");
       await expect(note).toHaveAccessibleDescription(/Kısa bir not yaz/);
       await expect(note).toBeFocused();
+      await expect(note).toBeInViewport({ ratio: 1 });
       await checkModalAccessibility(page);
+      await expect(note).toBeFocused();
+      await expect(note).toBeInViewport({ ratio: 1 });
       await page.keyboard.type("Limon iyi geldi.");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
