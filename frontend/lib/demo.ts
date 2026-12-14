@@ -1,0 +1,78 @@
+import data from "../public/demo/cards.json";
+import type {
+  Category,
+  Detail,
+  Filter,
+  Page,
+  Preview,
+  Trial,
+  Outcome,
+} from "./types";
+
+function page<T>(rows: T[], size: number, cursor: string | null): Page<T> {
+  const start = cursor ? Number(atob(cursor)) : 0;
+  const end = start + size;
+  return {
+    items: rows.slice(start, end),
+    next_cursor: end < rows.length ? btoa(String(end)) : null,
+  };
+}
+function find(id: number) {
+  const card = data.find((row) => row.id === id);
+  if (!card) throw new Error("İçerik artık erişilebilir değil");
+  return card;
+}
+function preview({
+  id,
+  author,
+  category,
+  title,
+  photo,
+  published_at,
+}: (typeof data)[number]): Preview {
+  return {
+    id,
+    author,
+    category: category as Category,
+    title,
+    photo: "/demo/" + photo,
+    published_at,
+    is_saved: false,
+  };
+}
+export const demo = {
+  async cards(filter: Filter, cursor: string | null = null) {
+    return page(
+      data
+        .filter((row) => filter === "all" || row.category === filter)
+        .map(preview),
+      12,
+      cursor,
+    );
+  },
+  async detail(id: number): Promise<Detail> {
+    const card = find(id);
+    const { difference, materials, minutes, steps } = card;
+    return {
+      ...preview(card),
+      difference,
+      materials,
+      minutes,
+      steps,
+      trials: await demo.trials(id, null),
+      has_tried: false,
+    };
+  },
+  async trials(id: number, cursor: string | null) {
+    const card = find(id);
+    return page<Trial>(
+      card.trials.map((row) => ({
+        ...row,
+        outcome: row.outcome as Outcome,
+        is_owner: row.author === card.author,
+      })),
+      5,
+      cursor,
+    );
+  },
+};
