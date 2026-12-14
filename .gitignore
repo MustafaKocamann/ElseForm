@@ -18,3 +18,12 @@ dist/
 *.egg-info/
 .coverage
 htmlcov/
+
+# Web dependencies, generated files and test reports
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
