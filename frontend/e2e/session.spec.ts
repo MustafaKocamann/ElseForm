@@ -33,3 +33,52 @@ test("the server embeds the first page and a new session sees only its own saves
   const photo = await page.request.get("/demo/food.webp");
   expect(photo.status()).toBe(404);
 });
+
+test("retry after a lost response persists once on the same card in a new session", async ({
+  page,
+}) => {
+  const user = await signIn(page);
+  await page.goto("/");
+  const source = page.getByRole("link", {
+    name: "Kablo uçlarına renkli mandallar",
+  });
+  const href = await source.getAttribute("href");
+  const other = await page
+    .getByRole("link", { name: "Limonlu nohut salatası" })
+    .getAttribute("href");
+  await source.click();
+  await page.getByRole("button", { name: "Denedim" }).click();
+  await page.getByLabel("İşe yaramadı", { exact: true }).check();
+  const note = "Mandallar büyük geldi. " + crypto.randomUUID();
+  await page.getByLabel("Kısa not").fill(note);
+  const send = page.getByRole("button", { name: "Sonucu paylaş" });
+  const keys: string[] = [];
+  await page.route("**/api/cards/*/trials", async (route) => {
+    keys.push(route.request().postDataJSON().request_id);
+    const response = await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    if (keys.length === 1) await route.abort();
+    else await route.fulfill({ response });
+  });
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Paylaşım sonucu doğrulanamadı",
+  );
+  await expect(page.getByLabel("Kısa not")).toHaveValue(note);
+  await send.click();
+  await expect(page.getByRole("listitem").first()).toContainText(note);
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toEqual(keys[0]);
+  await page.context().clearCookies();
+  await signIn(page, invitation(user));
+  await page.goto(href!);
+  await expect(page.getByText(note)).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Tekrar denedim" }),
+  ).toBeVisible();
+  await page.goto(other!);
+  await expect(
+    page.getByRole("heading", { name: "Limonlu nohut salatası" }),
+  ).toBeVisible();
+  await expect(page.getByText(note)).toHaveCount(0);
+});

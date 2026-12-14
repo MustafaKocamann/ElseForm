@@ -18,6 +18,7 @@ export function CardDetail({
   const api = useApi();
   const query = useQuery({
     queryKey: ["card", id],
+    gcTime: dialog ? 0 : undefined,
     queryFn: () => api.detail(id),
   });
   const card = query.data;

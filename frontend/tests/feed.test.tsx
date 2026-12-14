@@ -73,3 +73,25 @@ it("retains pages on refresh failure and replaces them with one page on success"
   expect(screen.getAllByRole("article")).toHaveLength(12);
   expect(area.scrollTop).toBe(0);
 });
+
+it("starts over when returning to a previously paginated filter", async () => {
+  const user = userEvent.setup();
+  const calls = vi.spyOn(api, "cards");
+  render(
+    <div className="page-scroll">
+      <Providers api={demo}>
+        <Feed initialFilter="all" />
+      </Providers>
+    </div>,
+  );
+  await screen.findByText("Limonlu nohut salatası");
+  const area = document.querySelector(".page-scroll")!;
+  area.scrollTop = 30;
+  area.dispatchEvent(new Event("scroll"));
+  await screen.findByText("Kimyonlu mercimek salatası");
+  await user.click(screen.getByLabelText("Life Hacks"));
+  await user.click(screen.getByLabelText("Tümü"));
+  await screen.findByText("Limonlu nohut salatası");
+  expect(screen.getAllByRole("article")).toHaveLength(12);
+  expect(calls.mock.calls.at(-1)?.slice(0, 2)).toEqual(["all", null]);
+});

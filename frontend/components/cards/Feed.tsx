@@ -81,6 +81,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
     }
   }
   function select(value: Filter) {
+    client.removeQueries({ queryKey: ["cards", value], exact: true });
     announce("");
     version.current++;
     setRefreshing(false);

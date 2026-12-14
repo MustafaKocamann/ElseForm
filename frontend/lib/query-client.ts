@@ -12,7 +12,6 @@ export function queryClient(initial?: InitialQuery) {
       queries: {
         retry: false,
         staleTime: Infinity,
-        gcTime: 0,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
       },
