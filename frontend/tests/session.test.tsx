@@ -1,11 +1,64 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../app/providers";
 import { SavedList } from "../components/cards/SavedList";
 import { demo } from "./fixtures/demo";
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("keeps a successful late private page out of the next account's cache", async () => {
+  const waiting = Promise.withResolvers<Response>();
+  const fetch = vi.fn(() => waiting.promise);
+  vi.stubGlobal("fetch", fetch);
+  const clients = new Map<string, QueryClient>();
+  function Records({ account }: { account: string }) {
+    clients.set(account, useQueryClient());
+    return <SavedList />;
+  }
+  const empty = {
+    pageParams: [null],
+    pages: [{ items: [], next_cursor: null }],
+  };
+  const mounted = render(
+    <Providers
+      session={{
+        csrf: "A",
+        key: ["cards", "all"],
+        value: await demo.cards("all"),
+        updatedAt: Date.now(),
+      }}
+    >
+      <Records account="A" />
+    </Providers>,
+  );
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  mounted.rerender(
+    <Providers
+      session={{
+        csrf: "B",
+        key: ["saved"],
+        value: empty,
+        updatedAt: Date.now(),
+      }}
+    >
+      <Records account="B" />
+    </Providers>,
+  );
+  const privatePage = await demo.cards("food");
+  expect(privatePage.items.length).toBeGreaterThan(0);
+  waiting.resolve(Response.json(privatePage));
+  await waitFor(() =>
+    expect(clients.get("A")?.getQueryState(["saved"])?.status).toBe("success"),
+  );
+  expect(clients.get("B")?.getQueryData(["saved"])).toEqual(empty);
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(screen.getByText("Henüz kart kaydetmedin")).toBeInTheDocument();
+});
 
 it("hydrates a private list once and discards it when the session changes", async () => {
   const first = await demo.cards("all");

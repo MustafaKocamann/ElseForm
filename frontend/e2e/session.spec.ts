@@ -102,3 +102,52 @@ test("accepting another invitation clears a private list in the first tab", asyn
   await second.goto("/saved");
   await expect(second.getByText("Henüz kart kaydetmedin")).toBeVisible();
 });
+
+test("switching tabs to a new account clears the draft even with a pending response", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/");
+  const card = page.getByRole("article").first();
+  const href = await card.getByRole("link").getAttribute("href");
+  await card.getByRole("button").click();
+  await expect(page.getByRole("status")).toHaveText("Kaydedildi");
+  await page.goto("/saved");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.goto(href!);
+  await page.getByRole("button", { name: "Denedim" }).click();
+  const note = "Gönderilmemiş not " + crypto.randomUUID();
+  await page.getByLabel("Kısa not").fill(note);
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/cards/*/trials?*", async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    pending.resolve();
+    await release.promise;
+    await route.fulfill({ response });
+  });
+  await page.getByText("Daha fazla deneme göster").click();
+  await pending.promise;
+  const second = await page.context().newPage();
+  try {
+    await second.goto("/invite#" + invitation());
+    await second.getByLabel("Görünen ad").fill("Deniz");
+    await second.getByRole("button", { name: "Daveti kabul et" }).click();
+    await expect(second).toHaveURL("/");
+    await expect(page).toHaveURL("/invite");
+  } finally {
+    release.resolve();
+    await page.unrouteAll({ behavior: "wait" });
+  }
+  await expect(page.getByLabel("Kısa not")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL("/saved");
+  await expect(page.getByText("Henüz kart kaydetmedin")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await second.goto(href!);
+  await expect(second.getByRole("button", { name: /^Kaydet —/ })).toBeVisible();
+  await second.getByRole("button", { name: "Denedim" }).click();
+  await expect(second.getByLabel("Kısa not")).toHaveValue("");
+  await expect(second.getByText(note)).toHaveCount(0);
+});
