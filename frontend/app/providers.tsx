@@ -24,8 +24,10 @@ function Session({ session, api, children }: Props) {
     controller.abort();
     client.clear();
     setExpired(true);
-    location.replace("/invite");
   }
+  useEffect(() => {
+    if (expired) location.replace("/invite");
+  }, [expired]);
   useEffect(() => {
     if (!session) return;
     const channel = new BroadcastChannel("elseform-session");

@@ -15,15 +15,17 @@ export default async function CardPage({
     : null;
   return (
     <AppShell current={null} available={["/saved"]}>
-      <Link href="/" className="mb-4 inline-flex min-h-11 items-center">
-        Keşfe dön
-      </Link>
       {session ? (
         <Providers session={session}>
           <CardDetail id={Number(id)} />
         </Providers>
       ) : (
-        <p>İçerik artık erişilebilir değil</p>
+        <>
+          <Link href="/" className="mb-4 inline-flex min-h-11 items-center">
+            Keşfe dön
+          </Link>
+          <p>İçerik artık erişilebilir değil</p>
+        </>
       )}
     </AppShell>
   );

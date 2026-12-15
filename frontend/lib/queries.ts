@@ -1,5 +1,12 @@
 import { createContext, useContext } from "react";
-import type { createApi } from "./api";
+import { ApiError, type createApi } from "./api";
+import {
+  skipToken,
+  useQuery,
+  type InfiniteData,
+  type QueryClient,
+} from "@tanstack/react-query";
+import type { Detail, Page, Preview } from "./types";
 
 export type Api = ReturnType<typeof createApi>;
 export const ApiContext = createContext<Api | null>(null);
@@ -7,4 +14,140 @@ export function useApi() {
   const api = useContext(ApiContext);
   if (!api) throw new Error("Oturum gerekli");
   return api;
+}
+
+export const unavailableMessage = "İçerik artık erişilebilir değil";
+
+export function useUnavailable(id: number | null) {
+  return (
+    useQuery<boolean>({
+      queryKey: ["unavailable", id],
+      queryFn: skipToken,
+      gcTime: Infinity,
+    }).data === true
+  );
+}
+
+export function unavailable(client: QueryClient, id: number) {
+  return client.getQueryData(["unavailable", id]) === true;
+}
+
+export function visiblePage(client: QueryClient, page: Page<Preview>) {
+  return {
+    ...page,
+    items: page.items.filter((card) => !unavailable(client, card.id)),
+  };
+}
+
+type Pages = InfiniteData<Page<Preview>>;
+export type BookmarkState = { saved: boolean; busy: boolean };
+
+export function syncSaved(client: QueryClient, card: Preview, saved: boolean) {
+  client.setQueryData<BookmarkState>(["bookmark", card.id], {
+    saved,
+    busy: false,
+  });
+  client.setQueryData<Pages>(["saved"], (old) => {
+    if (!old) return old;
+    const present = old.pages.some((page) =>
+      page.items.some((item) => item.id === card.id),
+    );
+    if (saved === present) return old;
+    return {
+      ...old,
+      pages: old.pages.map((page, index) => {
+        if (saved)
+          return index === 0
+            ? { ...page, items: [{ ...card, is_saved: true }, ...page.items] }
+            : page;
+        return {
+          ...page,
+          items: page.items.filter((item) => item.id !== card.id),
+        };
+      }),
+    };
+  });
+}
+
+export function refreshDetail(
+  client: QueryClient,
+  detail: Detail,
+  prior: BookmarkState | undefined,
+) {
+  const { id, title, category, author, photo, published_at, is_saved } = detail;
+  const preview = {
+    id,
+    title,
+    category,
+    author,
+    photo,
+    published_at,
+    is_saved,
+  };
+  client.setQueryData(["card", id], detail);
+  const state = client.getQueryData<BookmarkState>(["bookmark", id]);
+  const syncBookmark = !prior?.busy && prior === state;
+  if (syncBookmark) syncSaved(client, preview, is_saved);
+  for (const queryKey of [["cards"], ["saved"]]) {
+    client.setQueriesData<Pages>(
+      { queryKey },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) =>
+              item.id === id
+                ? {
+                    ...preview,
+                    is_saved: syncBookmark ? is_saved : item.is_saved,
+                  }
+                : item,
+            ),
+          })),
+        },
+    );
+  }
+}
+
+export function removeInaccessible(
+  client: QueryClient,
+  id: number,
+  error: unknown,
+  write = false,
+) {
+  if (unavailable(client, id)) return true;
+  if (
+    !(error instanceof ApiError) ||
+    (error.status !== 404 && (write || error.status !== 403))
+  )
+    return false;
+  client.setQueryDefaults(["unavailable"], { gcTime: Infinity });
+  client.setQueryData(["unavailable", id], true);
+  for (const queryKey of [
+    ["card", id],
+    ["bookmark", id],
+  ]) {
+    void client.cancelQueries({ queryKey });
+    client.removeQueries({ queryKey });
+  }
+  for (const queryKey of [["cards"], ["saved"]]) {
+    void client.cancelQueries({
+      queryKey,
+      predicate: (query) =>
+        client
+          .getQueryData<Pages>(query.queryKey)
+          ?.pages.some((page) => page.items.some((card) => card.id === id)) ??
+        false,
+    });
+    client.setQueriesData<Pages>(
+      { queryKey },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => visiblePage(client, page)),
+        },
+    );
+  }
+  return true;
 }

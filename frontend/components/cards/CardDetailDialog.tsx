@@ -4,6 +4,7 @@ import { Dialog } from "../ui/Dialog";
 import type { Preview } from "../../lib/types";
 import { CardPreview } from "./CardPreview";
 import { CardDetail } from "./CardDetail";
+import { useUnavailable, unavailableMessage } from "../../lib/queries";
 
 export function CardList({
   cards,
@@ -12,7 +13,9 @@ export function CardList({
   cards: Preview[];
   announce: (message: string) => void;
 }) {
-  const [selected, setSelected] = useState<Preview | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const lost = useUnavailable(selected);
+  const title = cards.find((card) => card.id === selected)?.title;
   const guard = useRef<null | (() => boolean)>(null);
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>(".app-shell");
@@ -28,7 +31,11 @@ export function CardList({
         history.forward();
         return;
       }
-      setSelected(cards.find((c) => c.id === event.state?.detail) ?? null);
+      setSelected((current) =>
+        current && current === event.state?.detail
+          ? current
+          : (cards.find((c) => c.id === event.state?.detail)?.id ?? null),
+      );
     }
     window.addEventListener("popstate", navigate);
     return () => window.removeEventListener("popstate", navigate);
@@ -40,7 +47,7 @@ export function CardList({
       "",
     );
     history.pushState({ detail: card.id }, "", "/cards/" + card.id);
-    setSelected(card);
+    setSelected(card.id);
   }
   function restore() {
     const { returnCard, next, top } = history.state ?? {};
@@ -69,14 +76,14 @@ export function CardList({
       </div>
       <Dialog
         open={!!selected}
-        title={selected?.title ?? ""}
+        title={lost ? unavailableMessage : (title ?? "Kart detayı")}
         onRestore={restore}
         onOpenChange={(open) => {
           if (!open) history.back();
         }}
       >
         <ExitGuard value={guard}>
-          {selected && <CardDetail id={selected.id} dialog />}
+          {selected && <CardDetail key={selected} id={selected} dialog />}
         </ExitGuard>
       </Dialog>
     </>
