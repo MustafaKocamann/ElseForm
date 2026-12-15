@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { expect, type Page } from "@playwright/test";
 
-export function invitation(userId?: number) {
+export function invitation(userId?: number | "expired") {
+  const target = userId === "expired" ? "--expired" : userId;
   return execFileSync(
     "docker",
     [
@@ -10,7 +11,7 @@ export function invitation(userId?: number) {
       "python",
       "-m",
       "tests.seed",
-      ...(userId === undefined ? [] : [String(userId)]),
+      ...(target === undefined ? [] : [String(target)]),
     ],
     { encoding: "utf8" },
   ).trim();
