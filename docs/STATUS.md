@@ -2,10 +2,15 @@
 
 **15 Aralık 2026 · Güvenlik uygulaması**
 
-- **GA-01 · Yerelde doğrulandı.** `78b36ac` ve bağımsız inceleme sonrası eklenen sabit mesaj kontrolüyle 12 pytest geçti. Codex, [doğrulama yanıtlarını](../backend/app/main.py) iki POST için sabit alan ve kodlarla sınırladı. [Üç yeni test](../backend/tests/test_validation_responses.py) önce yansıma ve OpenAPI farkını yakaladı. Geçici PostgreSQL ile 12 pytest, 28 Vitest, Ruff, ty, ESLint, biçim, TypeScript ve Next.js derlemesi geçti. İzole Compose üzerinde sekiz işçide 5 Chromium testi başarısız oldu. İki işçiyle 38/38 geçti. Geçersiz istek veri yazmadı. Günlük ve uzak CI kanıtı kapsam dışı.
+- **GA-02 · Yerelde doğrulandı.** `1af8d19` ile [istemci](client/client_architecture_spec.md) erişilemeyen kartı ve geç yanıtlarını her ekranda ayrı temizliyor. Kullanıcının paylaşılmamış notu oturum bitimine veya onaylı çıkışa kadar seçilebilir. 403, 409, 422 ve bağlantı kaybı ayrı işleniyor. Codex ilk 11 [bileşen testinin](../frontend/tests/card-access.test.tsx) düzeltme öncesi başarısızlığını gözledi. Son sürümde 49 Vitest, iki işçiyle 42 [Chromium testi](../frontend/e2e/card-access.spec.ts), lint, biçim, tip ve üretim derlemesi geçti. Testler izole Compose ve sentetik hesaplarla yapıldı.
+
+- **GA-01 · Yerelde doğrulandı.** `78b36ac` ve `2302d90`. Codex, [doğrulama yanıtlarını](../backend/app/main.py) iki POST için sabit alan ve kodlarla sınırladı. [Üç yeni test](../backend/tests/test_validation_responses.py) önce yansıma ve OpenAPI farkını yakaladı. Geçici PostgreSQL ile 12 pytest, 28 Vitest, Ruff, ty, ESLint, biçim, TypeScript ve Next.js derlemesi geçti. İzole Compose üzerinde sekiz işçide 5 Chromium testi başarısız oldu. İki işçiyle 38/38 geçti. Geçersiz istek veri yazmadı. Günlük ve uzak CI kanıtı kapsam dışı.
 
 - Kullanıcı [ed7b40a planını](security/security-implementation-plan.md) GA-01 ve GA-02 için onayladı. GA-12 için yalnız GitHub Actions kaynaklı `CI result` kuralına ayrıca izin verdi. Push kullanıcıda.
 - **GA-12 · Kısmen doğrulandı.** Kural kaydı `d97a5c4`. Codex, GitHub’da 15 Aralık’ta önce korumasız `main` dalını ve [başarılı koşunun](https://github.com/MustafaKocamann/ElseForm/actions/runs/49253735254) kaynak kimliğini doğruladı. [29559425](https://github.com/MustafaKocamann/ElseForm/rules/29559425) sayılı etkin kuralı geri okudu. Yalnız `refs/heads/main`, `CI result`, uygulama 15368, muafiyet yok. Beş yerel CI testi geçti. Açık PR yok. Eksik, bekleyen, başarısız ve başarılı sonuçlarda birleşme davranışı ve güncel PR taramaları henüz doğrulanmadı.
+
+- **Bağımsız güvenlik incelemesi** ilk uygulamada filtre isteğinin iptali ve doğrulanan detayla liste arasındaki farkı saptadı. Üç yeni regresyon testi önce başarısız oldu, düzeltmeden sonra geçti. Davet 422 gövdesinin tamamı da sınandı. İnceleyici son kodu tekrar okudu ve GA-01/02 için açık engel bulmadı. Testleri Codex çalıştırdı. `uv audit --locked` ve `npm audit` bilinen açık bildirmedi.
+- **Sonraki adım** kullanıcı push işleminden sonra izinli bir PR üzerinden GA-12 kanıtlarını tamamlamak. GA-03 ve GA-04–11 önceki kapsamlarında kalıyor. Gerçek arşiv yarışı Faz 4C’ye ait.
 
 **15 Aralık 2026 · Güvenlik uygulama planı**
 
