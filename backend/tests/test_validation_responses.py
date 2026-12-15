@@ -79,6 +79,7 @@ def test_invalid_invite_body_keeps_invitation_unused(client, db):
         assert isinstance(response.json()["detail"], str)
         leaked = token in response.text or name in response.text
         assert not leaked
+        assert response.json() == {"detail": "Unprocessable Content"}
     assert count(db, User) == count(db, Login) == 0
     accepted = client.post(url, json=body)
     assert accepted.status_code == 200

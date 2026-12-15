@@ -2,10 +2,10 @@
 
 **15 Aralık 2026 · Güvenlik uygulaması**
 
-- **GA-01 · Yerelde doğrulandı.** Codex, [doğrulama yanıtlarını](../backend/app/main.py) iki POST için sabit alan ve kodlarla sınırladı. [Üç yeni test](../backend/tests/test_validation_responses.py) önce yansıma ve OpenAPI farkını yakaladı. Geçici PostgreSQL ile 12 pytest, 28 Vitest, Ruff, ty, ESLint, biçim, TypeScript ve Next.js derlemesi geçti. İzole Compose üzerinde sekiz işçide 5 Chromium testi başarısız oldu. İki işçiyle 38/38 geçti. Geçersiz istek veri yazmadı. Günlük ve uzak CI kanıtı kapsam dışı.
+- **GA-01 · Yerelde doğrulandı.** `78b36ac` ve bağımsız inceleme sonrası eklenen sabit mesaj kontrolüyle 12 pytest geçti. Codex, [doğrulama yanıtlarını](../backend/app/main.py) iki POST için sabit alan ve kodlarla sınırladı. [Üç yeni test](../backend/tests/test_validation_responses.py) önce yansıma ve OpenAPI farkını yakaladı. Geçici PostgreSQL ile 12 pytest, 28 Vitest, Ruff, ty, ESLint, biçim, TypeScript ve Next.js derlemesi geçti. İzole Compose üzerinde sekiz işçide 5 Chromium testi başarısız oldu. İki işçiyle 38/38 geçti. Geçersiz istek veri yazmadı. Günlük ve uzak CI kanıtı kapsam dışı.
 
 - Kullanıcı [ed7b40a planını](security/security-implementation-plan.md) GA-01 ve GA-02 için onayladı. GA-12 için yalnız GitHub Actions kaynaklı `CI result` kuralına ayrıca izin verdi. Push kullanıcıda.
-- **GA-12 · Kısmen doğrulandı.** Codex, GitHub’da 15 Aralık’ta önce korumasız `main` dalını ve [başarılı koşunun](https://github.com/MustafaKocamann/ElseForm/actions/runs/49253735254) kaynak kimliğini doğruladı. [29559425](https://github.com/MustafaKocamann/ElseForm/rules/29559425) sayılı etkin kuralı geri okudu. Yalnız `refs/heads/main`, `CI result`, uygulama 15368, muafiyet yok. Beş yerel CI testi geçti. Açık PR yok. Eksik, bekleyen, başarısız ve başarılı sonuçlarda birleşme davranışı ve güncel PR taramaları henüz doğrulanmadı.
+- **GA-12 · Kısmen doğrulandı.** Kural kaydı `d97a5c4`. Codex, GitHub’da 15 Aralık’ta önce korumasız `main` dalını ve [başarılı koşunun](https://github.com/MustafaKocamann/ElseForm/actions/runs/49253735254) kaynak kimliğini doğruladı. [29559425](https://github.com/MustafaKocamann/ElseForm/rules/29559425) sayılı etkin kuralı geri okudu. Yalnız `refs/heads/main`, `CI result`, uygulama 15368, muafiyet yok. Beş yerel CI testi geçti. Açık PR yok. Eksik, bekleyen, başarısız ve başarılı sonuçlarda birleşme davranışı ve güncel PR taramaları henüz doğrulanmadı.
 
 **15 Aralık 2026 · Güvenlik uygulama planı**
 
