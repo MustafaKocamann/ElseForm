@@ -1,5 +1,11 @@
 # ElseForm — Proje durumu
 
+**15 Aralık 2026 · Güvenlik uygulama planı onay bekliyor**
+
+- [Uygulama planı](security/security-implementation-plan.md) GA-01 için 422 yanıtını, GA-02 için erişim kaybında ekran ve not davranışını, GA-12 için ilk ilgili PR öncesinde zorunlu sonuç kuralını ele alıyor. GA-03 ve sonraki fazlar kapsam dışında.
+- Üç bağımsız Goldfish incelemesinin ardından ayrı sorgu istemcileri, çıkış koruması ve kabul kanıtları netleştirildi. İnceleme kapsamı, kaynak yolları ve belge bağlantıları doğrulandı. Kod, test ve depo ayarı değişmedi. Uygulama testleri çalıştırılmadı.
+- Sıradaki adım güncel plana açık insan onayı. Paylaşılan depo ayarı ayrıca izin gerektiriyor. Üç bulgu da açık.
+
 **15 Aralık 2026 · Bağımsız güvenlik incelemesi**
 
 - [İnceleme raporu](security/security-gap-analysis-review.md) 12 kaydı yeniden değerlendirdi. GA-01 API yanıtında, GA-02 istemci bileşeninde, GA-12 birleştirme kuralında doğrulandı. GA-03 için servis ve CI çıktıları açık. Faz 4 ve pilot doğrulamaları ayrı tutuldu.
