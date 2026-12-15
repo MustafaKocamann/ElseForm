@@ -188,9 +188,16 @@ FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kayna�
 
 ### 4A · Davet ve hesap
 
-`backend/app/auth.py`, `backend/app/routers/invites.py`, `backend/tests/test_auth.py`, `frontend/app/invite/page.tsx`, `frontend/components/auth/InviteGate.tsx`, `frontend/lib/session.ts`, `frontend/e2e/invite.spec.ts` ve `frontend/e2e/session.spec.ts` dosyalarını değiştir.
+`backend/app/auth.py`, `backend/app/routers/invites.py`, `backend/tests/test_auth.py`, `frontend/app/invite/page.tsx`, `frontend/components/auth/InviteGate.tsx`, `frontend/lib/session.ts`, `frontend/e2e/invite.spec.ts` ve `frontend/e2e/session.spec.ts` dosyalarını yalnız gerektiğinde değiştir.
 
 **Bitiş ve test.** K1 ve K5 için davet önizlemesinin bağlantıyı tüketmediğini, belirtecin geçmişten temizlendiğini, süresi dolmuş ve kullanılmış davetlerin reddedildiğini doğrula. Yeni bağlantı aynı hesabı açmalı. Hesap değişiminden sonra eski yanıtlar, taslak ve özel içerik görünmemeli.
+
+**4A uygulama planı · Onay bekliyor**
+
+1. Mevcut tek kullanımlık POST ve oturum sözleşmesini koru. PostgreSQL testinde aynı tarayıcıdaki başarılı hesap değişiminden sonra eski çerezle özel okumanın 401 döndüğünü, yeni çerezin yeni hesabı açtığını ve reddedilen davetin etkin oturumu değiştirmediğini doğrula. Eski çerezi ayrı istemcide CSRF başlığı olmadan aynı GET ile değişimden önce (200) ve sonra (401) sına. Böylece CSRF uyuşmazlığı testi yanlışlıkla geçiremez.
+2. İzole Chromium testinde önizlemede kabul isteği olmadığını, başka sayfaya gidip geri dönünce URL'de belirteç kalmadığını doğrula. İlk açık kabulü ayrı sına. Açık /invite sayfasında başka bir davet bağlantısına aynı belge içinde geçince yeni belirtecin URL’den kaldırıldığını ve yalnız son davetin kabul edildiğini doğrula. Sentetik süresi dolmuş daveti `backend/tests/seed.py` ve `frontend/e2e/accounts.ts` üzerinden üret. Kullanılmış ve süresi dolmuş bağlantılarda aynı geçersiz davet mesajını, aynı kullanıcıya düzenlenen yeni bağlantıda önceki kayıtları ve adı doğrula.
+3. İki sekmede A'nın özel verisini ve gönderilmemiş deneme notunu aç. A'ya ait bir yanıtı beklet, diğer sekmede B'nin davetini kabul et, sonra yanıtı serbest bırak. İlk sekmenin davete döndüğünü, geri gezinmede ve B'nin kart ve kayıt ekranlarında A'nın notu veya özel kayıtları görünmediğini doğrula. `frontend/tests/session.test.tsx` içinde mevcut iptal testine ek olarak iptali dikkate almayan bir istekle A’nın başarılı yanıtını B’ye geçtikten sonra tamamla. B’nin ekranında ve sorgu önbelleğinde A verisi bulunmamalı. Kalıcı kart taslağı ve depolama hatası 4B'de sınanacak.
+4. Yalnız testle gösterilen 4A eksiklerini mevcut davet ve oturum akışında gider. Gerekirse oturum temizliğinin sahibi olan `frontend/app/providers.tsx` ile test yardımcılarını güncelle. Yeni API, veri modeli, bağımlılık veya kalıcı depolama ekleme. Bu sınır aşılırsa dur. Backend ve frontend kontrollerini, izole Compose ile tarayıcı testlerini çalıştır. Sonuçları STATUS'a kaydet ve yerel commit'leri ayrı tut. Geri alma yalnız 4A değişikliklerini kapsar.
 
 ### 4B · Fotoğraf ve kart oluşturma
 

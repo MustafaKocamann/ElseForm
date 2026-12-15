@@ -1,5 +1,10 @@
 # ElseForm — Proje durumu
 
+**16 Aralık 2026 · Faz 4A hazırlığı**
+
+- `b2d67a8` üzerinden `phase-4a/invitations-account` dalı açıldı. [Davet ve hesap planı](PLAN.md#4a--davet-ve-hesap) bağımsız inceleme sonrası güncellendi. Aynı sayfada davet değişimi, CSRF başlığından bağımsız çerez kontrolü ve geç yanıtın yeni hesap önbelleğine etkisi ayrı sınanacak.
+- Mevcut 49 Vitest testi geçti. Uygulama ve yeni testler için güncel planın insan onayı bekleniyor. Kalıcı kart taslağı 4B’de. Push kullanıcıda, bu dal için GA-12 henüz sınanmadı.
+
 **15 Aralık 2026 · Güvenlik uygulaması**
 
 - **GA-02 · Yerelde doğrulandı.** `1af8d19` ile [istemci](client/client_architecture_spec.md) erişilemeyen kartı ve geç yanıtlarını her ekranda ayrı temizliyor. Kullanıcının paylaşılmamış notu oturum bitimine veya onaylı çıkışa kadar seçilebilir. 403, 409, 422 ve bağlantı kaybı ayrı işleniyor. Codex ilk 11 [bileşen testinin](../frontend/tests/card-access.test.tsx) düzeltme öncesi başarısızlığını gözledi. Son sürümde 49 Vitest, iki işçiyle 42 [Chromium testi](../frontend/e2e/card-access.spec.ts), lint, biçim, tip ve üretim derlemesi geçti. Testler izole Compose ve sentetik hesaplarla yapıldı.
