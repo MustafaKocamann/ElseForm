@@ -84,4 +84,7 @@ if __name__ == "__main__":
         db.execute(text("LOCK TABLE cards IN SHARE ROW EXCLUSIVE MODE"))
         if db.scalar(select(Card.id).limit(1)) is None:
             seed_cards(db)
-        print(issue(db, int(sys.argv[1]) if len(sys.argv) > 1 else None))
+        if sys.argv[1:] == ["--expired"]:
+            print(issue(db, days=-1))
+        else:
+            print(issue(db, int(sys.argv[1]) if len(sys.argv) > 1 else None))
