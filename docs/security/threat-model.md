@@ -20,7 +20,7 @@
 | Yüksek | Ad ve not üzerinden yanıltıcı içerik, özel bilgi paylaşımı veya kalıcı betik enjeksiyonu | [Liste](../../frontend/components/trials/TrialList.tsx) ad ve notu JSX metni olarak gösterir. [Şema](../../backend/app/schemas.py) sonuçları sınırlar ve kırpılmış notta 1–500 karakter arar. İçerik güvenliğini veya gizliliğini garanti etmez. |
 | Orta | Tekrar gönderim veya yayından kaldırmayla yarışan yazma | [Deneme](../../backend/app/services/trials.py) ve [kaydetme](../../backend/app/services/bookmarks.py) işlemleri kartı kilitleyerek yayını denetler. Denemede hesap ve istek UUID’si tekildir, farklı içerik 409 döndürür. Kaydetmede hesap ve kart çifti tekildir. |
 | Orta | Yoğun davet ve [sağlık](../../backend/app/main.py) istekleriyle kaynak tüketimi | Her iki uç oturumsuzdur ve veritabanına erişir. Uygulamada hız sınırı, kabul şemasında ad ve belirteç için üst uzunluk sınırı görülmedi. |
-| Yüksek | Hata yanıtıyla istemciye veya günlüklerle işletmene hassas veri aktarımı | [SQLAlchemy](../../backend/app/database.py) SQL parametrelerini gizler. Sağlık denetimi bağlantı hatasında genel 503 döndürür. Diğer hata yanıtları ve günlükler için kapsamlı ayıklama doğrulanmadı. |
+| Yüksek | Hata yanıtıyla istemciye veya günlüklerle işletmene hassas veri aktarımı | [SQLAlchemy](../../backend/app/database.py) SQL parametrelerini gizler. Sağlık denetimi bağlantı hatasında genel 503 döndürür. [Deneme ve davet POST doğrulamasında](../../backend/app/main.py) yalnız sabit alan ve hata kodları döner. Diğer hata yanıtları ve günlükler için kapsamlı ayıklama doğrulanmadı. |
 
 ## Planlanan kontroller ve açık doğrulamalar
 

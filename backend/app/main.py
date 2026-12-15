@@ -1,11 +1,15 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
 from app.routers import bookmarks, cards, invites, trials
+from app.schemas import ValidationResponse
 
 
 @asynccontextmanager
@@ -22,6 +26,36 @@ app.include_router(invites.router)
 app.include_router(cards.router)
 app.include_router(bookmarks.router)
 app.include_router(trials.router)
+
+
+VALIDATION_FIELDS = {
+    trials.create: {
+        ("body", "note"): "note",
+        ("body", "outcome"): "outcome",
+        ("body", "request_id"): "request_id",
+        ("path", "card_id"): "card_id",
+    },
+    invites.accept: {("body", "token"): "token", ("body", "name"): "name"},
+}
+VALIDATION_CODES = {
+    "missing": "required",
+    "string_too_short": "too_short",
+    "string_too_long": "too_long",
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    fields = VALIDATION_FIELDS.get(request.scope["endpoint"])
+    if fields is None:
+        return await request_validation_exception_handler(request, exc)
+    issues = []
+    for error in exc.errors():
+        field = fields.get(tuple(error["loc"]))
+        code = VALIDATION_CODES.get(error["type"], "invalid") if field else "invalid"
+        issues.append({"field": field or "request", "code": code})
+    response = ValidationResponse.model_validate({"detail": issues})
+    return JSONResponse(status_code=422, content=response.model_dump())
 
 
 @app.middleware("http")

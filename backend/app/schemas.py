@@ -62,3 +62,20 @@ class TrialInput(BaseModel):
 
 class BookmarkState(BaseModel):
     is_saved: bool
+
+
+class FieldIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    field: Literal[
+        "note", "outcome", "request_id", "card_id", "token", "name", "request"
+    ]
+    code: Literal["required", "too_short", "too_long", "invalid"]
+
+
+class ValidationResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    detail: list[FieldIssue] = Field(min_length=1)
+
+
+class InviteNameError(BaseModel):
+    detail: str
