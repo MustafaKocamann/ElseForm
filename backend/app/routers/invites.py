@@ -6,12 +6,16 @@ from sqlalchemy import delete, select
 
 from app.auth import COOKIE, Database, digest, origin, same_origin
 from app.models import Invite, Login, User
-from app.schemas import Acceptance, Identity
+from app.schemas import Acceptance, Identity, InviteNameError, ValidationResponse
 
 router = APIRouter(prefix="/api/invites")
 
 
-@router.post("/accept", dependencies=[Depends(same_origin)])
+@router.post(
+    "/accept",
+    dependencies=[Depends(same_origin)],
+    responses={422: {"model": ValidationResponse | InviteNameError}},
+)
 def accept(
     body: Acceptance, request: Request, response: Response, db: Database
 ) -> Identity:

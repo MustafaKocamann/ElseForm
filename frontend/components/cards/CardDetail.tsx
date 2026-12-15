@@ -1,6 +1,13 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { useApi } from "../../lib/queries";
+import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useApi,
+  useUnavailable,
+  removeInaccessible,
+  unavailableMessage,
+} from "../../lib/queries";
+import { LostNote } from "../trials/TrialForm";
 import { useState } from "react";
 import { BookmarkButton } from "./BookmarkButton";
 import { categories } from "../../lib/types";
@@ -15,20 +22,65 @@ export function CardDetail({
   id: number;
   dialog?: boolean;
 }) {
+  const [note, setNote] = useState("");
+  const lost = useUnavailable(id);
+  return (
+    <>
+      {!dialog && (
+        <Link
+          href="/"
+          className="mb-4 inline-flex min-h-11 items-center"
+          onNavigate={(event) => {
+            if (note) {
+              event.preventDefault();
+              window.location.assign("/");
+            }
+          }}
+        >
+          Keşfe dön
+        </Link>
+      )}
+      {lost ? (
+        <>
+          {!dialog && <StatusMessage>{unavailableMessage}</StatusMessage>}
+          {note && <LostNote note={note} />}
+        </>
+      ) : (
+        <AvailableDetail id={id} dialog={dialog} setNote={setNote} />
+      )}
+    </>
+  );
+}
+
+function AvailableDetail({
+  id,
+  dialog,
+  setNote,
+}: {
+  id: number;
+  dialog: boolean;
+  setNote: (value: string) => void;
+}) {
   const api = useApi();
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: ["card", id],
     gcTime: dialog ? 0 : undefined,
-    queryFn: () => api.detail(id),
+    queryFn: async () => {
+      try {
+        return await api.detail(id);
+      } catch (error) {
+        removeInaccessible(client, id, error);
+        throw error;
+      }
+    },
   });
   const card = query.data;
   const [message, announce] = useState("");
   if (!card)
     return (
       <StatusMessage>
-        {query.isPending
-          ? "Kart yükleniyor…"
-          : "İçerik artık erişilebilir değil"}
+        {query.isPending ? "Kart yükleniyor…" : "Kart yüklenemedi."}
       </StatusMessage>
     );
   return (
@@ -58,7 +110,7 @@ export function CardDetail({
             <h3 className="text-control">Adımlar</h3>
             <p className="whitespace-pre-line">{card.steps}</p>
           </section>
-          <TrialList card={card} announce={announce} />
+          <TrialList card={card} announce={announce} setNote={setNote} />
         </div>
       </div>
     </div>

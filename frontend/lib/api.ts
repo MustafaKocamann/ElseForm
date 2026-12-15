@@ -1,7 +1,18 @@
 import type { Detail, Filter, Page, Preview, Trial, TrialInput } from "./types";
+import { z } from "zod";
+
+const issues = z.array(
+  z.object({
+    field: z.enum(["note", "outcome", "card_id", "request_id", "request"]),
+    code: z.enum(["too_long", "too_short", "required", "invalid"]),
+  }),
+);
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly fields: z.infer<typeof issues> = [],
+  ) {
     super("HTTP " + status);
   }
 }
@@ -40,6 +51,12 @@ export function createApi(
       body: body ? JSON.stringify(body) : undefined,
     });
     if (response.status === 401) expire();
+    if (response.status === 422 && body) {
+      const value = await response.json().catch(() => null);
+      session?.throwIfAborted();
+      const result = issues.safeParse(value?.detail);
+      throw new ApiError(422, result.success ? result.data : []);
+    }
     if (!response.ok) throw new ApiError(response.status);
     const value: T = await response.json();
     session?.throwIfAborted();

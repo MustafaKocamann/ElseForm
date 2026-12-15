@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Detail, Trial } from "../../lib/types";
-import { useApi } from "../../lib/queries";
+import { useApi, removeInaccessible, unavailable } from "../../lib/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import { outcomes } from "../../lib/trial-schema";
 import { Button } from "../ui/Button";
 import { TrialForm } from "./TrialForm";
@@ -8,11 +9,14 @@ import { TrialForm } from "./TrialForm";
 export function TrialList({
   card,
   announce,
+  setNote,
 }: {
   card: Detail;
   announce: (message: string) => void;
+  setNote?: (value: string) => void;
 }) {
   const api = useApi();
+  const client = useQueryClient();
   const [mode, setMode] = useState<"initial" | "writing" | "finished">(
     "initial",
   );
@@ -21,6 +25,8 @@ export function TrialList({
   const [loading, setLoading] = useState(false);
   const labels = outcomes[card.category];
   function finish(row?: Trial) {
+    if (unavailable(client, card.id)) return;
+    setNote?.("");
     if (row) {
       setPage((prev) => ({
         ...prev,
@@ -36,6 +42,7 @@ export function TrialList({
     setLoading(true);
     try {
       const next = await api.trials(card.id, page.next_cursor);
+      if (unavailable(client, card.id)) return;
       setPage((prev) => ({
         ...next,
         items: [
@@ -45,7 +52,8 @@ export function TrialList({
         ],
       }));
       announce("Önceki denemeler yüklendi.");
-    } catch {
+    } catch (error) {
+      if (removeInaccessible(client, card.id, error)) return;
       announce("Denemeler yüklenemedi. Tekrar dene.");
     } finally {
       setLoading(false);
@@ -54,7 +62,16 @@ export function TrialList({
   return (
     <>
       {mode === "writing" ? (
-        <TrialForm card={card} onCancel={() => finish()} onSuccess={finish} />
+        <TrialForm
+          card={card}
+          onCancel={() => finish()}
+          onSuccess={finish}
+          setNote={setNote}
+          onRefresh={(detail) => {
+            setPage(detail.trials);
+            setTried(detail.has_tried);
+          }}
+        />
       ) : (
         <Button
           className="justify-self-start"

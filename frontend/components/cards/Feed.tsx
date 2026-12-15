@@ -1,7 +1,7 @@
 "use client";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
-import { useApi } from "../../lib/queries";
+import { useApi, visiblePage } from "../../lib/queries";
 import type { Filter } from "../../lib/types";
 import { CategoryFilter } from "./CategoryFilter";
 import { CardList } from "./CardDetailDialog";
@@ -19,7 +19,8 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
   const list = useInfiniteQuery({
     queryKey: ["cards", filter],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => api.cards(filter, pageParam, signal),
+    queryFn: async ({ pageParam, signal }) =>
+      visiblePage(client, await api.cards(filter, pageParam, signal)),
     getNextPageParam: (page) => page.next_cursor,
   });
   const pending = useRef(false);
@@ -69,7 +70,7 @@ export function Feed({ initialFilter }: { initialFilter: Filter }) {
       const page = await api.cards(filter, null);
       if (version.current !== request) return;
       client.setQueryData(["cards", filter], {
-        pages: [page],
+        pages: [visiblePage(client, page)],
         pageParams: [null],
       });
       const area = root.current?.closest(".page-scroll");

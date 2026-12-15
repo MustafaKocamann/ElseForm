@@ -1,19 +1,21 @@
 "use client";
 import { useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useApi } from "../../lib/queries";
+import { useApi, visiblePage } from "../../lib/queries";
 import { CardList } from "./CardDetailDialog";
 import { Button } from "../ui/Button";
 import { StatusMessage } from "../ui/StatusMessage";
 
 export function SavedList() {
   const api = useApi();
+  const client = useQueryClient();
   const [message, announce] = useState("");
   const list = useInfiniteQuery({
     queryKey: ["saved"],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.saved(pageParam),
+    queryFn: async ({ pageParam }) =>
+      visiblePage(client, await api.saved(pageParam)),
     getNextPageParam: (page) => page.next_cursor,
   });
   const cards = list.data?.pages.flatMap((page) => page.items);

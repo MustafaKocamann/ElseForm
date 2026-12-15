@@ -1,8 +1,8 @@
 # ElseForm · Security Implementation Plan
 
-**15 Aralık 2026 · Faz 3B sonrası · Uygulama için açık onay bekleniyor.**
+**15 Aralık 2026 · Faz 3B sonrası · Uygulama onaylandı.** [İlerleme ve doğrulama kayıtları](../STATUS.md)
 
-[Bağımsız incelemenin §1’inde](security-gap-analysis-review.md) doğrulanan üç uyumsuzluk kapsamdadır. İncelenen `ff56a8c` ile planın ilk sürümü `8257fcd` arasında uygulama, test ve CI kodu değişmedi. Aşağıdaki güvenlik testleri henüz çalıştırılmadı. Üç bulgu da açık.
+[Bağımsız incelemenin §1’inde](security-gap-analysis-review.md) doğrulanan üç uyumsuzluk kapsamdadır. İncelenen `ff56a8c` ile planın ilk sürümü `8257fcd` arasında uygulama, test ve CI kodu değişmedi.
 
 | Sıra | Görev ve kanıt sınırı | Bağımlılık |
 | --- | --- | --- |
@@ -19,10 +19,10 @@
 [AGENTS.md](../../AGENTS.md) uyarınca GA-01 (özel veri çıktısı) ve GA-02 (erişim ve izolasyon) ayrı **High** işlerdir. GA-12’de salt okuma **Low** (plan → kontrol → sonucu doğrulama). Birleştirme yetkisini etkileyen depo ayarı **High** olarak ele alınır. Bu sınıflar değişiklik riskini gösterir.
 
 1. Her High görev için Elephant tasarımı → bağımsız Goldfish incelemesi → kanıta göre Resolve → güncel kapsama açık insan onayı → uygulama → test. Kritik inceleme bulgusu açıkken başlama. Onayı görev ID’si ve plan sürümüyle kaydet.
-2. Bu aşama planla sınırlı. Kod, test ve ayar değişikliği bekler. Paylaşılan depo ayarı, push ve PR açma için ayrıca açık izin gerekir.
+2. Paylaşılan depo ayarı, push ve PR açma için ayrıca açık izin gerekir. Yalnız GA-12 dal kuralı için ek izin verildi.
 3. [Test politikasına](../TESTING.md) göre GA-01 ve GA-02’de önce hatayı yeni testle göster. Mevcut testleri koru. Düzeltme sonrası aynı testi ve ilgili paket kontrollerini çalıştır. [Güvenlik politikası](../../SECURITY.md) uyarınca yalnız sentetik veri kullan. Her ID için commit, ortam, beklenen ve gözlenen sonuç, doğrulayan kişi ve eksik kanıtı `docs/STATUS.md` içinde kaydet. Hassas değerleri kaydetme.
 
-**EGM durumu · 15 Aralık 2026.** Elephant taslağı `8257fcd` üzerinden üç bağımsız Goldfish incelemesi tamamlandı. Resolve aşamasında GA-01 için karma hatalar ve davet koşulu, GA-02 için ayrı sorgu istemcileri, notun korunması ve 409 sonrası davranış, GA-12 için uzak kanıt türleri netleştirildi. Sıradaki adım güncel plana açık insan onayı.
+**EGM durumu · 15 Aralık 2026.** Elephant taslağı `8257fcd` üzerinden üç bağımsız Goldfish incelemesi tamamlandı. Resolve aşamasında GA-01 için karma hatalar ve davet koşulu, GA-02 için ayrı sorgu istemcileri, notun korunması ve 409 sonrası davranış, GA-12 için uzak kanıt türleri netleştirildi. Kullanıcı `ed7b40a` sürümünün uygulanmasını onayladı.
 
 ### GA-01 · Reddedilen girdiyi 422 yanıtından çıkar
 

@@ -1,14 +1,15 @@
+import { useQuery, skipToken, useQueryClient } from "@tanstack/react-query";
+import type { Preview } from "../../lib/types";
 import {
-  useQuery,
-  skipToken,
-  useQueryClient,
-  type InfiniteData,
-} from "@tanstack/react-query";
-import type { Preview, Page } from "../../lib/types";
-import { useApi } from "../../lib/queries";
+  useApi,
+  syncSaved,
+  type BookmarkState,
+  removeInaccessible,
+  unavailable,
+  unavailableMessage,
+} from "../../lib/queries";
 import { ApiError } from "../../lib/api";
 
-type State = { saved: boolean; busy: boolean };
 export function BookmarkButton({
   card,
   announce,
@@ -19,13 +20,17 @@ export function BookmarkButton({
   const api = useApi();
   const client = useQueryClient();
   const queryKey = ["bookmark", card.id];
-  const { data = { saved: card.is_saved, busy: false } } = useQuery<State>({
-    queryKey,
-    initialData: { saved: card.is_saved, busy: false },
-    queryFn: skipToken,
-    gcTime: Infinity,
-  });
-  const read = () => client.getQueryData<State>(queryKey);
+  const { data = { saved: card.is_saved, busy: false } } =
+    useQuery<BookmarkState>({
+      queryKey,
+      initialData: { saved: card.is_saved, busy: false },
+      queryFn: skipToken,
+      gcTime: Infinity,
+    });
+  const read = () =>
+    unavailable(client, card.id)
+      ? undefined
+      : client.getQueryData<BookmarkState>(queryKey);
   const set = (saved: boolean, busy: boolean) =>
     client.setQueryData(queryKey, { saved, busy });
   async function toggle() {
@@ -39,10 +44,26 @@ export function BookmarkButton({
       try {
         confirmed = (await api.bookmark(card.id, wanted)).is_saved;
       } catch (error) {
-        if (!(error instanceof ApiError) || error.status >= 500) {
+        if (removeInaccessible(client, card.id, error, true)) {
+          announce(unavailableMessage);
+          return;
+        }
+        const denied = error instanceof ApiError && error.status === 403;
+        if (denied || !(error instanceof ApiError) || error.status >= 500) {
           try {
             confirmed = (await api.detail(card.id)).is_saved;
-          } catch {
+            if (denied) {
+              if (read()) {
+                syncSaved(client, card, confirmed);
+                announce("Kayıt değişikliği reddedildi.");
+              }
+              return;
+            }
+          } catch (checkError) {
+            if (removeInaccessible(client, card.id, checkError)) {
+              announce(unavailableMessage);
+              return;
+            }
             if (read()) {
               set(confirmed, false);
               announce("Kayıt durumu doğrulanamadı.");
@@ -53,7 +74,7 @@ export function BookmarkButton({
           set(confirmed, false);
           announce("Kayıt değiştirilemedi.");
           return;
-        }
+        } else return;
       }
       const latest = read();
       if (!latest) return;
@@ -61,30 +82,7 @@ export function BookmarkButton({
         wanted = latest.saved;
         continue;
       }
-      set(confirmed, false);
-      client.setQueryData<InfiniteData<Page<Preview>>>(["saved"], (old) => {
-        if (!old) return old;
-        const present = old.pages.some((page) =>
-          page.items.some((item) => item.id === card.id),
-        );
-        if (confirmed === present) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page, index) => {
-            if (confirmed)
-              return index === 0
-                ? {
-                    ...page,
-                    items: [{ ...card, is_saved: true }, ...page.items],
-                  }
-                : page;
-            return {
-              ...page,
-              items: page.items.filter((item) => item.id !== card.id),
-            };
-          }),
-        };
-      });
+      syncSaved(client, card, confirmed);
       announce(
         confirmed !== latest.saved
           ? "Kayıt değiştirilemedi."
