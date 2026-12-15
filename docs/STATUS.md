@@ -1,9 +1,12 @@
 # ElseForm — Proje durumu
 
-**16 Aralık 2026 · Faz 4A hazırlığı**
+**16 Aralık 2026 · Faz 4A · Davet ve hesap**
 
-- `b2d67a8` üzerinden `phase-4a/invitations-account` dalı açıldı. [Davet ve hesap planı](PLAN.md#4a--davet-ve-hesap) bağımsız inceleme sonrası güncellendi. Aynı sayfada davet değişimi, CSRF başlığından bağımsız çerez kontrolü ve geç yanıtın yeni hesap önbelleğine etkisi ayrı sınanacak.
-- Mevcut 49 Vitest testi geçti. Uygulama ve yeni testler için güncel planın insan onayı bekleniyor. Kalıcı kart taslağı 4B’de. Push kullanıcıda, bu dal için GA-12 henüz sınanmadı.
+- Kullanıcı bağımsız incelemeden geçen [4A planını](PLAN.md#4a--davet-ve-hesap) (`b43e38a`) onayladı. Dal `phase-4a/invitations-account`, başlangıç `b2d67a8`.
+- `08818cf` · [Davet formu](../frontend/components/auth/InviteGate.tsx) aynı sayfada açılan ikinci bağlantıyı kaçırıyordu. [Chromium testi](../frontend/e2e/invite.spec.ts) düzeltmeden önce belirtecin URL’de kaldığını gösterdi. Form artık son bağlantıyı okuyor, adı sıfırlıyor ve URL’yi temizliyor. [Sentetik davetler](../backend/tests/seed.py) ve [tarayıcı yardımcısı](../frontend/e2e/accounts.ts) süre aşımını da destekliyor.
+- `29b993d` ve `ab0fb38` · [API testi](../backend/tests/test_auth.py) reddedilen davetin oturumu koruduğunu, başarılı hesap değişiminde eski çerezin CSRF başlığı olmadan 200’den 401’e geçtiğini doğruladı. [İki sekmede](../frontend/e2e/session.spec.ts) gönderilmemiş deneme notu ve özel liste, [bileşen testinde](../frontend/tests/session.test.tsx) gecikmiş başarılı yanıt yeni hesaba taşınmadı. Sunucu ve veri modeli değişmedi.
+- Doğrulama · Geçici PostgreSQL ile 13 pytest, 50 Vitest, kilit dosyası kontrolü, Ruff, ty, ESLint, Prettier, TypeScript ve Compose üretim derlemesi geçti. İki işçili ilk tam Chromium koşusunda mevcut hesap değişimi testi ikinci sekme açılırken zaman aşımına uğradı (46/47). Diğer kontroller bittikten sonra aynı ayarlarla 47/47 geçti. Uzak CI henüz çalışmadı.
+- Sonraki adım kullanıcı push işleminin ardından PR’da GA-12 sonucunu doğrulamak. 4B öncesinde fotoğraf sınırları ve görsel bilgi kararı açık. Kalıcı kart taslağı ve depolama hataları 4B kapsamında.
 
 **15 Aralık 2026 · Güvenlik uygulaması**
 
