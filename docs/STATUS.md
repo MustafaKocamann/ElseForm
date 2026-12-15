@@ -1,10 +1,14 @@
 # ElseForm — Proje durumu
 
-**15 Aralık 2026 · Güvenlik uygulama planı onay bekliyor**
+**15 Aralık 2026 · Güvenlik uygulaması**
+
+- Kullanıcı [ed7b40a planını](security/security-implementation-plan.md) GA-01 ve GA-02 için onayladı. GA-12 için yalnız GitHub Actions kaynaklı `CI result` kuralına ayrıca izin verdi. Push kullanıcıda.
+- **GA-12 · Kısmen doğrulandı.** Codex, GitHub’da 15 Aralık’ta önce korumasız `main` dalını ve [başarılı koşunun](https://github.com/MustafaKocamann/ElseForm/actions/runs/49253735254) kaynak kimliğini doğruladı. [29559425](https://github.com/MustafaKocamann/ElseForm/rules/29559425) sayılı etkin kuralı geri okudu. Yalnız `refs/heads/main`, `CI result`, uygulama 15368, muafiyet yok. Beş yerel CI testi geçti. Açık PR yok. Eksik, bekleyen, başarısız ve başarılı sonuçlarda birleşme davranışı ve güncel PR taramaları henüz doğrulanmadı.
+
+**15 Aralık 2026 · Güvenlik uygulama planı**
 
 - [Uygulama planı](security/security-implementation-plan.md) GA-01 için 422 yanıtını, GA-02 için erişim kaybında ekran ve not davranışını, GA-12 için ilk ilgili PR öncesinde zorunlu sonuç kuralını ele alıyor. GA-03 ve sonraki fazlar kapsam dışında.
 - Üç bağımsız Goldfish incelemesinin ardından ayrı sorgu istemcileri, çıkış koruması ve kabul kanıtları netleştirildi. İnceleme kapsamı, kaynak yolları ve belge bağlantıları doğrulandı. Kod, test ve depo ayarı değişmedi. Uygulama testleri çalıştırılmadı.
-- Sıradaki adım güncel plana açık insan onayı. Paylaşılan depo ayarı ayrıca izin gerektiriyor. Üç bulgu da açık.
 
 **15 Aralık 2026 · Bağımsız güvenlik incelemesi**
 
