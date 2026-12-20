@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**20 Aralık 2026 · Faz 4B.1 · High risk**
+
+[Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) `eeee507` üzerinde beş aşamada tamamlandı. Raporlar `8569910` ile kaydedildi. [Plan taslağı](PLAN.md#4b--fotoğraf-ve-kart-oluşturma) bakım ve yazma yarışını, eski dosyaların korunmasını, tekrar temizliğini ve F1–F5 düzeneklerini ele alıyor. Bağlantılar ve Git farkı kontrol edildi. Kod değişmedi, uygulama testleri çalıştırılmadı. Yeni taslak yeniden incelenmedi. Fotoğraf politikası, eşitlik, alternatif metin ve bakım yöntemi açık. Sıradaki adım güncel plan ve kararlar için insan onayı. GA-12 uzak doğrulaması kullanıcı push işlemini bekliyor.
+
 **16 Aralık 2026 · Faz 4A · Davet ve hesap**
 
 - Kullanıcı bağımsız incelemeden geçen [4A planını](PLAN.md#4a--davet-ve-hesap) (`b43e38a`) onayladı. Dal `phase-4a/invitations-account`, başlangıç `b2d67a8`.
