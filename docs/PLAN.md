@@ -201,7 +201,7 @@ FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kayna�
 
 ### 4B · Fotoğraf ve kart oluşturma
 
-**20 Aralık 2026 · 4B.1 · High risk · [Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) sonrası taslak.** Güvenilmeyen dosyalar, özel içerik erişimi ve PostgreSQL ile dosya deposunun ayrı ayrı başarısız olabilmesi nedeniyle risk yüksek. İncelenen sürüm `eeee507`. Aşağıdaki düzeltmeler henüz yeniden incelenmedi. Uygulama onayı bekliyor.
+**20 Aralık 2026 · 4B.1 · High risk · [Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) sonrası taslak.** Güvenilmeyen dosyalar, özel içerik erişimi ve PostgreSQL ile dosya deposunun ayrı ayrı başarısız olabilmesi nedeniyle risk yüksek. İncelenen sürüm `eeee507`. [Yeniden inceleme](reviews/4b1/88aed07/consolidated_review_report.md) `88aed07` üzerinde tamamlandı. İki yeni silme riski giderilmeden ve açık insan onayı alınmadan uygulamaya geçilmez.
 
 #### Fotoğraf politikası ve alternatif metin
 

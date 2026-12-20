@@ -2,7 +2,7 @@
 
 **20 Aralık 2026 · Faz 4B.1 · High risk**
 
-[Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) `eeee507` üzerinde beş aşamada tamamlandı. Raporlar `8569910` ile kaydedildi. [Plan taslağı](PLAN.md#4b--fotoğraf-ve-kart-oluşturma) bakım ve yazma yarışını, eski dosyaların korunmasını, tekrar temizliğini ve F1–F5 düzeneklerini ele alıyor. Bağlantılar ve Git farkı kontrol edildi. Kod değişmedi, uygulama testleri çalıştırılmadı. Yeni taslak yeniden incelenmedi. Fotoğraf politikası, eşitlik, alternatif metin ve bakım yöntemi açık. Sıradaki adım güncel plan ve kararlar için insan onayı. GA-12 uzak doğrulaması kullanıcı push işlemini bekliyor.
+[4B.1 yeniden incelemesi](reviews/4b1/88aed07/consolidated_review_report.md) beş aşamada tamamlandı (`e041aac`). [Plan](PLAN.md#4b--fotoğraf-ve-kart-oluşturma) `88aed07` sürümünde fotoğraf sınırları, eşitlik, alternatif metin ve bakım yöntemini onaylı olarak kaydediyor. Önceki 24 Blocker ve Major bulgusunun 20’si taslakta giderildi, 4’ü kısmen giderildi. Bakım bağlantısının kopması ve anlık temizlemede dosya sahipliğinin kanıtlanamaması iki yeni silme riski doğuruyor. Sıradaki adım açık bulguları taslakta giderip güncel plan için açık insan onayı almak. Rapor bağlantıları ve bulgu kapsamı kontrol edildi. Kod değişmedi, F1–F5 çalıştırılmadı. GA-12 uzak doğrulaması kullanıcı push işlemini bekliyor.
 
 **16 Aralık 2026 · Faz 4A · Davet ve hesap**
 
