@@ -23,13 +23,21 @@ docker compose exec -T api alembic upgrade head
 
 Oturum açılmadan ana sayfa bağlantı durumunu gösterir. Davet adresi `/invite#<belirteç>` biçimindedir. Belirteç ilk açılışta adresten kaldırılır ve yalnızca açık kabulde kullanılır. Yerel sunucu oturumu en fazla 24 saat sürer. `WEB_ORIGIN` tarayıcının tam adresiyle eşleşmelidir. HTTPS için çerezde Secure etkinleşir. Normal kurulum örnek kart veya davet oluşturmaz.
 
+### Özel fotoğraf deposu
+
+`photos` volume’unu yalnız API, `/app/photos` altında kullanır. Yeni kurulumda imaj UID 10001 için `v1/` oluşturur. Fotoğraf yazma ve bakım yerel Linux dosya sistemi, dizin üzerinde `flock` ve üzerine yazmadan atomik taşıma gerektirir. Aynı depoya erişen tüm yazıcılar aynı PostgreSQL veritabanını ve [servisi](backend/app/services/images.py) kullanmalıdır. Yeni yükleme uçları bu aşamanın dışında.
+
+**Eski kurulumda ilk bağlamadan önce** yazmayı durdurun. İki tablodaki tüm dolu `photo_key` değerlerini önceki özel dizinin envanteriyle karşılaştırın. Eski kök dosyalarının normal WebP olduğunu ve yedekteki baytlarla eşleştiğini denetleyin. Bağlantı, eksik dosya veya ayrılmış `v1/` alanıyla çakışma varsa geçişi durdurun. Bağlanan volume eski içeriği gizleyebilir. Eski dosyaları aynı adlarla koruyun ve yeni bağlamada baytları tekrar karşılaştırmadan yazmayı açmayın. Geri dönüşte volume’u ve yeni anahtarları okuyabilen sürümü koruyun.
+
+**Bakım** için önce veritabanı ve volume eşleşmesini doğrulayın. Çökme, belirsiz commit veya silme hatası sonrasında sistem yöneticisi `docker compose exec -T api python -m app.services.images cleanup` çalıştırabilir. Bu komut yalnız `v1/` altındaki yönetilen, iki tabloda da karşılığı olmayan normal dosyaları kalıcı olarak siler. Tarama yazıcıları bekletir. Çıktıda silinen ve silinemeyen dosya sayıları bulunur. Komut başarısız olursa erişimi düzelttikten sonra baştan çalıştırın. Süreye göre veya dosya adıyla elle temizlik yapmayın.
+
 Servisleri durdurmak için `docker compose stop` kullanın. Veriler `postgres_data` volume'unda kalır. Web ve API imajları Alpine tabanlıdır. uv, pip ve npm yalnızca derleme sırasında kullanılır. Paket komutlarını yerel geliştirme ortamında çalıştırın.
 
 ## Geliştirme ve kontroller
 
 ### Backend
 
-`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. FastAPI TestClient, HTTPX 2 kullanır. İlk Alembic migration’ı boş veritabanında uygulanır ve modellerle karşılaştırılır.
+`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. Fotoğraf testinde pytest ayrıca rastgele adlı ayrı bir Compose projesi, geçici bir yerel port ve özel test volume’u kullanır. Linux senaryoları API imajında standart girdiden çalışır. Test sonunda yalnız o projenin verileri kaldırılır. FastAPI TestClient, HTTPX 2 kullanır. İlk Alembic migration’ı boş veritabanında uygulanır ve modellerle karşılaştırılır.
 
 ```sh
 uv lock --check

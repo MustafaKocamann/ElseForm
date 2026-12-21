@@ -12,3 +12,7 @@ def database_url() -> URL:
         port=int(os.getenv("POSTGRES_PORT", "5432")),
         database=os.getenv("POSTGRES_DB", "elseform"),
     )
+
+
+def photo_dir() -> str:
+    return os.getenv("CARD_PHOTO_DIR", "/app/photos")

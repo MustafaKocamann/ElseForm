@@ -1,13 +1,14 @@
-import os
-from pathlib import Path
+from typing import BinaryIO
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from starlette.types import Receive, Scope, Send
 
 from app.auth import Actor, Database
 from app.models import Bookmark, Trial, User
 from app.schemas import Category, Detail, Page, Preview, TrialView
+from app.services import images
 from app.services.cards import cards, preview, published, trials
 
 router = APIRouter(prefix="/api/cards")
@@ -56,11 +57,44 @@ def history(
     return trials(db, published(db, card_id), cursor)
 
 
-@router.get("/{card_id}/photo")
-def photo(card_id: int, db: Database, actor: Actor) -> FileResponse:
+class PhotoResponse(StreamingResponse):
+    def __init__(self, file: BinaryIO):
+        self.file = file
+        super().__init__(self.chunks(), media_type="image/webp")
+
+    def chunks(self):
+        try:
+            while data := self.file.read(65536):
+                yield data
+        except OSError:
+            raise images.StorageError from None
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.file.close()
+
+
+@router.get(
+    "/{card_id}/photo",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "content": {
+                "image/webp": {"schema": {"type": "string", "format": "binary"}}
+            }
+        },
+        401: {"description": "Authentication required"},
+        404: {"description": "Photo unavailable"},
+        503: {"description": "Temporary storage failure"},
+    },
+)
+def photo(card_id: int, db: Database, actor: Actor) -> PhotoResponse:
     card = published(db, card_id)
-    root = Path(os.getenv("CARD_PHOTO_DIR", "/app/photos")).resolve()
-    path = (root / card.photo_key).resolve()
-    if path.parent != root or path.suffix != ".webp" or not path.is_file():
-        raise HTTPException(404)
-    return FileResponse(path, media_type="image/webp")
+    try:
+        return PhotoResponse(images.open_photo(card.photo_key))
+    except images.MissingPhoto:
+        raise HTTPException(404) from None
+    except images.StorageError:
+        raise HTTPException(503, detail="unavailable") from None
