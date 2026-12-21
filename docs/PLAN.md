@@ -201,7 +201,7 @@ FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kayna�
 
 ### 4B · Fotoğraf ve kart oluşturma
 
-**21 Aralık 2026 · 4B.1 · High risk · [Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) sonrası taslak.** Güvenilmeyen dosyalar, özel içerik erişimi ve PostgreSQL ile dosya deposunun ayrı ayrı başarısız olabilmesi nedeniyle risk yüksek. İncelenen sürüm `eeee507`. [Yeniden inceleme](reviews/4b1/88aed07/consolidated_review_report.md) `88aed07` üzerinde tamamlandı. [Elephant değerlendirmesi](reviews/4b1/88aed07/goldfish_review_report.md) sonrasında iki silme riski için taslak güncellendi. [Hedefli Goldfish doğrulaması ve Elephant kararları](reviews/4b1/4361180/goldfish_review_report.md) sonrasında iki silme riski için açık kritik tasarım bulgusu kalmadı. Uygulama onayı yok.
+**21 Aralık 2026 · 4B.1 · High risk · [Bağımsız EGM incelemesi](reviews/4b1/consolidated_review_report.md) sonrası uygulama.** Güvenilmeyen dosyalar, özel içerik erişimi ve PostgreSQL ile dosya deposunun ayrı ayrı başarısız olabilmesi nedeniyle risk yüksek. İncelenen sürüm `eeee507`. [Yeniden inceleme](reviews/4b1/88aed07/consolidated_review_report.md) `88aed07` üzerinde tamamlandı. [Elephant değerlendirmesi](reviews/4b1/88aed07/goldfish_review_report.md) sonrasında iki silme riski için taslak güncellendi. [Hedefli Goldfish doğrulaması ve Elephant kararları](reviews/4b1/4361180/goldfish_review_report.md) sonrasında iki silme riski için açık kritik tasarım bulgusu kalmadı. Kullanıcı 21 Aralık’ta revizyon 9 için uygulama onayı verdi. Güncel sonuçlar [STATUS](STATUS.md) içinde.
 
 #### Fotoğraf politikası ve alternatif metin
 
@@ -237,9 +237,9 @@ FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kayna�
 | 4B.3 | 4B.1 üzerine isteğe bağlı deneme fotoğrafı, yetkili okuma, geçmiş ve detay yanıtları, fotoğrafsız istemci uyumu ve tekrar gönderimi. |
 | 4B.4 | Kart ve deneme formları, Kartlarım, fotoğraf seçimi ve kaldırma, alternatif metnin sunumu, oturuma özel taslak ve [K4–K5](design/PRODUCT_DESIGN_SPEC.md) tarayıcı testleri. İnceleme, ret sonrası yeniden gönderim ve arşiv 4C’de. |
 
-#### 4B.1 · Teknik taslak
+#### 4B.1 · Teknik plan
 
-**Başlangıç** · `phase-4a/invitations-account`, `ecc5708`. Aşağıdaki uygulama adımları inceleme önerisidir.
+**Başlangıç** · `phase-4a/invitations-account`, `ecc5708`. Onaylanan teknik plan `b85a4fa` sürümündedir. Şema ve yükleme uçları bu fazda değişmez.
 
 | Alan | Mevcut durum ve planlanan etki |
 |---|---|
@@ -248,7 +248,7 @@ FastAPI ve Pydantic’in ürettiği OpenAPI şeması HTTP sözleşmesinin kayna�
 | Yazma | Kart oluşturma rotası henüz yok. [Deneme POST’u](../backend/app/routers/trials.py) JSON alıyor. [Şemalarda](../backend/app/schemas.py) `TrialInput` ve `TrialView` fotoğraf taşımıyor. 4B.1 yazma API’sini değiştirmez. Fotoğraf GET yanıtlarını OpenAPI’ye işle. 4B.2–3 için aday taşıma biçimi `multipart/form-data`. Oturum, Origin ve CSRF kontrollerini koru. Dosya hatalarını [GA-01](security/security-implementation-plan.md) izin listesi ve OpenAPI ile birlikte tanımla. Yazarın eşdeğerlik beyanını ve alternatif metni doğrula. 413, 422 ve 503 yanıtlarını ayır. |
 | Depolama | [Compose](../compose.yaml) yalnız PostgreSQL için volume tanımlıyor. [Backend bağımlılıklarında](../backend/pyproject.toml) Pillow yok. Onaydan sonra Pillow’u bağımlılıklara ekle ve `backend/uv.lock` dosyasını güncelle. Depo kökünü `backend/app/config.py` üzerinden yönet. API kullanıcısının yazma iznini ve yeniden başlatmada kalıcılığı doğrula. Web sürecine bağlama. |
 
-**Önerilen servis sınırı** · `prepare(stream, policy)` temizlenmiş, boyutu sınırlı çıktı ile özgün dosyanın SHA-256 özetini üretir. `store(db, prepared)` geçici dosyayı ve son anahtarı yönetir. `open_photo(key)` açık dosya ile doğrulanmış MIME döndürür. `store` yalnız son dosyayı çakışmasız oluşturduğunda anahtar ve dosya kimliğini taşıyan, o çağrıya özel bir nesne döndürsün. `discard_unbound(db, created)` yalnız bu nesneyle çalışsın. Düz anahtar veya istemci girdisi sahiplik kanıtı değildir. Hiçbiri iş kaydını commit etmez. Bayt aşımı, diğer geçersiz girdiler, dolu kapasite, eksik görsel ve depo arızası ayrı servis hatalarıdır. Yeni yükleme uçlarının HTTP hata eşlemesi 4B.2–3’e kalır.
+**Servis sınırı** · Sabit PoC politikasıyla `prepare(stream)` temizlenmiş, boyutu sınırlı çıktı ile özgün dosyanın SHA-256 özetini üretir. `store(db, prepared)` geçici dosyayı ve son anahtarı yönetir. `open_photo(key)` doğrulanmış açık dosyayı döndürür. Kart rotası yalnız `image/webp` sunar. `store` yalnız son dosyayı çakışmasız oluşturduğunda anahtar ve dosya kimliğini taşıyan, o çağrıya özel bir nesne döndürsün. `discard_unbound(db, created)` yalnız bu nesneyle çalışsın. Düz anahtar veya istemci girdisi sahiplik kanıtı değildir. Hiçbiri iş kaydını commit etmez. Bayt aşımı, diğer geçersiz girdiler, dolu kapasite, eksik görsel ve depo arızası ayrı servis hatalarıdır. Çağıran `closing(store(...))` ile kanıtı her çıkışta kapatır. `key_for(db)` anahtarı yalnız ilk işlemde verir. Silmeden önce yeni işlem, ilk işlemin bitişini `pg_xact_status` ile de doğrular. Yeni yükleme uçlarının HTTP hata eşlemesi 4B.2–3’e kalır.
 
 **Uygulama sırası ve sorumluluklar**
 
@@ -281,7 +281,7 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 
 **Geçiş kontrolü** · Volume bağlanmadan önce iki tablodaki eski anahtarları ve mevcut depoyu karşılaştır. Eksik dosya, bağlantı veya `v1/` çakışmasında geçişi durdur. Yeni bağlama eski içeriği gizleyebilir. Eski normal dosyaların aynı baytlarla okunabildiğini doğrulamadan yazmayı açma.
 
-**4B.1 kabul testleri** · Onaydan sonra çalıştırılacak. Yeni POST uçları açılmadan yazma ve geri alma senaryolarını servis düzeyinde gerçek PostgreSQL ve geçici depo ile sına.
+**4B.1 kabul testleri** · [Görsel](../backend/tests/test_images.py), [GET](../backend/tests/test_cards.py), [Linux](../backend/tests/photo_cases.py) ve [Compose](../backend/tests/test_photo_persistence.py) kontrolleri. Yeni POST uçları açılmadan yazma ve geri alma senaryolarını servis düzeyinde gerçek PostgreSQL ve geçici depo ile sına.
 
 | Kimlik | Girdi ve gözlenebilir sonuç |
 |---|---|
@@ -296,18 +296,18 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 
 **F5 düzeneği** · [Test veritabanında](../backend/tests/conftest.py) yazarı önce commit et. Aynı veritabanına iki bağımsız SQLAlchemy bağlantısı ve oturumu aç. Beklemeleri süreyle sınırla. Test çağırıcısı gerçek `prepare` ve `store` işlevleriyle iki farklı anahtar yazsın. Dosyalar hazır olunca iki oturumu aynı yazar ve `request_id` ile kart eklemeye bırak. Kazanan kaybedeni beklemeden commit etsin. Kaybeden rollback sonrası yeni işlemde paylaşımlı yazıcı kilidini alıp iki tablodaki referansları kontrol etsin. Gerçek `discard_unbound` ile yalnız kaybedenin dosyasını kaldır. Ardışık tekrarda test çağırıcısı aynı sentetik girdiyi yeniden işlesin, önceki satırı döndürüp yeni bağlanmamış çıktıyı temizlesin. Tek satır, tek dosya ve ilk baytlar kalsın. Bu test kalıcı özet karşılaştırmasını kanıtlamaz. Ayrı testte ilk yazıcı henüz satırı bağlamadan ikinciye aynı dosya adını zorla. Aynı senaryoyu geçici ad çakışmasıyla yinele. İkincinin çakışan ad için oluşturma kanıtı alamadığını, yalnız anahtarla temizlik yapamadığını ve ilk dosyanın commit sonrasında değişmediğini doğrula. Kart ve deneme için ayrı ayrı, dosyası eksik bağlı anahtarı üretmeye zorla. Yayım reddedilmeli ve dosya eksik kalmalı. Kart için GET hâlâ 404 vermeli. Son olarak rollback sonrası ilk tanıtıcı açıkken bakım sahipsiz dosyayı kaldırsın. Çakışma enjeksiyonuyla ikinci yazıcı aynı adla farklı dosya oluştursun. Henüz iki tabloda da referans yokken ilk kanıtla temizliği dene. Eski tanıtıcı kapanmalı, ikinci dosyanın baytları bağlama öncesi ve commit sonrası aynı kalmalı.
 
-**Kalıcılık** · [E2E yapılandırması](../compose.e2e.yaml) örnekleri salt okunur bağlar. Önerilen `backend/tests/test_photo_persistence.py` ana makineden ayrı proje adı ve izole PostgreSQL ile yalnız `db` ve `api` servislerini çalıştırsın. Tüm Compose komutlarında aynı ayrı proje adını açıkça kullan. Ana Compose 8000 portunu sabit yayımlar. Port doluysa mevcut servise bağlanmadan testi durdur. Özel volume’u yalnız API’ye `/app/photos` altında bağla. [İmajda](../backend/Dockerfile) UID 10001 için dizin sahipliğini hazırla. Migration sonrası test dosyaları içermeyen imaja `docker compose -p <test-projesi> exec -T api python -` ile standart girdiden uygulama modellerini kullanan test çağırıcısını ver. [Davet yardımcısındaki](../backend/tests/seed.py) gibi sentetik kullanıcı ve davet oluştur. Yayımlanmış kartı ve işlenmiş dosyayı hazırla. Yapılandırılmış Origin ile `/api/invites/accept` üzerinden oturum aç. Çerezi koruyarak GET sonucunu kaydet. Daveti ve oturum bilgilerini günlüğe yazma. Yalnız API konteynerini yeniden oluştur. Aynı karttan aynı baytları ve MIME değerini tekrar oku.
+**Kalıcılık** · [E2E yapılandırması](../compose.e2e.yaml) örnekleri salt okunur bağlar. Önerilen `backend/tests/test_photo_persistence.py` ana makineden ayrı proje adı ve izole PostgreSQL ile yalnız `db` ve `api` servislerini çalıştırsın. Tüm Compose komutlarında aynı ayrı proje adını açıkça kullan. Ana Compose 8000 portunu sabit yayımlar. Yerel 8000 portunun başka projeyle çakışmasını önlemek için testte yalnız 127.0.0.1 üzerinde Docker’ın seçtiği geçici portu kullan. Yeniden oluşturma sonrasında portu aynı test projesinden tekrar öğren. Özel volume’u yalnız API’ye `/app/photos` altında bağla. [İmajda](../backend/Dockerfile) UID 10001 için dizin sahipliğini hazırla. Migration sonrası test dosyaları içermeyen imaja `docker compose -p <test-projesi> exec -T api python -` ile standart girdiden uygulama modellerini kullanan test çağırıcısını ver. [Davet yardımcısındaki](../backend/tests/seed.py) gibi sentetik kullanıcı ve davet oluştur. Yayımlanmış kartı ve işlenmiş dosyayı hazırla. Yapılandırılmış Origin ile `/api/invites/accept` üzerinden oturum aç. Çerezi koruyarak GET sonucunu kaydet. Daveti ve oturum bilgilerini günlüğe yazma. Yalnız API konteynerini yeniden oluştur. Aynı karttan aynı baytları ve MIME değerini tekrar oku.
 
 **21 Aralık 2026 · Onaylanan 4B.1 kararları**
 
 - Anlık silmede dosya sahipliği kanıtı ve bakımda referans sorgularından önce sabit aday listesi zorunlu.
-- Küçültmede kısa kenarı en yakın tam piksele yuvarla ve en az 1 px tut. Plan önerisi olarak tam yarımda çift tam sayıyı seç (Python `round`). Küçük görselleri büyütme.
+- Küçültmede kısa kenarı en yakın tam piksele yuvarla ve en az 1 px tut. Tam yarımda çift tam sayıyı seç (Python `round`). Küçük görselleri büyütme.
 - Mevcut fotoğraf GET isteğinde eksik veya geçersiz dosya 404, yanıt öncesi geçici depolama arızası 503 verir.
 
 **Kapsam dışı**
 - Sonraki yazma paketlerine kalan kararlar, migration sorumlusu, özeti olmayan eski fotoğrafın tekrar yanıtı ve yalnız eşdeğerlik beyanı veya alternatif metin değiştiğinde eşitlik kuralıdır. Bunlar 4B.1 şema veya API değişikliği doğurmaz. Eski boş alan görsel eşdeğerliği kanıtlamaz.
 
-**İnceleme ve çıkış** · [Tehdit modeli](security/threat-model.md) ve birleşik rapordaki açık konularla birlikte güncellenen taslağı insan onayına sun. Kritik bulgular çözülüp açık onay alınmadan kodlamaya başlama. Uygulamada aşağıdaki backend kontrollerini ve izole Compose kalıcılık testini çalıştır. Geri dönüşte yazmayı durdur, mevcut anahtarları okuyabilen sürümü ve özel volume’u koru.
+**İnceleme ve çıkış** · [Tehdit modeli](security/threat-model.md) ve inceleme bulguları değerlendirildi. Onay sonrası backend kontrolleri ve izole Compose kalıcılık testi [STATUS](STATUS.md) içine kaydedildi. Geri dönüşte yazmayı durdur, mevcut anahtarları okuyabilen sürümü ve özel volume’u koru.
 
 #### 4B genel dosya ve bitiş kapsamı
 
@@ -316,8 +316,8 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 | İşlem | Dosyalar |
 |---|---|
 | Planlanan migration · 4B | `backend/migrations/versions/0002_photos.py`, `backend/tests/test_migrations.py` |
-| Değiştir · 4B.1 | `backend/app/config.py`, `backend/app/routers/cards.py`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/tests/test_cards.py`, `compose.yaml`, gerekirse `backend/Dockerfile` |
-| Oluştur · 4B.1 önerisi | `backend/app/services/images.py`, `backend/tests/test_images.py`, `backend/tests/test_photo_persistence.py` |
+| Değiştir · 4B.1 | `backend/app/config.py`, `backend/app/routers/cards.py`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/tests/test_cards.py`, `compose.yaml`, `compose.e2e.yaml`, `backend/Dockerfile` |
+| Oluştur · 4B.1 | `backend/app/services/images.py`, `backend/tests/test_images.py`, `backend/tests/photo_cases.py`, `backend/tests/test_photo_persistence.py` |
 | Oluştur · Form ve liste | `frontend/app/cards/new/page.tsx`, `frontend/app/mine/page.tsx`, `frontend/components/cards/CardForm.tsx`, `frontend/components/cards/MyCards.tsx`, `frontend/components/ui/PhotoInput.tsx` |
 | Oluştur · Doğrulama ve taslak | `frontend/lib/card-schema.ts`, `frontend/lib/card-draft.ts` |
 | Oluştur · Testler | `frontend/tests/card-form.test.tsx`, `frontend/tests/card-draft.test.tsx`, `frontend/e2e/card-creation.spec.ts` |
@@ -471,7 +471,7 @@ Playwright ile ilgili rotaları doğrudan URL, uygulama içi geçiş, yenileme v
 | Faz 2 başlangıcı | Yerel font lisansı, Türkçe glifler ve aktarım boyutu |
 | Faz 3 başlangıcı | [Metin sınırları ve sayfalama](SPEC.md#22-kart-ve-deneme-formları) onaylandı. Keşfet’te sayfa başına 12 kart, en çok iki otomatik ek sayfa, detayda ilk 5 deneme. |
 | Faz 3B öncesi | FastAPI sunucu oturumu, HttpOnly çerez ve CSRF koruması. Pilot için HTTPS ve Secure çerez. |
-| Faz 4B.1 uygulaması öncesi | Onaylı fotoğraf kararlarını içeren güncel High risk planını yeniden incele. Kritik bulguları gider ve uygulama için açık insan onayı al. |
+| Faz 4B.1 uygulaması öncesi | Onaylı fotoğraf kararlarını içeren güncel High risk planı incelendi. Revizyon 9 için uygulama onayı alındı. |
 | Faz 4C öncesi | Arşiv okuma ve saklama politikası, güvenlik nedeniyle kapatma yolu ve yetkisi. Yeni uç nokta varsayma. |
 | Faz 5 öncesi | Pilot sağlayıcısı, bütçe, HTTPS, yedekleme ve geri yükleme yöntemi |
 | Pilot öncesi | Katılımcılar, inceleme sorumlusu ve yedeği, denemeler için bildirim kanalı |

@@ -42,7 +42,7 @@ flowchart TD
 | API | Python, uv, FastAPI, Pydantic, Uvicorn | Tek backend içinde davet, kart, deneme, kayıt ve moderasyon modülleri. |
 | Veri | PostgreSQL, SQLAlchemy, Psycopg 3, Alembic | İşlem sınırları uygulama servislerinde. Şema değişiklikleri gözden geçirilmiş migration ile yapılır. |
 | Görsel | Pillow, özel dosya deposu | Biçim, boyut ve görsel içeriği doğrulanır. Konum bilgisi temizlenir. Veritabanında nesne anahtarı saklanır. |
-| Yerel ortam | Docker, Docker Compose | Web, API ve PostgreSQL. Görseller için API’ye bağlı özel volume başlangıç önerisidir. Pilot öncesi S3 uyumlu depolama sağlayıcısı değerlendirilir. |
+| Yerel ortam | Docker, Docker Compose | Web, API ve PostgreSQL. Görseller için yalnız API’ye bağlı özel yerel Linux volume’u kullanılır. Pilot öncesi S3 uyumlu depolama sağlayıcısı değerlendirilir. |
 | Otomasyon | GitHub Actions | Kod, veri, güvenlik ve davranış kontrolleri. Otomatik production deployment yok. |
 
 ### Oturum ve erişim
