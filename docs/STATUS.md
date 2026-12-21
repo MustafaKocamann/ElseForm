@@ -1,5 +1,11 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.2 High EGM · Uygulama onayı bekleniyor**
+
+- [Kart oluşturma API’si](PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için Elephant taslağını (`73a2314`) Goldfish temiz bağlamda inceledi. Elephant oturum, multipart, dosya temizliği ve rota bulgularını kabul etti. Kod tabanı ile taslak SHA’larını ayırdı. Güncel plan `2ffd192`. Yalnız PLAN ve STATUS değişti. Uygulama, migration ve yeni kabul testleri açık onay bekliyor.
+- Stabilizasyon tekrarında uv kilit, Ruff, biçim, Windows ve Linux ty, pytest 30/30, CI birim testleri 5/5, ESLint, Prettier, tip üretimi, tsc ve Vitest 50/50 geçti. Önceki imajlarla izole Compose ve Alembic ayağa kalktı. Derleme ve güvenlik taramaları önceki kayıttan alındı.
+- Chromium tek işçiyle 46/47 geçti. Hesap değişiminde ikinci sekmenin davet sayfasına geçişi 30 saniyelik test sınırını aştı (`card-access.spec.ts:102`). Yeni izole ortamda sınırlar değişmeden dosya 4/4 geçti. Kök neden açık. Önceki tam koşunun 47/47 sonucu bu tekrarda tek koşuda doğrulanamadı.
+
 **22 Aralık 2026 · Revizyon 10 · Stabilizasyon**
 
 Yerel `main`, `b2d67a8` üzerinden `origin/main` (`4687fe1`) ve yol haritasına (`33fcfc02cc460109192c8f2dbd170b948dcbd8cb`) doğrusal ilerledi. Kontrollerin kaynağı bu son SHA. Aradaki tek yerel commit PLAN ve STATUS belgelerini değiştirdi. #9–18 güncellemeleri `backend/uv.lock`, `frontend/package.json` ve `frontend/package-lock.json` ile sınırlı.
