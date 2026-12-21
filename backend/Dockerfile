@@ -1,4 +1,5 @@
 FROM python:3.13-alpine
+RUN apk upgrade --no-cache
 RUN python -m pip uninstall -y pip
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
