@@ -1,10 +1,25 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · Revizyon 10 · Stabilizasyon**
+
+Yerel `main`, `b2d67a8` üzerinden `origin/main` (`4687fe1`) ve yol haritasına (`33fcfc02cc460109192c8f2dbd170b948dcbd8cb`) doğrusal ilerledi. Kontrollerin kaynağı bu son SHA. Aradaki tek yerel commit PLAN ve STATUS belgelerini değiştirdi. #9–18 güncellemeleri `backend/uv.lock`, `frontend/package.json` ve `frontend/package-lock.json` ile sınırlı.
+
+- **Backend** · Python 3.13.7 ve uv 0.11.16 ile kilit, temiz kurulum, 44 paketin uyumluluğu, Ruff lint ve biçim, Windows ve Linux hedefli ty geçti.
+- **Web** · Node 24.14.0 ve npm 11.9.0 ile npm ci, ESLint, Prettier, tip üretimi, tsc, Vitest 50/50 ve Next.js 16.5.3 üretim derlemesi geçti. Next ve ESLint eklentisi aynı sürümde. npm ls çıktısındaki iki ek WASM paketi kilitte isteğe bağlı olarak kayıtlı.
+- **Regresyon** · Windows ortak pytest dizininde WinError 5 alındı. [README](../README.md) her koşuya özgü geçici dizini açıklar. Sonraki davet isteğinde bir okuma zaman aşımı görüldü. Sınırlar değişmeden tam tekrar 30/30 geçti. Bu koşu 13 Linux fotoğraf senaryosunu ve API yeniden oluşturulduğunda kalıcılığı kapsıyor.
+- **Docker ve migration** · İzole Compose yapılandırması, API (Python 3.13.18) ve web (Node 24.24.0) derlemeleri, üç sağlık kontrolü ve web imajında demo klasörünün bulunmadığı doğrulandı. Geçici PostgreSQL 17 üzerinde Alembic `0001 (head)` ve model karşılaştırması geçti. DNS kesintisi ve iki npm ECONNRESET sonrası web derlemesindeki `npm ci` adımına kilit özetleriyle doğrulanmış geçici BuildKit önbelleği bağlandı. Dockerfile ve kilitler değişmedi.
+- **Güvenlik** · uv audit ve npm audit bilinen açık bildirmedi. Gitleaks `b2d67a8..8f0de1f` aralığında sızıntı bulmadı. Trivy 0.77.0 her iki imajda sıfır HIGH/CRITICAL bildirdi. Kesilen veritabanı indirmesi GHCR üzerinden parçalar halinde tamamlandı ve OCI SHA-256 özeti doğrulandı.
+- **Bakım** · `8f0de1f` yalnız Docker Python major ve minor sürüm önerilerini dışlar. 3.14 proje kısıtıyla uyumsuz. Yama ve diğer ekosistem kuralları korundu. YAML karşılaştırması ve beş CI testi geçti.
+- **E2E** · `d8cff1d` ile [davet yardımcısı](../frontend/e2e/accounts.ts) için izole API seçimi eklendi. Varsayılan CI adı korunuyor. Lint, biçim, tip ve Vitest 50/50 tekrar geçti. Uygulama kodu, imaj girdileri ve bağımlılıklar `33fcfc0` ile aynı.
+
+- **Son koşu** · İlk Windows koşularında düşük boş bellek ve zaman aşımları gözlendi. Docker CLI üzerinden kapatma isteği de kaydedildi. Tüm zaman aşımlarının ortak nedeni kesinleşmedi. Docker yeniden açılıp aynı imajlarla geçici veritabanı hazırlandı. `d8cff1d816268cd5a46bf2b312540e324f5174ff` üzerinde Playwright 1.66.1 ve Chromium 1260 ile **47/47 tek koşuda, 4,8 dakikada** geçti. Bir işçi kullanıldı. Süreler ve beklentiler değişmedi. 390 ve 1440 pikselde keşfet, kaydet, tekrar aç ve deneme paylaş akışı doğrulandı.
+- **Geçiş kararı** · Stabilizasyon tamamlandı. 4B.2 teknik planına hazırız. Uygulama onayı verilmedi ve faz başlatılmadı. GitHub üzerinde yeni CI koşusu tetiklenmedi. Push kullanıcıya ait.
+
 **22 Aralık 2026 · PoC çalışma sırası**
 
 4A (#6), 4B.1 (#7) ve bağımlılık güncellemeleri (#9–18) `origin/main` geçmişinde doğrulandı (`4687fe1`). Python 3.13 korunuyor. #7’nin [son CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/50766668187) altı kontrol ve 47 Chromium testi geçti. Trivy HIGH/CRITICAL bulgusu kalmadı.
 
-[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. İlk iş yerel `main` dalını güncelleyip birleşik sürümün regresyonlarını doğrulamak. Ardından 4B.2 kart oluşturma API’si için High risk teknik plan, bağımsız inceleme ve uygulama onayı gerekiyor. Bu belge değişikliğinde uygulama testleri yeniden çalıştırılmadı.
+[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. Stabilizasyon sonrası 4B.2 kart oluşturma API’si için High risk teknik plan, bağımsız inceleme ve uygulama onayı gerekiyor.
 
 **21 Aralık 2026 · Faz 4B.1 · High risk**
 

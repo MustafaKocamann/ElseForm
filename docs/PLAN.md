@@ -23,7 +23,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 | 7 | **Faz 5 · Pilot hazırlığı** · Gerçek cihazlar, erişilebilirlik, yetkiler, performans, yedekten dönüş ve `docs/PILOT_READINESS.md`. | Aynı sürümde K1–K10 kanıtları tamamlanır ve kritik bulgu kalmaz. K10 için önerilen hedef beş kişiden en az dördünün görevi yardımsız tamamlamasıdır. |
 | 8 | **Pilot · Ürün kararı** · [SPEC §5](SPEC.md) sayımını gerçek kullanıma uygula. | 14 günde başkasının kartını açan en az 30 aktif katılımcı, bağımsız sonuç paylaşan en az 10 farklı kişi ve en az 5 farklı kaynak kartı birlikte değerlendir. Dönüşümü ayrıca raporla. |
 
-Python 3.13 korunur. Bakım önerisi olarak `.github/dependabot.yml` içinde yalnız Python Docker imajının major ve minor güncellemelerini hariç tutmayı değerlendir. Yama güncellemeleri açık kalsın. Python sürüm geçişini Docker, proje kısıtı, uv kilidi ve CI ile birlikte ayrı ele al.
+Python 3.13 korunur. [Dependabot](../.github/dependabot.yml) haftalık Docker sürüm kontrollerinde Python için major ve minor güncellemeleri dışarıda tutar. Yama güncellemeleri açık kalır. `3.13-alpine` hareketli bir etiket olduğundan güncel yamayı almak için taban imajını yenileyerek derle. Python serisi değişirken Docker, `.python-version`, `requires-python`, uv kilidi ve CI’ı birlikte doğrula.
 
 ## Başlangıç ve sınırlar
 
