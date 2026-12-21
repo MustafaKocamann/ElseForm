@@ -40,7 +40,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
     "prettier": "^3",
     "rolldown": "^1.5.1",
