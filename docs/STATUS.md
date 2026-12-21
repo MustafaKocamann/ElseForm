@@ -2,7 +2,7 @@
 
 **21 Aralık 2026 · Faz 4B.1 · High risk**
 
-[Elephant değerlendirmesi](reviews/4b1/88aed07/goldfish_review_report.md) ile [mevcut plan](PLAN.md#4b--fotoğraf-ve-kart-oluşturma) güncellendi. [İkinci incelemenin](reviews/4b1/88aed07/consolidated_review_report.md) iki silme riski için sahiplik kanıtı, sabit aday listesi ve F4–F5 senaryoları önerildi. SPEC, veri ve tasarım belgeleri onaylı fotoğraf politikasıyla eşitlendi. Belge bağlantıları, bulgu kapsamı ve Git farkı kontrol edildi. Kod değişmedi, F1–F5 çalışmadı. Sırada iki önlemin doğrulanması, açık 4B.1 kararları ve teknik plan için açık insan onayı var. GA-12 uzak doğrulaması kullanıcı push işlemini bekliyor.
+[4B.1 teknik planı](PLAN.md#4b1--teknik-taslak) revizyon 9 uygulama onayı bekliyor. Sahiplik kanıtı, sabit bakım listesi, piksel yuvarlama ve GET 404/503 kararları işlendi. [İki bağımsız Goldfish incelemesi](reviews/4b1/4361180/goldfish_review_report.md) sonrasında Elephant, bağlı ama eksik dosya adlarını, alt işlemleri ve eski tanıtıcıyla silmeyi F4–F5’e ekledi. Açık kritik tasarım bulgusu yok. Belge bağlantıları ve Git farkı kontrol edildi. Kod değişmedi. Onaydan sonra Linux imajında kilit ve taşıma desteğini doğrula, yalnız 4B.1’i uygula, F1–F5 ve regresyonları çalıştır. Push kullanıcıda.
 
 **16 Aralık 2026 · Faz 4A · Davet ve hesap**
 
