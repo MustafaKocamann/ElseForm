@@ -7,7 +7,7 @@ export function invitation(userId?: number | "expired") {
     "docker",
     [
       "exec",
-      "elseform-e2e-api-1",
+      process.env.ELSEFORM_E2E_API_CONTAINER ?? "elseform-e2e-api-1",
       "python",
       "-m",
       "tests.seed",

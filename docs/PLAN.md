@@ -1,12 +1,29 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 9 · 21 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
+**Revizyon 10 · 22 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
-Faz 3’te bir katılımcının başkasına ait bir fikri bulup daha sonra aynı kartta deneyimini paylaşabildiğini doğrulayacağız. Katılımcı bu akışı kendi kartını oluşturmadan tamamlayabilecek.
+PoC’nin ana akışında katılımcı kendi kartını oluşturmadan başkasının fikrini bulur ve daha sonra aynı kartta deneyimini paylaşır. Her yeni aşamada bu akışı koru.
 
 **Keşfet → Kart detayını görüntüle → Kaydet → Kaydedilenler’den tekrar aç → Denemeni paylaş → Sonucunu kaynak kartta gör**
 
 Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirler. [Ürün niyeti](INTENT.md), [SPEC R1–R8](SPEC.md), [ürün tasarımı K1–K10](design/PRODUCT_DESIGN_SPEC.md), [DESIGN.md](../DESIGN.md), [teknoloji kararları](TECH_STACK.md) ve [test politikası](TESTING.md) kendi alanlarındaki kararların kaynağıdır.
+
+## PoC için çalışma sırası
+
+4A davet ve hesap ile 4B.1 özel fotoğraf deposu `main` dalında. Önce birleşik sürümü doğrula. Ardından katılımcının kart göndermesinden başka birinin o kartı deneyip sonucunu paylaşmasına kadar olan akışı tamamla. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+
+| Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
+|---|---|---|
+| 1 | **Birleşik sürüm** · Yerel değişiklikleri koru, yerel `main` dalını güncelle. Docker, Python 3.13, uv, Next.js ve npm kilitlerini birlikte kontrol et. | Aynı commit üzerinde temiz kurulum, lint, tip, pytest ve Vitest, üretim derlemesi, Compose ile migration ve Chromium ana akışı geçer. Sonucu ve SHA’yı STATUS ile Sarı’ya yaz. |
+| 2 | **4B.2 · Kart oluşturma API’si** · Önerilen dal `phase-4b2/card-creation`. Kart rotası ve servisi, şemalar, fotoğraf servisi, migration ve OpenAPI. | Oturum açmış yazar tek fotoğrafla kart gönderir, kendi `pending` kartını ve fotoğrafını görür. Başka bir katılımcı göremez. Aynı gönderim tek kayıt ve dosya bırakır, çelişen tekrar 409 döner. |
+| 3 | **4B.3 · Deneme fotoğrafı** · Deneme rotası ve servisi, geçmiş, kart detayı ve yetkili görsel okuma. | Fotoğrafsız JSON akışı çalışır. İsteğe bağlı fotoğrafta tekrar, çakışma ve erişim kaybı sınanır. |
+| 4 | **4B.4 · Formlar ve Kartlarım** · `CardForm`, `TrialForm`, `PhotoInput`, `MyCards` ve `card-draft`. | K4–K5’in form adımları tarayıcıda geçer. Hata sonrası metin korunur. Yenilemede fotoğraf yeniden istenir. Hesap değişince taslak ve geç yanıtlar görünmez. |
+| 5 | **4C · İnsan incelemesi** · `ReviewQueue`, inceleme servisi ve `ArchiveDialog`. | İki ayrı hesapla ret, düzeltme, yeniden gönderim, onay, yayın ve arşiv doğrulanır. Yazar kendini onaylayamaz. |
+| 6 | **4D · Pilot ölçümleri** · `Pilot`, `PilotMember`, `CardView` ve görünürlük kaydı. Sayım testleri 4B ile paralel hazırlanabilir. | Sentetik veride 14 günlük pencere, tekilleştirme ve her eşik sınanır. Ölçüm deneme gönderimini bekletmez. |
+| 7 | **Faz 5 · Pilot hazırlığı** · Gerçek cihazlar, erişilebilirlik, yetkiler, performans, yedekten dönüş ve `docs/PILOT_READINESS.md`. | Aynı sürümde K1–K10 kanıtları tamamlanır ve kritik bulgu kalmaz. K10 için önerilen hedef beş kişiden en az dördünün görevi yardımsız tamamlamasıdır. |
+| 8 | **Pilot · Ürün kararı** · [SPEC §5](SPEC.md) sayımını gerçek kullanıma uygula. | 14 günde başkasının kartını açan en az 30 aktif katılımcı, bağımsız sonuç paylaşan en az 10 farklı kişi ve en az 5 farklı kaynak kartı birlikte değerlendir. Dönüşümü ayrıca raporla. |
+
+Python 3.13 korunur. [Dependabot](../.github/dependabot.yml) haftalık Docker sürüm kontrollerinde Python için major ve minor güncellemeleri dışarıda tutar. Yama güncellemeleri açık kalır. `3.13-alpine` hareketli bir etiket olduğundan güncel yamayı almak için taban imajını yenileyerek derle. Python serisi değişirken Docker, `.python-version`, `requires-python`, uv kilidi ve CI’ı birlikte doğrula.
 
 ## Başlangıç ve sınırlar
 
@@ -309,6 +326,70 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 
 **İnceleme ve çıkış** · [Tehdit modeli](security/threat-model.md) ve inceleme bulguları değerlendirildi. Onay sonrası backend kontrolleri ve izole Compose kalıcılık testi [STATUS](STATUS.md) içine kaydedildi. Geri dönüşte yazmayı durdur, mevcut anahtarları okuyabilen sürümü ve özel volume’u koru.
 
+#### 4B.2 · Kart oluşturma API’si · Teknik plan
+
+**High EGM · İnsan onayı bekleniyor** · Kod tabanı `main` @ `3f53fa1`, Goldfish’in bağımsız incelediği Elephant taslağı `73a2314`. 4B.1 onayı yalnız fotoğraf servisini kapsar. Bu sürüme açık kullanıcı onayı gelmeden uygulama başlamaz.
+
+**1 · İstek** · [İstemci sözleşmesine](client/client_architecture_spec.md) göre `POST /api/cards` tek bir `multipart/form-data` isteği alır. Örnek geçerli oturum çerezi, izinli Origin ve X-CSRF-Token ile gönderilir. Her satır ayrı bir parçadır.
+
+~~~text
+request_id = 09bf1562-eba6-447a-964c-75782fd2e4ac
+category = life_hacks
+title = Kaset kutusundan telefon standı
+difference = Kapağı ters açtım.
+materials = Boş kaset kutusu
+steps = Kapağı açıp telefonu yuvaya yerleştir.
+minutes = 2
+photo_equivalent = false
+photo_alt = Telefonun alt kenarı iki plastik çıkıntının arasında duruyor.
+photo = stand.png (tek dosya, PNG baytları)
+~~~
+
+- [SPEC §2](SPEC.md) uyarınca UUID, `food` veya `life_hacks`, kırpılmış başlık 1–80, farklılık 1–240, adımlar 1–800 karakter ve fotoğraf zorunlu. Malzeme en çok 300 karakter, dakika onluk tam sayı 1–2147483647 (PostgreSQL integer). Bu iki alan yoksa veya kırpınca boşsa NULL. Metinlerde NUL reddedilir. Kırpma dışında harfleri veya iç boşlukları değiştirme.
+- `photo_equivalent` tam olarak `true` veya `false` olmalı. False iken kırpılmış `photo_alt` zorunlu, true iken isteğe bağlı. Boş değeri NULL yap. Girilen metinde 350 karakter üst sınırı uygula. Böylece yalnız beyanı true yapmak da geçerli bir değişikliktir. Beyanı ayrı sakla, açıklamanın varlığından çıkarma. API yazarın beyanını doğrular, görselin anlamını yorumlamaz.
+- [Kart rotasında](../backend/app/routers/cards.py) önce [Actor](../backend/app/auth.py) çalışsın. Oturum yoksa veya CSRF uyuşmazsa 401, Origin geçersizse veya CSRF eksikse 403. Otomatik Form/File ayrıştırması yerine Request akışını yetkiden sonra oku. Yavaş yükleme boyunca bağlantı tutmamak için okuma işlemini bitir, yazmadan önce oturumu yeniden denetle. Senkron DB ve görsel işlemlerini olay döngüsü dışında yürüt.
+- Önerilen toplam gövde sınırı 5.100.000 bayt. 5.000.000 bayt fotoğraf yanında form ve başlıklar için pay bırakır. Content-Length olmasa da akışta say, aşımda dur. Sınırlı gövdeyi bellekte ayrıştır, geçici özgün dosya bırakma. Backend bağımlılıklarına ve kilide `python-multipart` ekle. Parçaları sözlüğe çevirmeden yinelenen, bilinmeyen, yanlış türde veya fazla parçaları, bozuk sınırı ve eksik kapanışı reddet. İkinci dosya başka adla da kabul edilmez. Dosya adı ve MIME yerine [images.prepare](../backend/app/services/images.py) içerik sınırlarını uygula.
+
+İlk Actor okumasından sonra oturumun veritabanı işlemini kapat. `prepare` bitince yeni işlemde [authenticated](../backend/app/auth.py) işlevini doğrudan aynı Request, Response ve DB oturumuyla çağır. FastAPI’nin önbellekteki Actor değerini tekrar kullanma. İlk aktörle aynı kullanıcıyı doğrulamadan tekrar sorgusu veya yazma yapma. Yarış kaybedeni de temizlik işlemini bitirdikten sonra kazananı okuyacağı yeni işlemde aynı denetimi yapar. Süre dolması, çıkış veya kimlik değişiminde 401 ver.
+
+Multipart ayrıştırıcısında tek Content-Type ve tek boundary parametresi ara. Her parçada tek Content-Disposition (form-data ve tek name), en çok bir Content-Type kabul et. Yinelenen başlık ve parametreleri, iç içe multipart’ı reddet. Yalnız photo parçası tek ve boş olmayan filename taşır. Diğer parçaları katı UTF-8 ile çöz. Son sınırın işlendiğini ayrıştırıcının kapanış olayıyla doğrula. Yapısal ve kodlama hatalarını, ayrıştırıcı istisnalarını ve elle doğrulanan şema hatalarını doğrudan aşağıdaki izin listeli 422 modeline çevir. Gövde aşımını önce 413 olarak ayır. Ham ayrıştırıcı günlüklerini ve istisna zincirini dışarı aktarma.
+
+**2 · Veri ve işlem sırası**
+
+1. [Model](../backend/app/models.py) ve `0001` sonrası eklemeli Alembic `0002` yalnız cards tablosuna nullable `photo_alt` (en çok 350), `photo_equivalent` (boolean) ve `photo_sha256` (bytea, NULL veya octet_length = 32) ekler. Eski satırları doldurma. WebP özgün baytları vermez. Trials alanlarını kendi yazma yolu başlamadan 4B.3’te ekle. Geri dönüşte önce eski uygulamaya dön ve ek sütunları koru. Fotoğrafla ilişkili özetin yaşamı aynı satırla sınırlı.
+2. [Kart servisinde](../backend/app/services/cards.py) geçerli alanlar ve `prepare` sonucu ile aktör ve UUID çiftini ara. Mevcut satırda önce erişim, sonra kategori, başlık, farklılık, malzeme, adımlar, dakika, beyan, açıklama ve özgün `Prepared.digest` eşitliğini denetle. Tam eşleşmede dosya yazmadan aynı kartı güncel durumuyla 200 döndür. Özet yoksa veya geçerli alanlardan biri farklıysa 409. Ad değişikliği etkisiz, yalnız EXIF farkı bile 409. Geçersiz tekrar önce doğrulama hatası alır.
+3. Yeni kayıtta READ COMMITTED altında `closing(images.store(db, prepared))` içinde `created.key_for(db)`, özet, beyan ve kart alanlarını tek işlemde yaz. Yazar oturumdan, durum `pending`, yayın zamanı NULL. Mevcut `(author_id, request_id)` tekilliğiyle `INSERT … ON CONFLICT (author_id, request_id) DO NOTHING RETURNING id` kullan. Kazanan commit sonrası 201 döner. Kaybeden kendi işlemini geri alıp yeni işlemde yalnız kendi kanıtıyla `discard_unbound` çağırır, kazananı tekrar okuyup aynı erişim ve karşılaştırma kurallarını uygular. Kazanan bulunamazsa 503.
+4. `closing` kapsamını ilk işlemin sonucu ve varsa temizliğin sonuna kadar açık tut. Kesin rollback sonrası kanıt varsa yeni işlemde `discard_unbound` çağır. Yalnız True ile normal akışa devam et. False veya StorageError durumunda 503 ver, anahtarla tekrar silmeye çalışma. Commit veya rollback sonucu belirsizse temizliği hiç çağırma, 503 döndür. Her çıkışta kanıt kapanır. Aynı UUID ile tekrar kalıcı durumu çözer. Şüpheli dosyayı 4B.1 bakımına bırak. Bağlı veya başka çağrıya ait dosyaya dokunma. Commit sonrası yanıt kaybında ikinci kayıt oluşmaz.
+
+**3 · Yanıt ve erişim** · [Şemalara](../backend/app/schemas.py) yazar görünümü ekle. 201 ve 200 aynı alanları döndürür. Örnekte `id=42`, `status=pending`, `published_at=null`, `photo=/api/cards/42/photo`, kategori, başlık, farklılık, malzeme, adımlar, dakika, beyan ve açıklama yer alır. `GET /api/me/cards` aynı görünümü `Page` içinde yalnız aktörün pending ve published satırları için verir. Mevcut imleçle created_at ve id azalan sırada 12 kayıt, 13. varsa son gösterilenden sonraki imleç. Her sayfada sahipliği SQL sorgusuna uygula.
+
+Yazar bekleyen kartı bu listeden okur. Fotoğraf GET’inde published veya aktörün kendi pending satırı koşulunu dosyayı açmadan denetle. Başkasının bekleyen kartı, reddedilen ve arşivlenen içerik için doğrudan erişimde ve yetkisiz tekrarda 404. Oturumsuz istek 401. Genel detay, keşfet, kaydetme, deneme ve geçmiş yalnız yayımlanan kartlarla kalır. `published()` ve Preview’ın zorunlu yayın zamanı değişmez. Preview ve dolayısıyla Detail içine nullable açıklama ve beyan ekle. Agent, indeks, ölçüm veya taslak işi üretme. Ret, yeniden gönderim ve arşiv yetkisi 4C’ye, arayüz 4B.4’e kalır.
+
+**4 · Hatalar ve doğrulama** · [GA-01](security/security-implementation-plan.md) izin listesini [main.py](../backend/app/main.py) ve FieldIssue içinde kart alanlarına genişlet. Geçersiz form, eksik veya bozuk dosya ve alan ihlalleri 422. Örneğin boş zorunlu açıklama `{"detail":[{"field":"photo_alt","code":"required"}]}`. Bilinmeyen parça `request/invalid`. Dosya veya gövde aşımı 413, depo arızası 503, Busy 503 ve `Retry-After: 1`. Ham değer, dosya adı, yol, anahtar, özet ve istisna ayrıntısı yanıtlara veya günlüklere çıkmaz. `private, no-store` korunur. Elle ayrıştırılan multipart şemasını, tek binary alanı, zorunlulukları, durum kodlarını ve başlıkları OpenAPI’ye açıkça işle.
+
+| Onay sonrası kabul | Beklenen kanıt |
+| --- | --- |
+| Migration ve sözleşme | Boş ve eski satırlı PostgreSQL’de upgrade ve model farkı kontrolü. Eski kart okunur, tekrarı 409. 31 ve 33 bayt reddedilir, yeni satırda 32 bayt. Satır silinince özet kalmaz. Gerçek yanıtlar OpenAPI ile eşleşir. |
+| Form ve hata | İki kategori, metin sınırları, boşluk, dakika, eksik beyan, 350/351, çift dosya, yinelenen alan, sahte yazar veya durum, parçalı aktarım, 5.000.000/5.000.001 bayt, bozuk görsel, Busy ve depo hatası. Hatalı girdide yazma yok. İşaretli özel değerler yanıtta ve logda yok. |
+| İzolasyon | İki hesap ve oturumsuz istemciyle POST, liste, imleç, fotoğraf, genel detay, akış, kayıt ve deneme yollarını sına. Başka hesapta aynı UUID bağımsızdır. Oturum kaybında erişim kapanır. Published regresyonları ve eski JSON denemesi geçer. |
+| Tekrar ve yarış | Gerçek Linux deposu ve iki PostgreSQL bağlantısıyla eşit ve farklı paralel POST, ad, metadata, yalnız beyan ve yalnız açıklama farkı. Bir 201 ve bir 200 veya 409, tek satır ve tek okunabilir WebP. Rollback, kopan yanıt ve belirsiz commit’in iki sonucunu enjekte et. Tekrar ve gerektiğinde güvenli bakım sonrası bağlı dosya korunur. |
+
+Uygulama onayından sonra migration ve modeller, servis ve yarış testleri, HTTP ve erişim testleri sırasıyla ilerler. Veri ve istemci belgelerini, GA-01 ve test matrisini aynı pakette eşitle. Backend kilit, Ruff, ty, pytest, izole Compose kalıcılığı ve mevcut web regresyonlarını çalıştır.
+
+**Dosya sınırı** · `backend/` altında `pyproject.toml`, `uv.lock`, `migrations/versions/0002_card_photo.py`, `app/models.py`, `app/schemas.py`, `app/services/cards.py`, `app/routers/cards.py`, yeni `app/routers/card_form.py` (ayrıştırıcı) ve `app/main.py`. Kart modülünde ikinci bir `APIRouter(prefix="/api/me/cards")` tanımla ve main’de ayrıca kaydet. Mevcut auth ve images işlevlerini yeniden kullan. OpenAPI bu rotalardan üretilir. `backend/tests/` içinde `test_cards.py`, yeni `test_card_creation.py`, `test_migrations.py`, `test_validation_responses.py`, `test_photo_persistence.py` ve `photo_cases.py`. Belgeler [veri](data/architecture_spec.md), [istemci](client/client_architecture_spec.md), [GA-01](security/security-implementation-plan.md), [testler](TESTING.md), README, PLAN ve STATUS ile sınırlı.
+
+Uygulama sırasında [README’deki özel fotoğraf deposu açıklamasını](../README.md#özel-fotoğraf-deposu) da güncelle. Kart yüklemesi bu pakette açılır. Deneme fotoğrafı 4B.3’te kalır.
+
+**Elephant · Goldfish bulgularının değerlendirmesi**
+
+| Bulgu | Karar, dayanak ve ek kabul testi |
+| --- | --- |
+| M1 · Oturum | Kabul. Actor bir istek bağımlılığı, Login sorgusu yalnız authenticated çalıştığında yenileniyor. Hazırlama sırasında çıkış veya süre dolmasında yazma yok. Yarışı kaybedenin oturumu kapanırsa kazananın içeriği dönmez. |
+| M2 · Multipart | Kabul. main.py yalnız RequestValidationError yakalıyor. Bozuk UTF-8, parça türü, başlık tekrarı ve eksik kapanışta sabit 422 ile yanıtta ve günlükte sızıntı olmadığını sına. Content-Length olmadan geçerli formu izinli başlık dolgusu ile 5.100.000 bayta getir, 201 bekle. Bir bayt daha ekleyince 413 bekle. |
+| M3 · Temizlik | Kabul. images._remove dosya yokken veya kimlik değişince de False dönebilir. Silinmiş varsayma. False, StorageError ve belirsiz rollback enjeksiyonlarında 503, kapanmış kanıt ve korunmuş kazanan dosyası bekle. Belirsiz sonuçta silme çağrısı sıfır olmalı. |
+| M4 · Rota | Kabul. cards.router öneki /api/cards ile sabit. OpenAPI ve gerçek çağrıda GET /api/me/cards yolunu doğrula, /api/cards/me/cards oluşmamalı. |
+| N1 · Sürüm ve erişim | Kısmen kabul. Kod tabanı değişmediği için ilk SHA korundu, incelenen commit ayrıca belirtildi. Rejected ve archived için yazarın liste dışında kalması ve doğrudan 404 testleri 4B.2 ile sınırlı. 4C’de onaylanan erişim kurallarıyla birlikte güncellenecek. |
+
 #### 4B genel dosya ve bitiş kapsamı
 
 **Sonraki paketlerde kabul** · 4B.2–3’te ikinci dosyayı reddet. Aynı istek kimliğiyle yalnız gömülü üst verisi değişen dosyada bile 409 bekle. Diğer alanlar ve dosya baytları aynıysa dosya adı değişse de tek satır ve tek kalıcı dosya kalmalı. Görsele özgü bilgi eksikse boş veya yalnız boşluk içeren alternatif metinle gönderimi reddet. 350 karakterlik açıklamayı kabul et, 351 karakteri formda ve API’de reddet. Fotoğrafsız denemede alanı gizle. Eski kayıtları boş alanlarla oku. Yeni özetin 32 bayt olduğunu, istemciye dönmediğini ve fotoğraf kaydı silindiğinde kalmadığını sına. Bayt aşımında 413, geçersiz dosyada 422, depo hatasında 503 ve kapasite dolduğunda yeniden deneme bilgili 503 bekle. Mevcut metin yeterliyken ve fotoğrafsız denemede ek açıklama arama. Deneme fotoğrafının ilgili karta bağlı olduğunu ve erişim kaybında okunamadığını doğrula. 4B.4’te ekran okuyucuyla tekrarlanan görselin başlığı ikinci kez okutmadığını ve yalnız görseldeki bilginin seçilen çözümle aktarıldığını sına. Hesap değişiminde eski taslak, seçilmiş dosya ve geç yanıt görünmemeli. Tarayıcı depolaması kapalıyken metin bellekte kalmalı ve kullanıcı bilgilendirilmeli.
@@ -372,6 +453,14 @@ Faz 4 tamamlandığında aynı üretim derlemesi üzerinde mobil ve masaüstü k
 | Oluştur | `frontend/e2e/performance.spec.ts`, `backend/tests/test_permissions.py`, `docs/PILOT_READINESS.md` |
 | Değiştir · Tarayıcı | `frontend/playwright.config.ts`, `frontend/e2e/accessibility.spec.ts`, `frontend/e2e/responsive.spec.ts`, `frontend/e2e/network.spec.ts`, `frontend/e2e/journey.spec.ts` |
 | Değiştir · Teslim | `backend/tests/test_migrations.py`, `.github/workflows/ci.yml`, `README.md`, `docs/STATUS.md` |
+
+### Kapasite ve büyüme kararı
+
+PoC’de Next.js istemcisini, modüler FastAPI uygulamasını, PostgreSQL’i ve yalnız API’nin eriştiği kalıcı Linux fotoğraf deposunu koru. 4B.1’in tek örnekle yapılan yerel ölçümleri pilot kapasitesini belirlemez.
+
+1. **Ölç** · Temsili dosyalarla tek ve eşzamanlı yüklemelerde işlem süresini, CPU kullanımını, tepe RSS’yi, saniyede tamamlanan istekleri ve kapasite kaynaklı 503 sayısını kaydet. Aynı sırada kart okuma gecikmesini ve disk büyümesini ölç. Ortamı, örnekleri ve sürümü pilot hazırlık kaydına ekle.
+2. **Geri yükle** · PostgreSQL yedeği ile fotoğraf deposunu tutarlı bir noktaya izole ortamda geri yükle. Bağlı görsellerin doğru kart veya denemeden okunabildiğini ve erişim sınırlarının korunduğunu doğrula.
+3. **Darboğaza göre karar ver** · Önce mevcut işlem sınırlarını ve sorguları incele, aynı yükle yeniden ölç. Sürekli işleme yoğunluğunda kuyruk ve arka plan işçisini, tekrarlı okuma yükünde Redis’i, tek diskin kapasitesi veya çoklu sunucu ihtiyacında nesne depolamayı ayrı mimari kararlarda değerlendir. Bağımsız ölçekleme ihtiyacı kanıtlanana kadar mikroservisleri ertele. Yapay zekâ özelliklerini pilotun ana akışının dışında tut.
 
 ### Gereksinim ve kabul kanıtları
 

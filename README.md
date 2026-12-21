@@ -49,9 +49,13 @@ uv run pytest
 uv audit --locked
 ```
 
+Windows’ta pytest ortak geçici dizini için `WinError 5` alırsanız PowerShell’de `uv run pytest --basetemp (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))` çalıştırın. pytest hedef dizini temizlediği için her koşuda yeni bir yol kullanın.
+
 ### Web
 
 Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Testler normal kurulumdaki veritabanına bağlanmaz. Yalnız test API’si sentetik kartları ve görselleri salt okunur bağlar.
+
+Farklı bir Compose proje adı kullanırsanız Playwright’ı çalıştırdığınız kabukta `ELSEFORM_E2E_API_CONTAINER` değerini aynı test ortamının API konteyner adına ayarlayın. Davet üretimi varsayılan olarak `elseform-e2e-api-1` içinde çalışır.
 
 ```sh
 docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml up --build -d --wait
