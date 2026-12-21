@@ -62,3 +62,110 @@ def test_private_feed_detail_and_photos(client, db, monkeypatch):
     assert client.get(url, headers={"x-csrf-token": "expired"}).status_code == 401
     client.cookies.clear()
     assert client.get(first["photo"]).status_code == 401
+
+
+def test_photo_access_and_errors(client, db, tmp_path, monkeypatch, caplog):
+    from sqlalchemy import select
+
+    from app.services import images
+
+    monkeypatch.setenv("CARD_PHOTO_DIR", str(tmp_path))
+    seed_cards(db)
+    login(client, db)
+    card = db.scalars(select(Card)).first()
+    url = f"/api/cards/{card.id}/photo"
+    data = (Path(__file__).parent / "fixtures" / "food.webp").read_bytes()
+    (tmp_path / "v1").mkdir()
+    (tmp_path / "bad.webp").write_bytes(b"private-gps")
+    (tmp_path / "v1" / (".tmp-" + "1" * 32)).write_bytes(data)
+    (tmp_path / "v1" / "bad.webp").write_bytes(data)
+    for key in (
+        "bad.webp",
+        "missing.webp",
+        "../outside.webp",
+        "v1/.tmp-" + "1" * 32,
+        "v1/bad.webp",
+        "v1/../bad.webp",
+    ):
+        card.photo_key = key
+        db.commit()
+        response = client.get(url)
+        assert response.status_code == 404
+        assert response.headers["cache-control"] == "private, no-store"
+        assert "private-gps" not in response.text
+    for key in ("food.webp", "v1/" + "a" * 32 + ".webp"):
+        (tmp_path / key).write_bytes(data)
+        card.photo_key = key
+        db.commit()
+        response = client.get(url)
+        assert response.status_code == 200 and response.content == data
+        assert response.headers["content-type"] == "image/webp"
+        assert response.headers["cache-control"] == "private, no-store"
+
+    import hashlib
+
+    markers = (
+        str(tmp_path),
+        "private-gps",
+        hashlib.sha256(data).hexdigest(),
+        data.hex(),
+        client.headers["X-CSRF-Token"],
+        *client.cookies.values(),
+    )
+
+    def fail(*args):
+        raise PermissionError(" ".join(markers))
+
+    monkeypatch.setattr(images, "_read_file", fail)
+    response = client.get(url)
+    assert response.status_code == 503 and response.json() == {"detail": "unavailable"}
+    for marker in markers:
+        assert marker not in response.text
+        assert marker not in caplog.text
+    doc = client.get("/openapi.json").json()["paths"]["/api/cards/{card_id}/photo"][
+        "get"
+    ]["responses"]
+    assert {"401", "404", "503"} <= doc.keys()
+    assert "image/webp" in doc["200"]["content"]
+
+
+def test_photo_response_closes_on_all_exits():
+    import asyncio
+    import io
+
+    import pytest
+
+    from app.routers.cards import PhotoResponse
+    from app.services.images import StorageError
+
+    for mode in ("success", "cancel", "read_error"):
+        events = []
+
+        class File(io.BytesIO):
+            def read(self, *args, mode=mode):
+                if mode == "read_error":
+                    raise OSError("private-gps")
+                return super().read(*args)
+
+        file = File(b"webp")
+
+        async def receive():
+            return {"type": "http.disconnect"}
+
+        async def send(event, mode=mode, events=events):
+            events.append(event["type"])
+            if mode == "cancel":
+                raise asyncio.CancelledError
+
+        send_photo = PhotoResponse(file)(
+            {"type": "http", "asgi": {"spec_version": "2.4"}}, receive, send
+        )
+        if mode == "success":
+            asyncio.run(send_photo)
+        else:
+            with pytest.raises(
+                asyncio.CancelledError if mode == "cancel" else StorageError
+            ):
+                asyncio.run(send_photo)
+            assert events == ["http.response.start"]
+        assert file.closed

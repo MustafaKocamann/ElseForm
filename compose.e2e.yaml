@@ -9,7 +9,7 @@ services:
       WEB_ORIGIN: http://127.0.0.1:3105
       CARD_PHOTO_DIR: /app/tests/fixtures
       ELSEFORM_E2E: "1"
-    volumes:
+    volumes: !override
       - ./backend/tests:/app/tests:ro
     ports: !override []
   web:
