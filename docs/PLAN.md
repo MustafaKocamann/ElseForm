@@ -1,12 +1,29 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 9 · 21 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
+**Revizyon 10 · 22 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
-Faz 3’te bir katılımcının başkasına ait bir fikri bulup daha sonra aynı kartta deneyimini paylaşabildiğini doğrulayacağız. Katılımcı bu akışı kendi kartını oluşturmadan tamamlayabilecek.
+PoC’nin ana akışında katılımcı kendi kartını oluşturmadan başkasının fikrini bulur ve daha sonra aynı kartta deneyimini paylaşır. Her yeni aşamada bu akışı koru.
 
 **Keşfet → Kart detayını görüntüle → Kaydet → Kaydedilenler’den tekrar aç → Denemeni paylaş → Sonucunu kaynak kartta gör**
 
 Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirler. [Ürün niyeti](INTENT.md), [SPEC R1–R8](SPEC.md), [ürün tasarımı K1–K10](design/PRODUCT_DESIGN_SPEC.md), [DESIGN.md](../DESIGN.md), [teknoloji kararları](TECH_STACK.md) ve [test politikası](TESTING.md) kendi alanlarındaki kararların kaynağıdır.
+
+## PoC için çalışma sırası
+
+4A davet ve hesap ile 4B.1 özel fotoğraf deposu `main` dalında. Önce birleşik sürümü doğrula. Ardından katılımcının kart göndermesinden başka birinin o kartı deneyip sonucunu paylaşmasına kadar olan akışı tamamla. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+
+| Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
+|---|---|---|
+| 1 | **Birleşik sürüm** · Yerel değişiklikleri koru, yerel `main` dalını güncelle. Docker, Python 3.13, uv, Next.js ve npm kilitlerini birlikte kontrol et. | Aynı commit üzerinde temiz kurulum, lint, tip, pytest ve Vitest, üretim derlemesi, Compose ile migration ve Chromium ana akışı geçer. Sonucu ve SHA’yı STATUS ile Sarı’ya yaz. |
+| 2 | **4B.2 · Kart oluşturma API’si** · Önerilen dal `phase-4b2/card-creation`. Kart rotası ve servisi, şemalar, fotoğraf servisi, migration ve OpenAPI. | Oturum açmış yazar tek fotoğrafla kart gönderir, kendi `pending` kartını ve fotoğrafını görür. Başka bir katılımcı göremez. Aynı gönderim tek kayıt ve dosya bırakır, çelişen tekrar 409 döner. |
+| 3 | **4B.3 · Deneme fotoğrafı** · Deneme rotası ve servisi, geçmiş, kart detayı ve yetkili görsel okuma. | Fotoğrafsız JSON akışı çalışır. İsteğe bağlı fotoğrafta tekrar, çakışma ve erişim kaybı sınanır. |
+| 4 | **4B.4 · Formlar ve Kartlarım** · `CardForm`, `TrialForm`, `PhotoInput`, `MyCards` ve `card-draft`. | K4–K5’in form adımları tarayıcıda geçer. Hata sonrası metin korunur. Yenilemede fotoğraf yeniden istenir. Hesap değişince taslak ve geç yanıtlar görünmez. |
+| 5 | **4C · İnsan incelemesi** · `ReviewQueue`, inceleme servisi ve `ArchiveDialog`. | İki ayrı hesapla ret, düzeltme, yeniden gönderim, onay, yayın ve arşiv doğrulanır. Yazar kendini onaylayamaz. |
+| 6 | **4D · Pilot ölçümleri** · `Pilot`, `PilotMember`, `CardView` ve görünürlük kaydı. Sayım testleri 4B ile paralel hazırlanabilir. | Sentetik veride 14 günlük pencere, tekilleştirme ve her eşik sınanır. Ölçüm deneme gönderimini bekletmez. |
+| 7 | **Faz 5 · Pilot hazırlığı** · Gerçek cihazlar, erişilebilirlik, yetkiler, performans, yedekten dönüş ve `docs/PILOT_READINESS.md`. | Aynı sürümde K1–K10 kanıtları tamamlanır ve kritik bulgu kalmaz. K10 için önerilen hedef beş kişiden en az dördünün görevi yardımsız tamamlamasıdır. |
+| 8 | **Pilot · Ürün kararı** · [SPEC §5](SPEC.md) sayımını gerçek kullanıma uygula. | 14 günde başkasının kartını açan en az 30 aktif katılımcı, bağımsız sonuç paylaşan en az 10 farklı kişi ve en az 5 farklı kaynak kartı birlikte değerlendir. Dönüşümü ayrıca raporla. |
+
+Python 3.13 korunur. Bakım önerisi olarak `.github/dependabot.yml` içinde yalnız Python Docker imajının major ve minor güncellemelerini hariç tutmayı değerlendir. Yama güncellemeleri açık kalsın. Python sürüm geçişini Docker, proje kısıtı, uv kilidi ve CI ile birlikte ayrı ele al.
 
 ## Başlangıç ve sınırlar
 
@@ -309,6 +326,16 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 
 **İnceleme ve çıkış** · [Tehdit modeli](security/threat-model.md) ve inceleme bulguları değerlendirildi. Onay sonrası backend kontrolleri ve izole Compose kalıcılık testi [STATUS](STATUS.md) içine kaydedildi. Geri dönüşte yazmayı durdur, mevcut anahtarları okuyabilen sürümü ve özel volume’u koru.
 
+#### 4B.2 · Teknik plan öncesi açık kararlar
+
+4B.1 için verilen onay fotoğraf servisini kapsar. 4B.2 için önce Elephant şu kararları örnek istekler, veritabanı işlemleri ve test beklentileriyle taslak plana işlesin.
+
+- **İstek ve yetki** · Aday `multipart/form-data` sözleşmesinde kart alanlarını, tek dosyayı, eşdeğerlik beyanını ve alternatif metni tanımla. Oturum, Origin ve CSRF denetimlerini koru. Yazarın bekleyen kartına erişimini yayın akışından ayır.
+- **Veri geçişi** · `0001_core` sonrasındaki eklemeli migration’da kart ve deneme alanlarının hangi pakette ekleneceğini netleştir. Eski satırda özgün dosya özeti yoksa tekrarın nasıl karşılanacağını belirle. Dönüştürülmüş WebP’den özgün dosya özeti türetme.
+- **Tekrar ve hata** · Aynı kullanıcı ve `request_id` için alanları ve özgün dosya özetini karşılaştır. Yalnız beyan veya alternatif metin değiştiğinde beklenen sonucu kararlaştır. Eşzamanlı istek, yanıt kaybı ve belirsiz commit sonucunda bağlı dosyanın korunduğunu sına.
+
+High risk EGM kapsamında bağımsız, temiz bağlamlı Goldfish incelemesinden sonra Elephant bulguları kanıtla değerlendirip planı günceller. Kritik bulgular kapandığında uygulama için açık kullanıcı onayı alınır. 4B.3 deneme sözleşmesi kendi paketinde karara bağlanır.
+
 #### 4B genel dosya ve bitiş kapsamı
 
 **Sonraki paketlerde kabul** · 4B.2–3’te ikinci dosyayı reddet. Aynı istek kimliğiyle yalnız gömülü üst verisi değişen dosyada bile 409 bekle. Diğer alanlar ve dosya baytları aynıysa dosya adı değişse de tek satır ve tek kalıcı dosya kalmalı. Görsele özgü bilgi eksikse boş veya yalnız boşluk içeren alternatif metinle gönderimi reddet. 350 karakterlik açıklamayı kabul et, 351 karakteri formda ve API’de reddet. Fotoğrafsız denemede alanı gizle. Eski kayıtları boş alanlarla oku. Yeni özetin 32 bayt olduğunu, istemciye dönmediğini ve fotoğraf kaydı silindiğinde kalmadığını sına. Bayt aşımında 413, geçersiz dosyada 422, depo hatasında 503 ve kapasite dolduğunda yeniden deneme bilgili 503 bekle. Mevcut metin yeterliyken ve fotoğrafsız denemede ek açıklama arama. Deneme fotoğrafının ilgili karta bağlı olduğunu ve erişim kaybında okunamadığını doğrula. 4B.4’te ekran okuyucuyla tekrarlanan görselin başlığı ikinci kez okutmadığını ve yalnız görseldeki bilginin seçilen çözümle aktarıldığını sına. Hesap değişiminde eski taslak, seçilmiş dosya ve geç yanıt görünmemeli. Tarayıcı depolaması kapalıyken metin bellekte kalmalı ve kullanıcı bilgilendirilmeli.
@@ -372,6 +399,14 @@ Faz 4 tamamlandığında aynı üretim derlemesi üzerinde mobil ve masaüstü k
 | Oluştur | `frontend/e2e/performance.spec.ts`, `backend/tests/test_permissions.py`, `docs/PILOT_READINESS.md` |
 | Değiştir · Tarayıcı | `frontend/playwright.config.ts`, `frontend/e2e/accessibility.spec.ts`, `frontend/e2e/responsive.spec.ts`, `frontend/e2e/network.spec.ts`, `frontend/e2e/journey.spec.ts` |
 | Değiştir · Teslim | `backend/tests/test_migrations.py`, `.github/workflows/ci.yml`, `README.md`, `docs/STATUS.md` |
+
+### Kapasite ve büyüme kararı
+
+PoC’de Next.js istemcisini, modüler FastAPI uygulamasını, PostgreSQL’i ve yalnız API’nin eriştiği kalıcı Linux fotoğraf deposunu koru. 4B.1’in tek örnekle yapılan yerel ölçümleri pilot kapasitesini belirlemez.
+
+1. **Ölç** · Temsili dosyalarla tek ve eşzamanlı yüklemelerde işlem süresini, CPU kullanımını, tepe RSS’yi, saniyede tamamlanan istekleri ve kapasite kaynaklı 503 sayısını kaydet. Aynı sırada kart okuma gecikmesini ve disk büyümesini ölç. Ortamı, örnekleri ve sürümü pilot hazırlık kaydına ekle.
+2. **Geri yükle** · PostgreSQL yedeği ile fotoğraf deposunu tutarlı bir noktaya izole ortamda geri yükle. Bağlı görsellerin doğru kart veya denemeden okunabildiğini ve erişim sınırlarının korunduğunu doğrula.
+3. **Darboğaza göre karar ver** · Önce mevcut işlem sınırlarını ve sorguları incele, aynı yükle yeniden ölç. Sürekli işleme yoğunluğunda kuyruk ve arka plan işçisini, tekrarlı okuma yükünde Redis’i, tek diskin kapasitesi veya çoklu sunucu ihtiyacında nesne depolamayı ayrı mimari kararlarda değerlendir. Bağımsız ölçekleme ihtiyacı kanıtlanana kadar mikroservisleri ertele. Yapay zekâ özelliklerini pilotun ana akışının dışında tut.
 
 ### Gereksinim ve kabul kanıtları
 

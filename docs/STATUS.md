@@ -1,5 +1,11 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · PoC çalışma sırası**
+
+4A (#6), 4B.1 (#7) ve bağımlılık güncellemeleri (#9–18) `origin/main` geçmişinde doğrulandı (`4687fe1`). Python 3.13 korunuyor. #7’nin [son CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/50766668187) altı kontrol ve 47 Chromium testi geçti. Trivy HIGH/CRITICAL bulgusu kalmadı.
+
+[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. İlk iş yerel `main` dalını güncelleyip birleşik sürümün regresyonlarını doğrulamak. Ardından 4B.2 kart oluşturma API’si için High risk teknik plan, bağımsız inceleme ve uygulama onayı gerekiyor. Bu belge değişikliğinde uygulama testleri yeniden çalıştırılmadı.
+
 **21 Aralık 2026 · Faz 4B.1 · High risk**
 
 Kullanıcı [4B.1 teknik planının](PLAN.md#4b1--teknik-plan) 9. revizyonunu (`b85a4fa`) onayladı. [İki Goldfish incelemesi ve Elephant değerlendirmesi](reviews/4b1/4361180/goldfish_review_report.md) sonrasında `e9d9328` ile [fotoğraf servisi](../backend/app/services/images.py), [yetkili kart GET](../backend/app/routers/cards.py), Pillow ve yalnız API’ye bağlı Linux volume’u eklendi. Şema, JSON deneme sözleşmesi ve yükleme rotaları değişmedi. 4B.2–3 kararları kapsam dışı.
