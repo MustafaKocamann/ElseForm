@@ -90,6 +90,11 @@ class TrialInput(BaseModel):
     request_id: UUID
 
 
+class TrialPhotoInput(TrialInput):
+    photo_equivalent: bool
+    photo_alt: str | None = Field(default=None, max_length=350)
+
+
 class BookmarkState(BaseModel):
     is_saved: bool
 

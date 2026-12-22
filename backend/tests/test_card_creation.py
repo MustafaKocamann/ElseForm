@@ -62,6 +62,8 @@ def test_form_limits_and_private_errors(client, db, caplog, monkeypatch):
         ("photo_equivalent", " true "),
         ("author_id", marker),
         ("status", marker),
+        ("outcome", "positive"),
+        ("note", marker),
     ]:
         response = send(client, form | {key: value})
         assert response.status_code == 422, key

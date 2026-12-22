@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 form doğrulaması**
+
+`backend/app/routers/card_form.py` ve `backend/app/schemas.py` kart ve deneme alanlarını ayırıyor. Geçersiz metin fotoğraf işlenmeden reddediliyor. Ortak iki yükleme yeri tanımlandı. `backend/tests/test_trials.py` ve `test_card_creation.py` 9/9 geçti. İlk koşuda mevcut Hypothesis testi süreyi aştı, sınırı değiştirmeden tekrar geçti. Ruff ve ty geçti. Engel yok. Sırada rotaların bağlanması ve oturum denetimi var.
+
 **22 Aralık 2026 · 4B.3 deneme fotoğrafı geçişi**
 
 Kullanıcı [güncel planın](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ilk adımını başlattı (`b4aed72`). `backend/app/models.py` ve `backend/migrations/versions/0003_trial_photo.py` denemeye üç isteğe bağlı alan ekliyor. Eski satırlar korunuyor çünkü özgün dosya özeti işlenmiş görselden çıkarılamaz. `backend/tests/test_migrations.py` eski kayıtları, 31/32/33 bayt sınırlarını, geri dönüş engelini ve silmeyi doğruluyor. Geçici PostgreSQL 17 üzerinde geçiş ve deneme testleri 6/6 geçti. Alembic fark bulmadı. Ruff ve ty geçti. Kalıcı veritabanına geçiş uygulanmadı. Bu adımda engel yok. Sırada deneme formu testleri ve ortak yükleme sınırı var.

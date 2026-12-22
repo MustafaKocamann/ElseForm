@@ -1,17 +1,23 @@
+import asyncio
 import io
 import logging
 import re
+from collections.abc import Callable, Collection
+from threading import BoundedSemaphore
 
+from anyio import CancelScope
 from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from python_multipart import MultipartParser
 from python_multipart.exceptions import MultipartParseError
+from starlette.concurrency import run_in_threadpool
 
-from app.schemas import CardInput
+from app.schemas import CardInput, TrialPhotoInput
 from app.services import images
 
 MAX_BODY = 5_100_000
+_uploads = BoundedSemaphore(2)
 PARAM = re.compile(
     r';[ \t]*([\w-]+)[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^; \t"\r\n]+))[ \t]*', re.ASCII
 )
@@ -30,6 +36,30 @@ async def read_body(request: Request) -> bytes:
     return bytes(body)
 
 
+async def upload[T](request: Request, submit: Callable[[list[str], bytes], T]) -> T:
+    if not _uploads.acquire(blocking=False):
+        raise HTTPException(503, "unavailable", headers={"Retry-After": "1"})
+    try:
+        body = await read_body(request)
+        worker = asyncio.create_task(
+            run_in_threadpool(submit, request.headers.getlist("content-type"), body)
+        )
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            # The thread still owns the request buffer and database session.
+            with CancelScope(shield=True):
+                finished = asyncio.gather(worker, return_exceptions=True)
+                while not finished.done():
+                    try:
+                        await asyncio.shield(finished)
+                    except asyncio.CancelledError:
+                        continue
+            raise
+    finally:
+        _uploads.release()
+
+
 def parameters(header: str, expected: str | None = None) -> dict[str, str]:
     value = header.split(";", 1)[0]
     if expected is not None and value.strip().lower() != expected:
@@ -45,7 +75,9 @@ def parameters(header: str, expected: str | None = None) -> dict[str, str]:
     return params
 
 
-def parse(content_types: list[str], body: bytes) -> tuple[dict[str, str], bytes]:
+def parse(
+    content_types: list[str], body: bytes, allowed: Collection[str]
+) -> tuple[dict[str, str], bytes]:
     (content_type,) = content_types
     params = parameters(content_type, "multipart/form-data")
     boundary = params["boundary"]
@@ -96,7 +128,7 @@ def parse(content_types: list[str], body: bytes) -> tuple[dict[str, str], bytes]
                 raise ValueError
             photo = bytes(data)
         else:
-            if name not in CardInput.model_fields or name in fields:
+            if name not in allowed or name in fields:
                 raise ValueError
             fields[name] = data.decode("utf8")
         if options:
@@ -133,8 +165,20 @@ def parse(content_types: list[str], body: bytes) -> tuple[dict[str, str], bytes]
 def prepare_form(
     content_types: list[str], body: bytes
 ) -> tuple[CardInput, images.Prepared]:
+    return _prepare(CardInput, content_types, body)
+
+
+def prepare_trial_form(
+    content_types: list[str], body: bytes
+) -> tuple[TrialPhotoInput, images.Prepared]:
+    return _prepare(TrialPhotoInput, content_types, body)
+
+
+def _prepare[T: (CardInput, TrialPhotoInput)](
+    model: type[T], content_types: list[str], body: bytes
+) -> tuple[T, images.Prepared]:
     try:
-        fields, photo = parse(content_types, body)
+        fields, photo = parse(content_types, body, model.model_fields.keys())
     except (ValueError, KeyError, MultipartParseError):
         raise invalid() from None
     for key, value in list(fields.items()):
@@ -155,7 +199,7 @@ def prepare_form(
             raise invalid("minutes")
         fields["minutes"] = digits.lstrip("0") or "0"
     try:
-        form = CardInput.model_validate(fields)
+        form = model.model_validate(fields)
     except ValidationError as exc:
         raise RequestValidationError(
             [
