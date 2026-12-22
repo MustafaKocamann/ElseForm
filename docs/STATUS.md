@@ -1,8 +1,8 @@
 # ElseForm — Proje durumu
 
-**22 Aralık 2026 · Yerel commit düzeni**
+**22 Aralık 2026 · Ajan çalışma ilkeleri**
 
-Kullanıcının isteğiyle [AGENTS.md](../AGENTS.md#yerel-commit-düzeni) her iş sonunda veya uzun işlerin anlamlı aşamalarında ayrıca talimat beklemeden yerel commit oluşturmayı öngörüyor. Push ve PR açık onaya bağlı. 4B.2 uygulaması `ef0030c` ile kaydedildi. Commit kapsamı ve `git diff --cached --check` kontrol edildi. Önceden var olan devir düzenlemeleri ayrı tutuldu.
+[AGENTS.md](../AGENTS.md#yerel-commit-düzeni) içinde bağlam, araç, test ve teslim kuralları sadeleştirildi. Her bağımsız iş doğrulandıktan sonra yerel commit oluşturulur. Push yalnızca kullanıcıya ait, PR açık onaya bağlı. Kaynak yolları, bağlantılar ve commit kapsamı kontrol edildi. 4B.2 uygulaması `ef0030c` ile kaydedildi. Aşağıdaki güvenlik bulgusu açık.
 
 **22 Aralık 2026 · 4B.2 uygulaması**
 
