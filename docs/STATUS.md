@@ -1,8 +1,12 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 dosya bazında uygulama planı**
+
+Kullanıcı genişletilmiş alternatifleri onayladı. [Uygulama planı](../design_draft.md#detailed-implementation) geçişi, ortak doğrulamayı, iki rotayı, Linux kalıcılık testlerini ve belge değişikliklerini sıralıyor. Dosya yolları ve CI komutları kontrol edildi. Bölüm onayı, taslağın son kontrolü, Goldfish ve Resolve bekleniyor. Kod değişmedi.
+
 **22 Aralık 2026 · 4B.3 alternatifler**
 
-Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi. Güncel bölüm onayından sonra dosya bazında uygulama planı hazırlanacak. Goldfish incelemesi ve kod değişikliği başlamadı.
+Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi.
 
 **22 Aralık 2026 · 4B.3 teknik tasarım**
 

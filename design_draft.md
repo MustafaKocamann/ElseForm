@@ -1,7 +1,7 @@
 # 4B.3 · Deneme fotoğrafı
 
 - **Author** Mustafa Kocaman
-- **Status** Draft · High EGM · Elephant · Technical plan approved · Alternatives pending review
+- **Status** Draft · High EGM · Elephant · Alternatives approved · Detailed implementation pending review
 - **Date** 2026-12-22
 
 ## Overview
@@ -114,3 +114,39 @@ A child table would support multiple ordered photos or a separate retention poli
 A digest of the stored WebP could verify the stored file against its recorded bytes. It would also treat two uploads that produce identical output as equivalent.
 
 **Rejected by author:** Two files that differ only in embedded EXIF metadata can produce identical WebP bytes. With the same request ID, that retry must return 409. [Image preparation](backend/app/services/images.py#L102) already computes SHA-256 over the original bytes before encoding. Keep that digest on the trial and discard the original file. Renaming an otherwise identical upload still returns 200. The original digest cannot verify the stored WebP or be recovered from it for older photos.
+
+## Detailed Implementation
+
+Start after independent review, resolution and explicit approval of the final plan. Work in the order below. Write the tests for each step before changing the behavior. Commit the migration separately. Release the write and read paths together so every returned photo URL works.
+
+| Step | File and action | Change and reason |
+| --- | --- | --- |
+| 1 | Modify [test_migrations.py](backend/tests/test_migrations.py) | Seed a user, a published card and an existing trial at 0002. Upgrade to head. Check the original values and null additions, accept a 32-byte digest, reject 31 and 33 bytes in isolated transactions and verify deletion removes the digest. Preserve the existing card upgrade test. |
+| 1 | Modify [models.py](backend/app/models.py) | Add the three nullable fields and named check `ck_trial_digest` to Trial as specified in [Schema and rollout](#schema-and-rollout). Keep the existing key and unique constraint so historical rows and retries retain their identity. |
+| 1 | Create `backend/migrations/versions/0003_trial_photo.py` | Set revision 0003 and parent 0002. Mirror the model on trials only. Follow 0002's refusal of destructive downgrade to protect stored references. Run the migration tests and check Alembic for drift. |
+| 2 | Modify [test_trials.py](backend/tests/test_trials.py) | Cover the two request formats, missing or expired session, write headers, invalid fields, same UUID in both directions, two accounts and source or target publication loss. Assert no storage call on JSON, invalid submissions or exact replay. Exercise the [multipart limits](#integration-and-verification) with generated inputs. |
+| 2 | Modify [schemas.py](backend/app/schemas.py) | Keep TrialInput strict. Derive TrialPhotoInput from it with required declaration and optional bounded description. Add the three nullable public fields to TrialView. Use the existing FieldIssue names to keep validation responses stable. |
+| 2 | Modify [card_form.py](backend/app/routers/card_form.py) | Parameterize the parser with the allowed field names. Keep the card entry point and its transformations. Add `prepare_trial_form` returning validated trial fields and Prepared. Check the literal declaration before boolean conversion. Share image error mapping and reject NUL in text. Never pass card-only fields through the trial parser. |
+| 2 | Modify [test_card_creation.py](backend/tests/test_card_creation.py) | Send trial-only fields to the card endpoint and verify 422 without a write. The shared parser must keep the two field sets separate. |
+| 3 | Modify [services/trials.py](backend/app/services/trials.py) | Extend submit with optional prepared photo and a session recheck callback for race recovery. Explicitly select insert values. Implement the [transaction sequence](#transaction-and-retries) with one comparison function for both routes. Use the existing rollback helper once per definite rollback with a creation handle. Never call it following an attempted commit. |
+| 3 | Modify [services/cards.py](backend/app/services/cards.py) | Populate the public photo fields in trial_view so POST, detail and history agree. Preserve page size, ordering and author calculation. |
+| 3 | Modify [routers/trials.py](backend/app/routers/trials.py) | Retain the typed JSON handler. Add the multipart handler with bounded input and post-decode session check. Supply both handlers with the same actor recheck for a lost race. Add the protected GET using the joined lookup and existing PhotoResponse. Declare both new operations and all applicable responses in OpenAPI. |
+| 3 | Modify [main.py](backend/app/main.py) | Map the multipart handler to trial fields, photo and card_id in VALIDATION_FIELDS. Allow only card_id as a named path error on the photo GET, using the generic request error for a malformed trial ID. Retain the private response middleware. |
+| 3 | Modify [test_validation_responses.py](backend/tests/test_validation_responses.py) | Assert status, media types, required properties, conditional description requirement and Retry-After in OpenAPI. Check that malformed bodies and path errors never echo submitted text, filenames, bytes or credentials. |
+| 3 | Modify [test_cards.py](backend/tests/test_cards.py) | Create at least six trials with mixed photo presence. Verify both pages against the submitted views, access by another member, wrong card, absent photo, lost publication, missing file and storage failure. Check private caching and WebP type on success. |
+| 4 | Modify [photo_cases.py](backend/tests/photo_cases.py) | Use two real connections and a barrier before insert. Exercise identical uploads, competing payloads and mixed routes. Inject pre-commit failure, uncertain commit and cleanup failure separately. Check database references and directory contents before and after maintenance. |
+| 4 | Modify [test_photo_persistence.py](backend/tests/test_photo_persistence.py) | Run the Linux cases through the existing isolated Compose harness. Save a trial photo on a published fixture, recreate the API, reauthenticate and read the same URL. Repeat the request and verify the same ID and file. |
+| 5 | Modify [client contract](docs/client/client_architecture_spec.md) and [data lifecycle](docs/data/architecture_spec.md) | Correct the client response description and document both routes, retry identity and nullable fields. Record ownership, digest lifetime, cleanup and legacy reads in the data specification. |
+| 5 | Modify [SECURITY.md](SECURITY.md) and [security plan](docs/security/security-implementation-plan.md) | Document publication checks and cross-account isolation in the threat table. Record the GA-01 allowlist and negative tests in the security plan. |
+| 5 | Modify [TESTING.md](docs/TESTING.md) and [README.md](README.md) | Map the acceptance matrix to the test modules. Explain migration order, private storage, recovery after an uncertain write and when to disable trial writes during rollback. |
+| 5 | Modify [PLAN.md](docs/PLAN.md) and [STATUS.md](docs/STATUS.md) | Link the approved decision from 4B.3 and mark the boundary with 4B.4. Record actual verification results, remaining blockers and the next step. |
+
+No file deletions, new dependencies or configuration changes are planned. The existing [JSON client](frontend/lib/api.ts) continues to submit photo-free trials. Form controls and rendering stay in 4B.4.
+
+### Verification plan
+
+1. In `backend`, run `uv run pytest tests/test_migrations.py` against a disposable database. Run `uv run alembic upgrade head` and `uv run alembic check` against that isolated database. Confirm one head at 0003 and no schema differences.
+2. Run `uv run pytest tests/test_trials.py tests/test_card_creation.py tests/test_cards.py tests/test_validation_responses.py`, then `uv run pytest tests/test_photo_persistence.py` with Docker available. Require the [acceptance matrix](#integration-and-verification) to pass, including the Linux cases inside the persistence test. A skipped harness leaves storage verification open.
+3. Follow [CI](.github/workflows/ci.yml) from the configured directories. From the root run `python -m unittest discover -s .github`. In `backend` run `uv lock --check`, `uv sync --frozen`, `uv run ruff check . ../.github`, `uv run ruff format --check . ../.github`, `uv run ty check`, `uv run pytest` and `uv audit --locked`. Recheck the previously reported Pillow advisory before merge. Record any unresolved result without suppressing it.
+4. In `frontend` run `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npm run build` and `npm audit`. Run `npm run test:e2e` with Chromium against the isolated migrated stack. Confirm the existing JSON submission still works. Complete the configured image and secret scans before merge.
+5. If migration or access checks fail, keep uploads disabled. If rollback would restore a writer that ignores photo identity, suspend trial writes until a compatible writer is available. Retain the database columns and private files. Verify referenced photos before resuming writes.
