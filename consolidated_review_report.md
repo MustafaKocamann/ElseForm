@@ -6,9 +6,9 @@ All 30 text inputs readable at 61c85cf. No images or attachments. Target: design
 
 ## Decisions for review
 
-No blockers. The 13 Major and 12 Nit observations include overlapping findings. Apply the following as 21 edits. The matrix preserves the original severities.
+No blockers. The 13 Major and 12 Nit observations include overlapping findings. All 21 edits were applied to the plan after approval. The matrix records the original review. The matrix preserves the original severities.
 
-1. Protect visible targets and database resources first (D1, D3, Z3, T1, P1). D3 extends admission control to both upload routes. This changes card behavior under load and needs explicit approval.
+1. Protect visible targets and database resources first (D1, D3, Z3, T1, P1). D3 extends admission control to both upload routes. The approved change also affects card uploads under load.
 2. Complete validation and response contracts (C1 with P3, D2, K3, C3, P4, Z1, Z2, P2). Clarify the shared lock and regression tests (C2). The current lock permits simultaneous submissions.
 3. Make intermediate commits testable (R1 with K2), separate portable and Linux coverage (A1 with K1), and make verification reproducible (R2, T2, T3, C4 with T4, S1).
 
@@ -16,7 +16,7 @@ Stage sources: [initial review](zoom_out_report.md), [comprehension](comprehensi
 
 ## Prioritized actions and traceability matrix
 
-The target is [design_draft.md](design_draft.md) at 61c85cf. All ten independent reviews completed. Numbers refer to the frozen review input. See [Elephant decisions](goldfish_review_report.md) for exact changes.
+The reviewed version was design_draft.md at 61c85cf. The [current draft](design_draft.md) includes the accepted changes. All ten independent reviews completed. Numbers refer to the frozen review input. See [Elephant decisions](goldfish_review_report.md) for exact changes.
 
 | Finding | Reviewer | Severity | Target section | Issue | Action |
 | --- | --- | --- | --- | --- | --- |
