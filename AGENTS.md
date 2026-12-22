@@ -55,6 +55,12 @@ EGM, otomatik testlerin veya kod incelemesinin yerini tutmaz. PoC sınırların�
 - Güvenli ve bağımsız işlemleri paralel yürüt. Bağımlı işlemleri ve çakışabilecek yazmaları sırala.
 - Sonuçları doğrula. Yeni kanıtla yaklaşımını düzelt. Hatayı teşhis et, yalnızca gerekçeli tekrar yap. Engellenmeyen işlere devam et.
 
+## Yerel commit düzeni
+
+- Kullanıcı aksini söylemedikçe her işi tamamladığında, uzun işlerde ise bağımsız ve anlamlı bir aşama bittiğinde ilgili kontrolleri çalıştır ve ayrıca talimat beklemeden yerel commit oluştur.
+- Yalnızca o işe ait değişiklikleri seç. İlgisiz veya önceden var olan kullanıcı değişikliklerini koru. Commit öncesinde staged diff’i, sonrasında çalışma ağacını kontrol et. Teslimde kısa commit SHA’sını ve varsa geçmeyen kontrolleri bildir.
+- Bu yetki yalnızca yerel commit içindir. Push ve PR için açık onay gerekir.
+
 ## Yetki sınırları
 
 Kapsam içinde dosyaları incele, yerel değişiklik ve geri alınabilir düzeltme yap, kontrolleri çalıştır ve ilgili belgeleri eşitle.

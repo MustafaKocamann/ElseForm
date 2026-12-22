@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · Yerel commit düzeni**
+
+Kullanıcının isteğiyle [AGENTS.md](../AGENTS.md#yerel-commit-düzeni) her iş sonunda veya uzun işlerin anlamlı aşamalarında ayrıca talimat beklemeden yerel commit oluşturmayı öngörüyor. Push ve PR açık onaya bağlı. 4B.2 uygulaması `ef0030c` ile kaydedildi. Commit kapsamı ve `git diff --cached --check` kontrol edildi. Önceden var olan devir düzenlemeleri ayrı tutuldu.
+
 **22 Aralık 2026 · 4B.2 uygulaması**
 
 Onaylı `2ffd192` planı `phase-4b2/card-creation` dalında başladı. `backend/app/models.py`, `0002_card_photo` ve `test_migrations.py` ile eski kartları koruyan eklemeli geçiş doğrulandı (2/2). Kart rotaları, `card_form.py`, `services/cards.py`, şemalar, GA-01 ve OpenAPI artık tek fotoğraflı gönderimi, yazar listesini ve bekleyen fotoğraf erişimini destekliyor. `python-multipart` bağımlılığı eklendi. Veri, istemci, güvenlik, test ve kurulum belgeleri eşitlendi.
