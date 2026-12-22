@@ -24,6 +24,15 @@ Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kol
 - `test_card_creation.py` ile `test_validation_responses.py` multipart, oturum kaybı, alan sınırları, hata gizliliği, yazar sayfalaması ve OpenAPI sözleşmesini sınar.
 - `test_photo_persistence.py` izole Linux ortamında gerçek HTTP tekrarlarını, özgün üst veri farkını, iki yazarı ve yeniden oluşturma sonrası okumayı sınar. İçinde çalışan `photo_cases.py` iki bağlantıyı aynı yazmada buluşturur ve işlem hatalarından sonra bağlı dosyanın korunduğunu doğrular.
 
+### Deneme fotoğrafı · 4B.3
+
+| [Kabul ölçütü](PLAN.md#integration-and-verification) | Kanıt |
+|---|---|
+| Veri geçişi | `test_migrations.py` eski anahtar ve boş satırı, özet boyutunu, geri dönüş engelini ve satırla silinmeyi sınar. |
+| Gönderim ve kapasite | `test_trials.py` iki rotayı, hesap ve erişim değişimini, alanları ve görsel sınırlarını sınar. `test_card_creation.py` ortak kapasite dolduğunda gövdenin okunmadığını, JSON erişimini, iptal ve bağlantı kopmasını doğrular. |
+| Gizlilik ve okuma | `test_validation_responses.py` güvenli hata alanlarını ve OpenAPI’yi, `test_cards.py` iki sayfayı, yanlış kartı, eski fotoğrafı, yayın kaybını ve akışın kapanmasını sınar. |
+| Yarış ve kalıcılık | `test_photo_persistence.py` Docker içinde `photo_cases.py` çalıştırır. Eşzamanlı yazma, arşivleme kilidi, belirsiz işlem ve bakım sonrasında dosya ve satırları karşılaştırır. Gerçek HTTP isteklerinde rota değişikliği, farklı hesap, üst veri ve API yeniden oluşturulduktan sonra aynı URL ile tekrar doğrulanır. |
+
 ## Pilot sayımı
 
 Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıcı, 10 farklı bağımsız deneyen ve 5 farklı kart birlikte yeterlidir. Her eşiğin bir altını ayrı test et. Yazarın kendi denemesi, test hesapları ve bitiş anındaki kayıtlar sayılmaz.

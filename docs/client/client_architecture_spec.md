@@ -82,13 +82,17 @@ Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak
 | Kaydedilenler, kartlarım, inceleme | GET /me/bookmarks, /me/cards veya /reviews/pending | Yalnızca açılan listenin ilk sayfası. Kuyruk için sunucu rol kontrolü gerekir. |
 | İnceleme | POST /cards/{id}/reviews | Onay veya gerekçe ile ret. Eski durumla çakışmada yalnız ilgili kartı doğrula. |
 | Kart gönder | POST /cards veya reddedilen kart için POST /cards/{id}/resubmit | Form ve görsel birlikte gider. Onaylı yanıt gelince pending göster. Başarıdan önce akışa ekleme. |
-| Sonuç | POST /cards/{id}/trials | Yanıtta oluşan Trial ve etkilenen güncel özet gelir. Sonucu kimliğiyle ekle, aynı kimlik varsa güncelle. Normal başarıda tekrar GET yok. |
+| Fotoğrafsız sonuç | POST /cards/{id}/trials | JSON gövdesinde yalnız `outcome`, `note` ve `request_id` gönder. 200 yanıtı doğrudan `TrialView` döndürür. Kimliğine göre ekle veya güncelle. |
+| Fotoğraflı sonuç | POST /cards/{id}/trials/with-photo | Aynı üç alanı, tek `photo` dosyasını ve `photo_equivalent` beyanını multipart olarak gönder. `false` için kırpılmış `photo_alt` zorunlu, `true` için isteğe bağlıdır. Sınır 350 karakterdir. Yanıt yine 200 ve `TrialView` olur. |
+| Deneme görseli | GET /cards/{id}/trials/{trial_id}/photo | Sunucunun verdiği URL’yi oturumla kullan. Yayın kalkarsa 404 döner. WebP yanıtını kalıcı olarak saklama. |
 | Kaydet / kaldır | PUT veya DELETE /me/bookmarks/{id} | Düğmeyi anında güncelle. Sunucunun döndürdüğü is_saved ile akış, detay ve açık kayıt listesini eşitle. |
 | Arşiv | POST /cards/{id}/archive | Akış, kayıtlar, detay ve açık öneri kartlarını geçersiz kıl. |
 | Soru | POST /threads/{id}/questions | Her öneri için recommendation_id, kaynak kart ve izin verilen topluluk sayıları döner. Kimlik oturumdan gelir. |
 | Açıklama | GET /me/recommendations/{recommendation_id}/reasons | Yalnız talep üzerine. Kullanıcı, oturum, izin ve kaynaklar tekrar denetlenir. |
 | Hafıza | GET /me/memories, PATCH veya DELETE /me/memories/{id} | Sürüm çakışmasında yeniden getir. Silme tüm kopyalarda bitene kadar durumu “Siliniyor” göster. |
 | Davranış · PoC sonrası | POST /me/signals | Yalnız izinli olaylar. detail_open veya visible_duration, event_id, card_id, occurred_at ve consent_id gönderilir. visible_ms sadece süre için geçerlidir. 01 §3 uygulanır. |
+
+İki gönderim de `elseform` oturumu, Origin ve X-CSRF-Token gerektirir. Yanıt, detay ve geçmiş aynı `TrialView` alanlarını taşır. Fotoğraf yoksa `photo`, `photo_alt` ve `photo_equivalent` null gelir. Eski bir fotoğrafta yalnız URL dolu olabilir. `is_owner` denemeyi kart yazarının yaptığını belirtir. Sonucu belirsiz isteği aynı UUID ve özgün dosyayla yinele. Dosya adı değişebilir. Aynı hesapta aynı UUID ile rota, kart, içerik veya beyan değişirse erişilebilir hedefte 409 döner. Kapasite doluysa 503 yanıtındaki `Retry-After` değerini izle. [4B.3](../PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) boyunca tarayıcı JSON gönderir. Fotoğraf seçimi ve gösterimi 4B.4 kapsamındadır.
 
 Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçenekleri **İşe yaradı / Kısmen işe yaradı / İşe yaramadı**. Her iki grupta sırasıyla positive, mixed, negative gönderilir. Sunucu geçersiz değerleri reddeder.
 

@@ -1,5 +1,12 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 deneme fotoğrafı API’si**
+
+`phase-4b2/card-creation` dalında geçiş `a0862f4`, form `d2d925c`, API `b4188a9`, Linux testleri `a764259`. [Teknik plan](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan), README, SECURITY, istemci, veri, GA-01 ve test belgeleri eşitlendi. İki gönderim yolu aynı istek kimliğini kullanıyor. Tarayıcı fotoğrafsız JSON göndermeye devam ediyor. Kalıcı veritabanı değişmedi.
+
+- Backend 45/45, Vitest 50/50, CI birim testleri 5/5. Chromium ilk iki koşuda süre aşımıyla 45/47 ve 46/47 kaldı. Etkilenen üç test birlikte geçti. Aynı süre sınırlarıyla son tam koşu 47/47 geçti. Kilit, kurulum, lint, biçim, tip, derleme, Compose, Alembic ve npm audit geçti. Trivy iki imajda HIGH veya CRITICAL bildirmedi.
+- Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor ve düzeltilmiş sürüm listelemiyor. İstisna eklenmedi. Birleştirmeden önce bağımlılık denetimini yeniden doğrula. Sıradaki geliştirme 4B.4 form ve görsel arayüzü.
+
 **22 Aralık 2026 · 4B.3 Linux kalıcılığı**
 
 `backend/tests/photo_cases.py` ve `test_photo_persistence.py` izole Compose koşusunda geçti. İki bağlantıda aynı ve farklı gönderimler, kart kilidi, geri alma, belirsiz commit ve bakım sonrası satırlarla dosyalar karşılaştırıldı. HTTP üzerinden iki yönlü rota çakışması, iki hesap, sayfa sınırı ve API yeniden oluşturulduktan sonra aynı dosya ile tekrar doğrulandı. Kalıcılık engeli yok. Sırada sözleşme belgeleri ve tam kontroller var.
