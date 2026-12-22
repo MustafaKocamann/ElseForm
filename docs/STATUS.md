@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 Linux kalıcılığı**
+
+`backend/tests/photo_cases.py` ve `test_photo_persistence.py` izole Compose koşusunda geçti. İki bağlantıda aynı ve farklı gönderimler, kart kilidi, geri alma, belirsiz commit ve bakım sonrası satırlarla dosyalar karşılaştırıldı. HTTP üzerinden iki yönlü rota çakışması, iki hesap, sayfa sınırı ve API yeniden oluşturulduktan sonra aynı dosya ile tekrar doğrulandı. Kalıcılık engeli yok. Sırada sözleşme belgeleri ve tam kontroller var.
+
 **22 Aralık 2026 · 4B.3 gönderim ve yetkili okuma**
 
 `backend/app/routers`, `services`, `schemas.py` ve `main.py` fotoğraflı gönderimi, korumalı WebP okumayı ve ortak tekrar kontrolünü uyguluyor. İki yükleme yeri doluyken JSON açık kalıyor. Hedef yayında değilse 404, erişilebilir hedefte başka karta ait istek için 409 dönüyor. `backend/tests` altında geçiş, deneme, kart oluşturma, kart okuma ve doğrulama testleri 25/25 geçti. Ayrı geçici PostgreSQL üzerinde Alembic 0003 tek head, fark yok. uv kilidi ve kurulum, Ruff ve ty geçti. Mevcut Pillow bulgusu sürüyor. Sırada Linux kalıcılık kontrolü var.

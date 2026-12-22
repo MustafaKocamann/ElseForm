@@ -10,19 +10,23 @@ import time
 import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import ExitStack, closing
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
 
+from fastapi import HTTPException
 from PIL import Image
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import open_engine
 from app.models import Card, Trial, User
+from app.schemas import TrialInput, TrialPhotoInput
 from app.services import images as im
+from app.services.trials import submit as submit_trial
 
 if os.getenv("ELSEFORM_PHOTO_TEST") != "1" or os.getenv("POSTGRES_HOST") != "db":
     raise SystemExit("Requires isolated Compose test database")
@@ -78,8 +82,6 @@ class Storage(unittest.TestCase):
         )
 
     def test_creation_races(self):
-        from fastapi import HTTPException
-
         from app.services.cards import create_card
 
         for conflict in (False, True):
@@ -122,8 +124,6 @@ class Storage(unittest.TestCase):
             self.assertEqual(len(list(self.dir.iterdir())), 2 if conflict else 1)
 
     def test_creation_failure_outcomes(self):
-        from fastapi import HTTPException
-
         from app.services.cards import create_card
 
         for failure in (
@@ -174,6 +174,196 @@ class Storage(unittest.TestCase):
             )
             with im.open_photo(self.db.get_one(Card, view.id).photo_key) as photo:
                 self.assertEqual(photo.read(), self.photo.data)
+
+    def published_card(self):
+        card = self.card("legacy.webp")
+        card.status = "published"
+        card.published_at = datetime.now(UTC)
+        self.db.add(card)
+        self.db.commit()
+        return card.id
+
+    def attempt(self, db, card_id, request_id, photo, before_insert=None):
+        db.execute(text("SET LOCAL statement_timeout='15s'"))
+        if before_insert:
+            # Both writers must have passed the replay check and any file write.
+            @event.listens_for(db.connection(), "before_cursor_execute")
+            def intercept(conn, cursor, statement, params, context, many):
+                if (
+                    context.isinsert
+                    and context.compiled.statement.table.name == "trials"
+                ):
+                    before_insert()
+
+        fields = {"request_id": request_id, "outcome": "mixed", "note": "Result"}
+        body = (
+            TrialPhotoInput(**fields, photo_equivalent=True)
+            if photo
+            else TrialInput(**fields)
+        )
+        return submit_trial(db, self.author, card_id, body, photo, lambda: self.author)
+
+    def trial_rows(self, orphans=0):
+        rows = self.db.scalars(select(Trial).where(Trial.user_id == self.author)).all()
+        files = set(self.dir.iterdir())
+        bound = [self.root / row.photo_key for row in rows if row.photo_key]
+        self.assertEqual(len(files), len(bound) + orphans)
+        self.assertTrue(files.issuperset(bound))
+        return rows
+
+    def test_trial_races(self):
+        first, second = self.published_card(), self.published_card()
+
+        def race(card_id, request_id, photo, ready):
+            with Session(engine) as db:
+                try:
+                    view = self.attempt(db, card_id, request_id, photo, ready.wait)
+                    return 200, view.id
+                except HTTPException as exc:
+                    return exc.status_code, None
+
+        for target, other in (
+            (first, self.photo),
+            (first, prepare("red")),
+            (first, None),
+            (second, self.photo),
+        ):
+            request_id = uuid4()
+            ready = threading.Barrier(2, timeout=10)
+            with ThreadPoolExecutor(2) as pool:
+                a = pool.submit(race, first, request_id, self.photo, ready)
+                b = pool.submit(race, target, request_id, other, ready)
+                results = [a.result(20), b.result(20)]
+            (row,) = [r for r in self.trial_rows() if r.request_id == request_id]
+            for result, card_id, photo in zip(
+                results, (first, target), (self.photo, other), strict=True
+            ):
+                if row.card_id == card_id and row.photo_sha256 == (
+                    photo.digest if photo else None
+                ):
+                    self.assertEqual(result, (200, row.id))
+                    if photo:
+                        self.assertEqual(
+                            (self.root / row.photo_key).read_bytes(), photo.data
+                        )
+                    else:
+                        self.assertIsNone(row.photo_key)
+                else:
+                    self.assertEqual(result, (409, None))
+            self.assertIn((200, row.id), results)
+            self.assertEqual(self.sweep(), (0, 0))
+            self.trial_rows()
+
+    def test_trial_blocks_unpublication(self):
+        card_id = self.published_card()
+        started = Future()
+
+        def archive():
+            with engine.begin() as conn:
+                conn.execute(text("SET LOCAL statement_timeout='15s'"))
+                started.set_result(conn.scalar(text("SELECT pg_backend_pid()")))
+                conn.execute(
+                    text("UPDATE cards SET status='archived' WHERE id=:id"),
+                    {"id": card_id},
+                )
+
+        with ThreadPoolExecutor(1) as pool:
+            writer = self.db.scalar(text("SELECT pg_backend_pid()"))
+            jobs = []
+
+            def check_lock():
+                jobs.append(pool.submit(archive))
+                pid = started.result(5)
+                deadline = time.monotonic() + 8
+                with engine.connect() as observer:
+                    while time.monotonic() < deadline:
+                        if writer in observer.scalar(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": pid}
+                        ):
+                            return
+                        time.sleep(0.03)
+                self.fail("publication update did not wait for trial insertion")
+
+            self.attempt(self.db, card_id, uuid4(), self.photo, check_lock)
+            (update,) = jobs
+            update.result(10)
+        self.assertEqual(
+            self.db.get_one(Card, card_id, populate_existing=True).status, "archived"
+        )
+        self.assertEqual(len(self.trial_rows()), 1)
+
+    def test_trial_failure_outcomes(self):
+        card_id = self.published_card()
+        with im._capacity, im._capacity, self.assertRaises(im.Busy):
+            prepare()
+        self.assertEqual(self.trial_rows(), [])
+        for failure in (
+            "store",
+            "insert",
+            "rollback",
+            "discard",
+            "discard_error",
+            "before_commit",
+            "after_commit",
+        ):
+            request_id = uuid4()
+            count = len(self.trial_rows())
+
+            def fail():
+                raise SQLAlchemyError()
+
+            with Session(engine) as db, ExitStack() as faults:
+                before_insert = None
+                if failure == "store":
+                    faults.enter_context(
+                        patch.object(im, "_publish", side_effect=OSError)
+                    )
+                elif failure in ("before_commit", "after_commit"):
+                    commit = db.commit
+
+                    def uncertain(failure=failure, commit=commit):
+                        if failure == "after_commit":
+                            commit()
+                        fail()
+
+                    faults.enter_context(patch.object(db, "commit", uncertain))
+                else:
+                    before_insert = fail
+                if failure == "rollback":
+                    faults.enter_context(
+                        patch.object(db, "rollback", side_effect=SQLAlchemyError)
+                    )
+                discard = faults.enter_context(
+                    patch.object(im, "discard_unbound", wraps=im.discard_unbound)
+                )
+                if failure == "discard":
+                    discard.return_value = False
+                elif failure == "discard_error":
+                    discard.side_effect = im.StorageError
+                with self.assertRaises(HTTPException) as error:
+                    self.attempt(db, card_id, request_id, self.photo, before_insert)
+                self.assertEqual(error.exception.status_code, 503)
+                self.assertEqual(
+                    discard.call_count,
+                    int(failure in ("insert", "discard", "discard_error")),
+                )
+
+            orphans = int(
+                failure in ("before_commit", "rollback", "discard", "discard_error")
+            )
+            rows = self.trial_rows(orphans)
+            self.assertEqual(len(rows), count + int(failure == "after_commit"))
+            with Session(engine) as retry:
+                view = self.attempt(retry, card_id, request_id, self.photo)
+            if failure == "after_commit":
+                self.assertIn(view.id, [r.id for r in rows])
+            self.assertEqual(len(self.trial_rows(orphans)), count + 1)
+            self.assertEqual(self.sweep(), (orphans, 0))
+            self.assertEqual(len(self.trial_rows()), count + 1)
+            row = self.db.get_one(Trial, view.id)
+            self.assertEqual(row.photo_sha256, self.photo.digest)
+            assert row.photo_key is not None
+            self.assertEqual((self.root / row.photo_key).read_bytes(), self.photo.data)
 
     def test_rollback(self):
         with closing(im.store(self.db, self.photo)) as created:
