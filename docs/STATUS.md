@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.4 ayrıntılı plan**
+
+Kullanıcı [uygulama planını](../design_draft.md#4b4-detailed-implementation) onayladı. 45 yol kontrol edildi. Bağımsız belge incelemesi sonrası oturumsuz detay ve sunucu yönlendirmesinde taslak temizliği netleştirildi. Kod değişmedi. Pillow engeli sürüyor. Sırada belge konumu, Goldfish, Resolve ve son onay var.
+
 **22 Aralık 2026 · 4B.4 teknik plan onayı**
 
 Kullanıcı teknik planı ve [alternatifleri](../design_draft.md#4b4-alternatives-considered) onayladı. Taslak kurtarma sınırları ve iki gönderim yolu bağımsız belge kontrolünde istemci sözleşmesiyle uyumlu bulundu. Uygulama değişmedi. Pillow engeli sürüyor. Sırada ayrıntılı uygulama planı, Goldfish, Resolve ve son insan onayı var.
