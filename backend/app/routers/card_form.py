@@ -1,0 +1,175 @@
+import io
+import logging
+import re
+
+from fastapi import HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from python_multipart import MultipartParser
+from python_multipart.exceptions import MultipartParseError
+
+from app.schemas import CardInput
+from app.services import images
+
+MAX_BODY = 5_100_000
+PARAM = re.compile(
+    r';[ \t]*([\w-]+)[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^; \t"\r\n]+))[ \t]*', re.ASCII
+)
+
+
+def invalid(field="request", kind="invalid"):
+    return RequestValidationError([{"loc": ("body", field), "type": kind}])
+
+
+async def read_body(request: Request) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_BODY:
+            raise HTTPException(413)
+        body.extend(chunk)
+    return bytes(body)
+
+
+def parameters(header: str, expected: str | None = None) -> dict[str, str]:
+    value = header.split(";", 1)[0]
+    if expected is not None and value.strip().lower() != expected:
+        raise ValueError
+    pos = len(value)
+    params = {}
+    while pos < len(header):
+        match = PARAM.match(header, pos)
+        if not match or match[1].lower() in params:
+            raise ValueError
+        params[match[1].lower()] = match[2] if match[2] is not None else match[3]
+        pos = match.end()
+    return params
+
+
+def parse(content_types: list[str], body: bytes) -> tuple[dict[str, str], bytes]:
+    (content_type,) = content_types
+    params = parameters(content_type, "multipart/form-data")
+    boundary = params["boundary"]
+    if (
+        len(params) != 1
+        or not re.fullmatch(r"[a-zA-Z0-9'()+_,./:=? -]{1,70}", boundary)
+        or boundary.endswith(" ")
+    ):
+        raise ValueError
+    delimiter = b"--" + boundary.encode()
+    closing = b"\r\n" + delimiter + b"--"
+    if (
+        not body.startswith(delimiter + b"\r\n")
+        or not body.endswith((closing, closing + b"\r\n"))
+        or body.count(closing) != 1
+    ):
+        raise ValueError
+
+    headers: dict[bytes, bytes] = {}
+    fields: dict[str, str] = {}
+    photo = None
+    key = bytearray()
+    value = bytearray()
+    data = bytearray()
+    complete = False
+
+    def header():
+        name = bytes(key).lower()
+        if name in headers or name not in (b"content-disposition", b"content-type"):
+            raise ValueError
+        headers[name] = bytes(value).strip()
+        key.clear()
+        value.clear()
+
+    def part():
+        nonlocal photo
+        if b"content-type" in headers:
+            media = headers[b"content-type"].decode("latin1")
+            if media.lower().startswith("multipart"):
+                raise ValueError
+            parameters(media)
+        options = parameters(
+            headers[b"content-disposition"].decode("latin1"), "form-data"
+        )
+        name = options.pop("name")
+        if name == "photo":
+            if photo is not None or not options.pop("filename").strip():
+                raise ValueError
+            photo = bytes(data)
+        else:
+            if name not in CardInput.model_fields or name in fields:
+                raise ValueError
+            fields[name] = data.decode("utf8")
+        if options:
+            raise ValueError
+        data.clear()
+        headers.clear()
+
+    def finish():
+        nonlocal complete
+        complete = True
+
+    parser = MultipartParser(
+        boundary,
+        {
+            "on_header_field": lambda b, i, j: key.extend(b[i:j]),
+            "on_header_value": lambda b, i, j: value.extend(b[i:j]),
+            "on_header_end": header,
+            "on_part_data": lambda b, i, j: data.extend(b[i:j]),
+            "on_part_end": part,
+            "on_end": finish,
+        },
+    )
+    parser.logger = logging.getLogger("app.card_upload.parser")
+    parser.logger.disabled = True
+    parser.write(body)
+    parser.finalize()
+    if not complete:
+        raise ValueError
+    if photo is None:
+        raise invalid("photo", "missing")
+    return fields, photo
+
+
+def prepare_form(
+    content_types: list[str], body: bytes
+) -> tuple[CardInput, images.Prepared]:
+    try:
+        fields, photo = parse(content_types, body)
+    except (ValueError, KeyError, MultipartParseError):
+        raise invalid() from None
+    for key, value in list(fields.items()):
+        if "\x00" in value:
+            raise invalid(key)
+        if key in ("materials", "minutes", "photo_alt") and not value.strip():
+            del fields[key]
+    if "photo_equivalent" in fields and fields["photo_equivalent"] not in (
+        "true",
+        "false",
+    ):
+        raise invalid("photo_equivalent")
+    if fields.get("photo_equivalent") == "false" and "photo_alt" not in fields:
+        raise invalid("photo_alt", "missing")
+    if "minutes" in fields:
+        digits = fields["minutes"].strip()
+        if not re.fullmatch("[0-9]+", digits):
+            raise invalid("minutes")
+        fields["minutes"] = digits.lstrip("0") or "0"
+    try:
+        form = CardInput.model_validate(fields)
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [
+                {"loc": ("body", *e["loc"]), "type": e["type"]}
+                for e in exc.errors(include_input=False)
+            ]
+        ) from None
+    try:
+        return form, images.prepare(io.BytesIO(photo))
+    except images.InvalidImage:
+        raise invalid("photo") from None
+    except images.TooLarge:
+        raise HTTPException(413) from None
+    except images.Busy:
+        raise HTTPException(503, "unavailable", headers={"Retry-After": "1"}) from None
+    except images.StorageError:
+        raise HTTPException(503, "unavailable") from None

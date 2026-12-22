@@ -38,13 +38,17 @@ Her tabloda aksi belirtilmedikçe birincil anahtar `id` ve sunucunun ürettiği 
 | User / Invite | Davet kabulünde görünen ad, rol ve kullanıcı kimliği. Davette token özeti, son geçerlilik, kullanım zamanı ve kullanıcı bağlantısı | Kullanım ve hesap bağlama aynı işlemde. Yeni erişim bağlantısı aynı hesabı açar. |
 | Pilot | id, starts_at. 14 günlük bitiş başlangıçtan hesaplanır. | Zaman aralığı başlangıç dahil, bitiş hariçtir. Başlangıç sonradan değiştirilmez. |
 | PilotMember | pilot_id, user_id | Bileşik anahtar. Başlangıçta sabitlenir. Test hesapları dışarıda kalır. |
-| Card | Yazar, request_id, kategori, başlık, farklılık, malzeme, adımlar, süre, görsel anahtarı, durum, yayın ve arşiv zamanı | Food veya Life Hacks. Malzeme ve süre opsiyonel. Görsel zorunlu. |
+| Card | Yazar, request_id, kategori, başlık, farklılık, malzeme, adımlar, süre, görsel anahtarı, özgün dosya özeti, eşdeğerlik beyanı, alternatif metin, durum, yayın ve arşiv zamanı | Food veya Life Hacks. Malzeme ve süre opsiyonel. Görsel zorunlu. |
 | Review | Kart, inceleyen, karar, gerekçe, zaman | Kendi kartını onaylama engellenir. Karar ve durum birlikte yazılır. |
 | Trial | Kart, deneyen, sonuç, not, isteğe bağlı fotoğraf anahtarı, request_id | Sonuç positive, mixed veya negative. Tekillik kullanıcı ve request_id çiftindedir. |
 | Bookmark | Kullanıcı, kart, kayıt zamanı | Kullanıcı ve kart çifti benzersiz. Kaldırınca yalnızca bu ilişki silinir. |
 | CardView | pilot_id, user_id, card_id, first_viewed_at | Pilot, kullanıcı ve kart başına ilk gerçek detay açılışı. Tekrarda yeni satır yok. Ön yükleme ve kendi kartı hariç. |
 
 ### Yazma ve okuma
+
+4B.2’de `0002` yalnız cards tablosuna `photo_alt` (350 karakter), `photo_equivalent` ve `photo_sha256` (32 bayt) ekler. Eski satırlarda üçü de NULL kalır. Uygulama geri alınırsa sütunlar korunur. Yeni kartta beyan, özgün baytların özeti ve WebP anahtarı tek işlemde kaydedilir. Özet satırla silinir, API’ye çıkmaz. Aynı yazar ve request_id için eksik veya farklı özet 409 üretir.
+
+Yarışı kaybeden işlem kesin geri alma sonrası yalnız kendi dosyasını yeni işlemde denetleyerek temizler. Belirsiz sonuçta 503 döner ve dosya [bakıma](../../README.md#özel-fotoğraf-deposu) kalır.
 
 1. Görsel doğrulanır, konum bilgisi temizlenir ve özel depoya yazılır. [4B.1](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) mevcut şemayı korur. Görsel için yalnızca nesne anahtarı kalıcıdır. Servis özgün baytların SHA-256 özetini yalnız çağırana verir. Sonraki yazma yolları için planlanan 32 baytlık özet yalnız sunucuda tekrar denetiminde kullanılır ve fotoğraf kaydıyla silinir. Kesin bağlanmama halinde yalnız oluşturma kanıtıyla ve iki tabloda referans yoksa anlık silme yapılır. Belirsiz sonuç veya silme hatası [kilitli bakıma](../../README.md#özel-fotoğraf-deposu) kalır.
 2. Kart `pending` başlar. İnceleme sonunda `published` veya `rejected` olur. Düzeltilen ret yeniden incelemeye girer. Yayından sonra içerik sabit kalır.

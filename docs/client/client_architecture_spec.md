@@ -125,6 +125,12 @@ Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçene
 
 Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 çağrı hedeflenir. İki seçenekte de kullanıcı işlemleri aynı maliyettedir. Her ek sayfa ve her manuel yenileme birer GET ekler. Kullanıcı iki otomatik yükleme sınırına ulaşırsa aynı B senaryosu 7 çağrıya çıkar. İlk HTML için Next.js sunucusunun FastAPI’ye yaptığı istek tarayıcı bütçesine dahil değildir.
 
+### 4B.2 · Kart gönderimi
+
+`POST /api/cards` için [örnekteki](../PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) alanları tek multipart gövdede gönder. `photo_equivalent=false` ise `photo_alt` zorunlu. Dosya adı değişebilir. İçeriği veya beyanı değiştirirken yeni UUID kullan. Yanıt kaybolursa aynı UUID ve aynı içerikle tekrarla. Oluşturma 201, aynı gönderim 200, çelişki 409 döner.
+
+`GET /api/me/cards` yalnız yazarın pending ve published kartlarını oluşturma zamanı ve kimliğe göre azalan sırada 12’şer verir. Bekleyen kartın fotoğrafı yalnız yazara açıktır. Genel detay yayın bekler. 413 boyut, 422 alan hatasıdır. 503 ile Retry-After geldiyse belirtilen süreyi bekle.
+
 ## 3. Yoğun gün senaryosu · PoC sonrası
 
 **Soru** — “Makarna yapmak istiyorum. Değişik tarif deneyen var mı?”

@@ -18,6 +18,12 @@ Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kol
 | Arayüz | Vitest, React Testing Library | Geç yanıt son filtreyi değiştirmez. Hatalı gönderimde form korunur. |
 | Kritik akış | Playwright, axe-core, klavye kontrolü | Davet → keşif → kaydetme → deneme tamamlanır. Kart kapanınca odak ve liste konumu korunur. |
 
+### Kart oluşturma · 4B.2
+
+- `test_migrations.py` boş ve eski verili geçişi, özet uzunluğunu ve silmeyi doğrular.
+- `test_card_creation.py` ile `test_validation_responses.py` multipart, oturum kaybı, alan sınırları, hata gizliliği, yazar sayfalaması ve OpenAPI sözleşmesini sınar.
+- `test_photo_persistence.py` izole Linux ortamında gerçek HTTP tekrarlarını, özgün üst veri farkını, iki yazarı ve yeniden oluşturma sonrası okumayı sınar. İçinde çalışan `photo_cases.py` iki bağlantıyı aynı yazmada buluşturur ve işlem hatalarından sonra bağlı dosyanın korunduğunu doğrular.
+
 ## Pilot sayımı
 
 Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıcı, 10 farklı bağımsız deneyen ve 5 farklı kart birlikte yeterlidir. Her eşiğin bir altını ayrı test et. Yazarın kendi denemesi, test hesapları ve bitiş anındaki kayıtlar sayılmaz.

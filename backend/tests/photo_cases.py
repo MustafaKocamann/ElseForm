@@ -9,7 +9,7 @@ import threading
 import time
 import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import closing
+from contextlib import ExitStack, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -64,6 +64,116 @@ class Storage(unittest.TestCase):
     def sweep(self):
         with Session(engine) as db, db.begin():
             return im.cleanup(db)
+
+    def submission(self):
+        from app.schemas import CardInput
+
+        return CardInput(
+            request_id=uuid4(),
+            category="food",
+            title="a",
+            difference="b",
+            steps="c",
+            photo_equivalent=True,
+        )
+
+    def test_creation_races(self):
+        from fastapi import HTTPException
+
+        from app.services.cards import create_card
+
+        for conflict in (False, True):
+            form = self.submission()
+            barrier = threading.Barrier(2, timeout=10)
+            store = im.store
+
+            def concurrent_store(db, photo, barrier=barrier, store=store):
+                barrier.wait()
+                return store(db, photo)
+
+            def submit(title, form=form):
+                with Session(engine) as db:
+                    try:
+                        _, status = create_card(
+                            db,
+                            self.author,
+                            form.model_copy(update={"title": title}),
+                            self.photo,
+                            lambda: self.author,
+                        )
+                        return status
+                    except HTTPException as exc:
+                        return exc.status_code
+
+            with (
+                patch.object(im, "store", concurrent_store),
+                ThreadPoolExecutor(2) as pool,
+            ):
+                self.assertCountEqual(
+                    pool.map(submit, ["a", "z" if conflict else "a"]),
+                    [201, 409 if conflict else 200],
+                )
+            row = self.db.scalars(
+                select(Card).where(Card.request_id == form.request_id)
+            ).one()
+            self.assertEqual(row.photo_sha256, self.photo.digest)
+            with im.open_photo(row.photo_key) as photo:
+                self.assertEqual(photo.read(), self.photo.data)
+            self.assertEqual(len(list(self.dir.iterdir())), 2 if conflict else 1)
+
+    def test_creation_failure_outcomes(self):
+        from fastapi import HTTPException
+
+        from app.services.cards import create_card
+
+        for failure in (
+            "insert",
+            "before_commit",
+            "after_commit",
+            "rollback",
+            "discard",
+        ):
+            form = self.submission()
+            with Session(engine) as db:
+                commit = db.commit
+
+                def fail(failure=failure, commit=commit):
+                    if failure == "after_commit":
+                        commit()
+                    raise SQLAlchemyError()
+
+                with (
+                    patch.object(db, "commit", fail),
+                    self.assertRaises(HTTPException) as error,
+                    ExitStack() as stack,
+                ):
+                    if failure in ("insert", "rollback", "discard"):
+                        stack.enter_context(
+                            patch.object(
+                                db, "scalar", side_effect=[None, SQLAlchemyError()]
+                            )
+                        )
+                    if failure == "rollback":
+                        stack.enter_context(
+                            patch.object(db, "rollback", side_effect=SQLAlchemyError())
+                        )
+                    if failure == "discard":
+                        stack.enter_context(
+                            patch.object(im, "discard_unbound", return_value=False)
+                        )
+                    create_card(db, self.author, form, self.photo, lambda: self.author)
+                self.assertEqual(error.exception.status_code, 503)
+            with Session(engine) as db:
+                view, status = create_card(
+                    db, self.author, form, self.photo, lambda: self.author
+                )
+                self.assertEqual(status, 200 if failure == "after_commit" else 201)
+            self.assertEqual(
+                self.sweep(),
+                (int(failure in ("before_commit", "rollback", "discard")), 0),
+            )
+            with im.open_photo(self.db.get_one(Card, view.id).photo_key) as photo:
+                self.assertEqual(photo.read(), self.photo.data)
 
     def test_rollback(self):
         with closing(im.store(self.db, self.photo)) as created:

@@ -1,15 +1,26 @@
 from typing import BinaryIO
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
-from app.auth import Actor, Database
-from app.models import Bookmark, Trial, User
-from app.schemas import Category, Detail, Page, Preview, TrialView
+from app.auth import Actor, Database, authenticated
+from app.models import Bookmark, Card, Trial, User
+from app.routers.card_form import prepare_form, read_body
+from app.schemas import (
+    AuthorCard,
+    CardInput,
+    Category,
+    Detail,
+    Page,
+    Preview,
+    TrialView,
+    ValidationResponse,
+)
 from app.services import images
-from app.services.cards import cards, preview, published, trials
+from app.services.cards import cards, create_card, own_cards, preview, published, trials
 
 router = APIRouter(prefix="/api/cards")
 
@@ -91,10 +102,106 @@ class PhotoResponse(StreamingResponse):
     },
 )
 def photo(card_id: int, db: Database, actor: Actor) -> PhotoResponse:
-    card = published(db, card_id)
+    card = db.scalar(
+        select(Card).where(
+            Card.id == card_id,
+            (Card.status == "published")
+            | ((Card.author_id == actor) & (Card.status == "pending")),
+        )
+    )
+    if card is None:
+        raise HTTPException(404)
     try:
         return PhotoResponse(images.open_photo(card.photo_key))
     except images.MissingPhoto:
         raise HTTPException(404) from None
     except images.StorageError:
         raise HTTPException(503, detail="unavailable") from None
+
+
+mine = APIRouter(prefix="/api/me/cards")
+
+
+@mine.get("", responses={401: {"description": "Authentication required"}})
+def mine_list(
+    db: Database, actor: Actor, cursor: str | None = None
+) -> Page[AuthorCard]:
+    return own_cards(db, actor, cursor)
+
+
+def upload_schema():
+    fields = CardInput.model_json_schema()
+    fields["properties"]["photo"] = {
+        "type": "string",
+        "format": "binary",
+        "description": "Single JPEG, PNG or WebP, up to 5000000 bytes",
+    }
+    fields["properties"]["photo_equivalent"] = {
+        "type": "string",
+        "enum": ["true", "false"],
+    }
+    fields["required"].append("photo")
+    fields["if"] = {"properties": {"photo_equivalent": {"const": "false"}}}
+    fields["then"] = {
+        "required": ["photo_alt"],
+        "properties": {"photo_alt": {"type": "string", "pattern": r"\S"}},
+    }
+    return {
+        "parameters": [
+            {
+                "in": location,
+                "name": name,
+                "required": True,
+                "schema": {"type": "string"},
+            }
+            for location, name in (
+                ("header", "Origin"),
+                ("header", "X-CSRF-Token"),
+                ("cookie", "elseform"),
+            )
+        ],
+        "requestBody": {
+            "description": "Maximum 5100000 bytes including all parts and boundaries.",
+            "required": True,
+            "content": {"multipart/form-data": {"schema": fields}},
+        },
+    }
+
+
+@router.post(
+    "",
+    status_code=201,
+    openapi_extra=upload_schema(),
+    responses={
+        200: {"model": AuthorCard, "description": "Replay"},
+        401: {"description": "Authentication failed"},
+        403: {"description": "Origin or CSRF missing or invalid"},
+        404: {"description": "Card unavailable"},
+        409: {"description": "Request conflict"},
+        413: {"description": "File or request too large"},
+        422: {"model": ValidationResponse},
+        503: {
+            "description": "Unavailable",
+            "headers": {
+                "Retry-After": {
+                    "schema": {"type": "integer"},
+                    "description": "One second when busy",
+                }
+            },
+        },
+    },
+)
+async def create(
+    request: Request, response: Response, db: Database, actor: Actor
+) -> AuthorCard:
+    await run_in_threadpool(db.rollback)
+    body = await read_body(request)
+
+    def submit():
+        form, photo = prepare_form(request.headers.getlist("content-type"), body)
+        return create_card(
+            db, actor, form, photo, lambda: authenticated(request, response, db)
+        )
+
+    view, response.status_code = await run_in_threadpool(submit)
+    return view

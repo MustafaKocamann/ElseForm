@@ -1,12 +1,17 @@
 from base64 import urlsafe_b64decode, urlsafe_b64encode
+from collections.abc import Callable
+from contextlib import closing
 from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy import NotNullable, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import Bookmark, Card, Trial, User
-from app.schemas import Page, Preview, TrialView
+from app.schemas import AuthorCard, CardInput, Page, Preview, TrialView
+from app.services import images
 
 
 def after(cursor: str):
@@ -37,6 +42,8 @@ def preview(card: Card, author: str, saved: bool) -> Preview:
         {
             "id": card.id,
             "title": card.title,
+            "photo_alt": card.photo_alt,
+            "photo_equivalent": card.photo_equivalent,
             "category": card.category,
             "author": author,
             "photo": f"/api/cards/{card.id}/photo",
@@ -101,5 +108,90 @@ def trials(db: Session, card: Card, cursor: str | None = None) -> Page[TrialView
         items=[trial_view(row, author, card) for row, author in rows[:5]],
         next_cursor=cursor_for(rows[4][0].created_at, rows[4][0].id)
         if len(rows) > 5
+        else None,
+    )
+
+
+def author_view(card: Card) -> AuthorCard:
+    return AuthorCard.model_validate(
+        {**vars(card), "photo": f"/api/cards/{card.id}/photo"}
+    )
+
+
+def create_card(
+    db: Session,
+    actor: int,
+    form: CardInput,
+    photo: images.Prepared,
+    authenticate: Callable[[], int],
+) -> tuple[AuthorCard, int]:
+    values = form.model_dump() | {"author_id": actor, "photo_sha256": photo.digest}
+
+    def replay() -> AuthorCard | None:
+        if authenticate() != actor:
+            raise HTTPException(401)
+        row = db.scalar(
+            select(Card).where(
+                Card.author_id == actor, Card.request_id == form.request_id
+            )
+        )
+        if row is None:
+            return None
+        if row.status not in ("pending", "published"):
+            raise HTTPException(404)
+        if any(getattr(row, k) != v for k, v in values.items()):
+            raise HTTPException(409)
+        return author_view(row)
+
+    try:
+        if existing := replay():
+            return existing, 200
+        with closing(images.store(db, photo)) as created:
+            try:
+                statement = (
+                    insert(Card)
+                    .values(**values, photo_key=created.key_for(db), status="pending")
+                    .on_conflict_do_nothing(
+                        index_elements=[Card.author_id, Card.request_id]
+                    )
+                    .returning(Card)
+                )
+                row = db.scalar(statement)
+                result = author_view(row) if row is not None else None
+            except (SQLAlchemyError, images.StorageError):
+                rollback_photo(db, created)
+                raise
+            if result is not None:
+                # An uncertain commit must leave the file for reconciliation.
+                db.commit()
+                return result, 201
+            rollback_photo(db, created)
+        if winner := replay():
+            return winner, 200
+        raise images.StorageError
+    except (SQLAlchemyError, images.StorageError):
+        raise HTTPException(503, "unavailable") from None
+
+
+def rollback_photo(db: Session, created: images.Created) -> None:
+    db.rollback()
+    with db.begin():
+        if not images.discard_unbound(db, created):
+            raise images.StorageError
+
+
+def own_cards(db: Session, actor: int, cursor: str | None) -> Page[AuthorCard]:
+    query = select(Card).where(
+        Card.author_id == actor, Card.status.in_(("pending", "published"))
+    )
+    if cursor:
+        query = query.where(tuple_(Card.created_at, Card.id) < after(cursor))
+    rows = db.scalars(
+        query.order_by(Card.created_at.desc(), Card.id.desc()).limit(13)
+    ).all()
+    return Page[AuthorCard](
+        items=[author_view(row) for row in rows[:12]],
+        next_cursor=cursor_for(rows[11].created_at, rows[11].id)
+        if len(rows) > 12
         else None,
     )

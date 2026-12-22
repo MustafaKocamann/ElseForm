@@ -1,7 +1,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -37,6 +44,7 @@ class Login(Base):
 class Card(Base):
     __tablename__ = "cards"
     __table_args__ = (
+        CheckConstraint("octet_length(photo_sha256) = 32", name="ck_card_digest"),
         UniqueConstraint("author_id", "request_id"),
         CheckConstraint("category in ('food','life_hacks')"),
         CheckConstraint("status in ('pending','published','rejected','archived')"),
@@ -51,6 +59,9 @@ class Card(Base):
     steps: Mapped[str]
     minutes: Mapped[int | None]
     photo_key: Mapped[str]
+    photo_alt: Mapped[str | None] = mapped_column(String(350))
+    photo_equivalent: Mapped[bool | None]
+    photo_sha256: Mapped[bytes | None]
     status: Mapped[str] = mapped_column(default="pending")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

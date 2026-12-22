@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
 from app.routers import bookmarks, cards, invites, trials
-from app.schemas import ValidationResponse
+from app.schemas import CardInput, ValidationResponse
 
 
 @asynccontextmanager
@@ -24,11 +24,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ElseForm", lifespan=lifespan)
 app.include_router(invites.router)
 app.include_router(cards.router)
+app.include_router(cards.mine)
 app.include_router(bookmarks.router)
 app.include_router(trials.router)
 
 
 VALIDATION_FIELDS = {
+    cards.create: {("body", name): name for name in (*CardInput.model_fields, "photo")},
     trials.create: {
         ("body", "note"): "note",
         ("body", "outcome"): "outcome",

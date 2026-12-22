@@ -26,6 +26,8 @@
 
 ### GA-01 · Reddedilen girdiyi 422 yanıtından çıkar
 
+4B.2 kart POST’u oturum, Origin ve CSRF denetiminden sonra gövdeyi okur. Görsel işleminden ve yarış temizliğinden sonra aktörü yeniden doğrular. 422 yalnız kart formu alanlarını, photo veya request adını ve izinli hata kodunu içerir. Yapısal hatalar request/invalid döner. Ham girdi, ayrıştırıcı ayrıntısı, dosya adı, depo yolu ve özet yanıta veya günlüğe girmez. Kanıt için [kart testleri](../../backend/tests/test_card_creation.py) ve [OpenAPI kontrolleri](../../backend/tests/test_validation_responses.py) kullanılır.
+
 [Şema](../../backend/app/schemas.py) notu reddediyor. [Mevcut test](../../backend/tests/test_trials.py) yalnız durum koduna bakıyor. [SPEC §4](../SPEC.md) hata çıktısında deneyim metnini ve davet bağlantısını yasaklıyor. Davet örneği aynı hata yolunun regresyon kontrolüdür.
 
 **Bileşenler ve uygulama sırası** · Yollar `backend/` altında. [Mevcut TestClient ve geçici PostgreSQL](../../backend/tests/conftest.py) için Docker gerekir.

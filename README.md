@@ -1,6 +1,6 @@
 # ElseForm
 
-[Faz 3](docs/PLAN.md) ile davetli katılımcı Keşfet’te kart bulabilir, özel listesine kaydedebilir ve aynı kartta deneme paylaşabilir. Kart oluşturma, fotoğraf yükleme ve inceleme Faz 4 kapsamındadır. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+[Faz 3](docs/PLAN.md) ile davetli katılımcı Keşfet’te kart bulabilir, özel listesine kaydedebilir ve aynı kartta deneme paylaşabilir. 4B.2 ile API tek fotoğraflı kart gönderimini destekler. Form ekranı ve inceleme sonraki paketlerdedir. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
 
 ## Yerel kurulum
 
@@ -25,7 +25,7 @@ Oturum açılmadan ana sayfa bağlantı durumunu gösterir. Davet adresi `/invit
 
 ### Özel fotoğraf deposu
 
-`photos` volume’unu yalnız API, `/app/photos` altında kullanır. Yeni kurulumda imaj UID 10001 için `v1/` oluşturur. Fotoğraf yazma ve bakım yerel Linux dosya sistemi, dizin üzerinde `flock` ve üzerine yazmadan atomik taşıma gerektirir. Aynı depoya erişen tüm yazıcılar aynı PostgreSQL veritabanını ve [servisi](backend/app/services/images.py) kullanmalıdır. Yeni yükleme uçları bu aşamanın dışında.
+`photos` volume’unu yalnız API, `/app/photos` altında kullanır. Yeni kurulumda imaj UID 10001 için `v1/` oluşturur. Fotoğraf yazma ve bakım yerel Linux dosya sistemi, dizin üzerinde `flock` ve üzerine yazmadan atomik taşıma gerektirir. Aynı depoya erişen tüm yazıcılar aynı PostgreSQL veritabanını ve [servisi](backend/app/services/images.py) kullanmalıdır. `0002` geçişinden sonra `POST /api/cards` bir JPEG, PNG veya WebP alır. Özgün dosya en çok 5.000.000, tüm istek 5.100.000 bayttır. Bekleyen kartı `GET /api/me/cards` ile yalnız yazarı görebilir. [İstek örneği](docs/PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için oturum, Origin ve CSRF gerekir. Deneme fotoğrafı 4B.3 kapsamındadır.
 
 **Eski kurulumda ilk bağlamadan önce** yazmayı durdurun. İki tablodaki tüm dolu `photo_key` değerlerini önceki özel dizinin envanteriyle karşılaştırın. Eski kök dosyalarının normal WebP olduğunu ve yedekteki baytlarla eşleştiğini denetleyin. Bağlantı, eksik dosya veya ayrılmış `v1/` alanıyla çakışma varsa geçişi durdurun. Bağlanan volume eski içeriği gizleyebilir. Eski dosyaları aynı adlarla koruyun ve yeni bağlamada baytları tekrar karşılaştırmadan yazmayı açmayın. Geri dönüşte volume’u ve yeni anahtarları okuyabilen sürümü koruyun.
 
@@ -37,7 +37,7 @@ Servisleri durdurmak için `docker compose stop` kullanın. Veriler `postgres_da
 
 ### Backend
 
-`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. Fotoğraf testinde pytest ayrıca rastgele adlı ayrı bir Compose projesi, geçici bir yerel port ve özel test volume’u kullanır. Linux senaryoları API imajında standart girdiden çalışır. Test sonunda yalnız o projenin verileri kaldırılır. FastAPI TestClient, HTTPX 2 kullanır. İlk Alembic migration’ı boş veritabanında uygulanır ve modellerle karşılaştırılır.
+`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. Fotoğraf testinde pytest ayrıca rastgele adlı ayrı bir Compose projesi, geçici bir yerel port ve özel test volume’u kullanır. Linux senaryoları API imajında standart girdiden çalışır. Test sonunda yalnız o projenin verileri kaldırılır. FastAPI TestClient, HTTPX 2 kullanır. Alembic hem boş veritabanında hem eski kart içeren `0001` üzerinde denenir ve sonuç modellerle karşılaştırılır.
 
 ```sh
 uv lock --check

@@ -105,3 +105,47 @@ def test_openapi_validation_contract(client):
     assert models["ValidationResponse"]["additionalProperties"] is False
     assert set(models["FieldIssue"]["properties"]) == {"field", "code"}
     assert models["FieldIssue"]["additionalProperties"] is False
+
+
+def test_card_openapi(client):
+    schema = client.get("/openapi.json").json()
+    post = schema["paths"]["/api/cards"]["post"]
+    assert {p["name"] for p in post["parameters"] if p["required"]} == {
+        "Origin",
+        "X-CSRF-Token",
+        "elseform",
+    }
+    body = post["requestBody"]["content"]["multipart/form-data"]["schema"]
+    assert set(body["required"]) == {
+        "photo",
+        "title",
+        "difference",
+        "steps",
+        "request_id",
+        "category",
+        "photo_equivalent",
+    }
+    assert body["properties"]["photo"]["format"] == "binary"
+    assert body["then"]["required"] == ["photo_alt"]
+    responses = post["responses"]
+    assert set(responses) == {
+        "200",
+        "201",
+        "401",
+        "403",
+        "404",
+        "409",
+        "413",
+        "422",
+        "503",
+    }
+    assert "Retry-After" in responses["503"]["headers"]
+    for status, model in (
+        ("201", "AuthorCard"),
+        ("200", "AuthorCard"),
+        ("422", "ValidationResponse"),
+    ):
+        assert (
+            responses[status]["content"]["application/json"]["schema"]["$ref"]
+            == "#/components/schemas/" + model
+        )

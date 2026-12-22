@@ -1,11 +1,15 @@
+import io
 import json
 import os
 import secrets
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from uuid import uuid4
 
 import httpx2
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "http://127.0.0.1:3105"
@@ -38,6 +42,112 @@ with Session(open_engine()) as db:
         db.commit()
         print(json.dumps([token,card.id,prepared.data.hex()]))
 """
+
+
+def verify_creation(client, base, compose):
+    def picture(description):
+        raw = io.BytesIO()
+        exif = Image.Exif()
+        exif[270] = description
+        Image.new("RGB", (60, 40), "blue").save(raw, "JPEG", exif=exif)
+        return raw.getvalue()
+
+    data = picture("one")
+    fields = {
+        "category": "life_hacks",
+        "request_id": str(uuid4()),
+        "title": " " + "t" * 80 + " ",
+        "steps": "s" * 800,
+        "materials": "m" * 300,
+        "difference": "d" * 240,
+        "minutes": "2147483647",
+        "photo_equivalent": "false",
+        "photo_alt": "a" * 350,
+    }
+
+    def submit(values, photo=data, name="one.jpg"):
+        return client.post(
+            base + "/api/cards",
+            data=values,
+            files={"photo": (name, photo, "image/png")},
+        )
+
+    def totals():
+        return json.loads(
+            compose(
+                "exec",
+                "-T",
+                "api",
+                "python",
+                "-",
+                source="""
+from app.database import open_engine
+from pathlib import Path
+import json
+with open_engine().connect() as conn:
+    print(json.dumps([conn.exec_driver_sql("SELECT count(*) FROM cards WHERE photo_sha256 IS NOT NULL").scalar(),len(list(Path("/app/photos/v1").glob("*.webp")))]))
+""",
+            )
+        )
+
+    before = totals()
+    result = submit(fields)
+    assert result.status_code == 201
+    card = result.json()
+    assert set(card) == set(
+        client.get(base + "/openapi.json").json()["components"]["schemas"][
+            "AuthorCard"
+        ]["properties"]
+    )
+    assert card["status"] == "pending" and card["published_at"] is None
+    assert card["title"] == "t" * 80 and card["minutes"] == 2147483647
+    pending, published = client.get(base + "/api/me/cards").json()["items"]
+    assert pending == card and published["status"] == "published"
+    assert published["photo_alt"] is published["photo_equivalent"] is None
+    assert submit(fields, name="two.bin").json() == card
+    assert submit(fields, picture("two")).status_code == 409
+    for conflict in (False, True):
+        params = fields | {"request_id": str(uuid4())}
+        with ThreadPoolExecutor(2) as pool:
+            responses = list(
+                pool.map(
+                    submit,
+                    [params, params | {"title": "other"} if conflict else params],
+                )
+            )
+        assert sorted(r.status_code for r in responses) == (
+            [201, 409] if conflict else [200, 201]
+        )
+        winner = next(r.json() for r in responses if r.status_code == 201)
+        assert (
+            client.get(base + winner["photo"]).headers["content-type"] == "image/webp"
+        )
+    blank = fields | {
+        "request_id": str(uuid4()),
+        "category": "food",
+        "photo_equivalent": "true",
+        "photo_alt": " ",
+        "minutes": " ",
+        "materials": " ",
+    }
+    padded = submit(blank, data.ljust(5000000, b" "))
+    assert padded.status_code == 201
+    assert all(
+        padded.json()[key] is None for key in ("photo_alt", "minutes", "materials")
+    )
+    assert totals() == [n + 4 for n in before]
+    token, _, _ = json.loads(compose("exec", "-T", "api", "python", "-", source=SEED))
+    with httpx2.Client(headers={"origin": ORIGIN}, trust_env=False) as other:
+        identity = other.post(
+            base + "/api/invites/accept", json={"token": token}
+        ).json()
+        other.headers["x-csrf-token"] = identity["csrf"]
+        assert other.get(base + card["photo"]).status_code == 404
+        result = other.post(
+            base + "/api/cards", data=fields, files={"photo": ("same", data)}
+        )
+        assert result.status_code == 201 and result.json()["id"] != card["id"]
+    return card["photo"]
 
 
 def test_private_volume_survives_recreation(tmp_path):
@@ -132,9 +242,14 @@ def test_private_volume_survives_recreation(tmp_path):
                 )
                 == "removed=0 failed=0"
             )
+            client.headers["x-csrf-token"] = client.get(
+                endpoint() + "/api/cards"
+            ).headers["x-csrf-token"]
+            pending = verify_creation(client, endpoint(), compose)
             before = compose("ps", "-q", "api")
             compose("up", "-d", "--no-deps", "--force-recreate", "--wait", "api")
             assert before != compose("ps", "-q", "api")
             verify()
+            assert client.get(endpoint() + pending).status_code == 200
     finally:
         compose("down", "--volumes", "--rmi", "local")

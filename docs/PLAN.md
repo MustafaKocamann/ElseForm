@@ -15,7 +15,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 | Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
 |---|---|---|
 | 1 | **Birleşik sürüm** · Yerel değişiklikleri koru, yerel `main` dalını güncelle. Docker, Python 3.13, uv, Next.js ve npm kilitlerini birlikte kontrol et. | Aynı commit üzerinde temiz kurulum, lint, tip, pytest ve Vitest, üretim derlemesi, Compose ile migration ve Chromium ana akışı geçer. Sonucu ve SHA’yı STATUS ile Sarı’ya yaz. |
-| 2 | **4B.2 · Kart oluşturma API’si** · Önerilen dal `phase-4b2/card-creation`. Kart rotası ve servisi, şemalar, fotoğraf servisi, migration ve OpenAPI. | Oturum açmış yazar tek fotoğrafla kart gönderir, kendi `pending` kartını ve fotoğrafını görür. Başka bir katılımcı göremez. Aynı gönderim tek kayıt ve dosya bırakır, çelişen tekrar 409 döner. |
+| 2 | **4B.2 · Kart oluşturma API’si** · Uygulama dalı `phase-4b2/card-creation`. Kart rotası ve servisi, şemalar, fotoğraf servisi, migration ve OpenAPI. | Oturum açmış yazar tek fotoğrafla kart gönderir, kendi `pending` kartını ve fotoğrafını görür. Başka bir katılımcı göremez. Aynı gönderim tek kayıt ve dosya bırakır, çelişen tekrar 409 döner. |
 | 3 | **4B.3 · Deneme fotoğrafı** · Deneme rotası ve servisi, geçmiş, kart detayı ve yetkili görsel okuma. | Fotoğrafsız JSON akışı çalışır. İsteğe bağlı fotoğrafta tekrar, çakışma ve erişim kaybı sınanır. |
 | 4 | **4B.4 · Formlar ve Kartlarım** · `CardForm`, `TrialForm`, `PhotoInput`, `MyCards` ve `card-draft`. | K4–K5’in form adımları tarayıcıda geçer. Hata sonrası metin korunur. Yenilemede fotoğraf yeniden istenir. Hesap değişince taslak ve geç yanıtlar görünmez. |
 | 5 | **4C · İnsan incelemesi** · `ReviewQueue`, inceleme servisi ve `ArchiveDialog`. | İki ayrı hesapla ret, düzeltme, yeniden gönderim, onay, yayın ve arşiv doğrulanır. Yazar kendini onaylayamaz. |
@@ -328,7 +328,7 @@ Geçiciyi `O_EXCL` ile oluştur. Yayımlamadan önce açık tanıtıcıyla eşle
 
 #### 4B.2 · Kart oluşturma API’si · Teknik plan
 
-**High EGM · İnsan onayı bekleniyor** · Kod tabanı `main` @ `3f53fa1`, Goldfish’in bağımsız incelediği Elephant taslağı `73a2314`. 4B.1 onayı yalnız fotoğraf servisini kapsar. Bu sürüme açık kullanıcı onayı gelmeden uygulama başlamaz.
+**High EGM · 2ffd192 onaylandı, uygulama durumu [STATUS](STATUS.md)** · Kod tabanı `main` @ `3f53fa1`, Goldfish’in bağımsız incelediği Elephant taslağı `73a2314`. 4B.2 onayı kart API’sini kapsar. Deneme fotoğrafı ve form ekranları sonraki paketlerdedir.
 
 **1 · İstek** · [İstemci sözleşmesine](client/client_architecture_spec.md) göre `POST /api/cards` tek bir `multipart/form-data` isteği alır. Örnek geçerli oturum çerezi, izinli Origin ve X-CSRF-Token ile gönderilir. Her satır ayrı bir parçadır.
 

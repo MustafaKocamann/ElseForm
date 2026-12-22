@@ -1,8 +1,18 @@
 # ElseForm — Proje durumu
 
-**22 Aralık 2026 · 4B.2 High EGM · Uygulama onayı bekleniyor**
+**22 Aralık 2026 · 4B.2 uygulaması**
 
-- [Kart oluşturma API’si](PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için Elephant taslağını (`73a2314`) Goldfish temiz bağlamda inceledi. Elephant oturum, multipart, dosya temizliği ve rota bulgularını kabul etti. Kod tabanı ile taslak SHA’larını ayırdı. Güncel plan `2ffd192`. Yalnız PLAN ve STATUS değişti. Uygulama, migration ve yeni kabul testleri açık onay bekliyor.
+Onaylı `2ffd192` planı `phase-4b2/card-creation` dalında başladı. `backend/app/models.py`, `0002_card_photo` ve `test_migrations.py` ile eski kartları koruyan eklemeli geçiş doğrulandı (2/2). Kart rotaları, `card_form.py`, `services/cards.py`, şemalar, GA-01 ve OpenAPI artık tek fotoğraflı gönderimi, yazar listesini ve bekleyen fotoğraf erişimini destekliyor. `python-multipart` bağımlılığı eklendi. Veri, istemci, güvenlik, test ve kurulum belgeleri eşitlendi.
+
+- Yerel Windows ve izole Linux · İlk tam pytest 36/36, içinde 15 Linux senaryosu ve API yeniden oluşturma. İki bağlantıda yarış, geri alma, belirsiz commit, EXIF farkı ve iki hesap doğrulandı. Ek multipart parametre ve kapanış testi önce 503 aldı, düzeltmeden sonra 422 geçti.
+- CI birim testleri 5/5, uv lock ve sync, Ruff, Windows ve Linux ty, npm ci, lint, Prettier, tip üretimi, tsc, Vitest 50/50, üretim derlemesi ve npm audit geçti. Compose API ve web derlendi, üç servis sağlıklı. Alembic model farkı yok.
+- Son doğrulama · `af16776` tabanındaki yerel değişikliklerle tekrar pytest 36/36, Ruff ve iki platformda ty geçti. Chromium önce iki kez 46/47 kaldı. Birinde `session.spec.ts:3`, diğerinde `card-access.spec.ts:61` 30 saniyeyi aştı. Aynı sınırlarla ilgili testler 2/2, ardından tek işçiyle tam koşu **47/47** (4 dakika) geçti. Zaman aşımının nedeni kesinleşmedi.
+- Gitleaks yerel değişikliklerde bulgu vermedi. Trivy API ve web imajlarında HIGH/CRITICAL bulmadı. API taraması son multipart parametre düzeltmesinden önceki imajı kapsıyor. Sonrasında bağımlılıklar değişmedi.
+- Engel · `uv audit --locked` mevcut Pillow 13.0.0 için [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) bildirdi. Yamalı sürüm listelenmiyor. Uygulamada doğrudan ImageMath çağrısı bulunmadı. Tarama istisnası eklenmedi. Birleştirme öncesinde yeniden doğrula. Sonraki paket 4B.3 deneme fotoğrafı için ayrı High EGM planıdır.
+
+**22 Aralık 2026 · 4B.2 High EGM · Plan geçmişi**
+
+- [Kart oluşturma API’si](PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için Elephant taslağını (`73a2314`) Goldfish temiz bağlamda inceledi. Elephant oturum, multipart, dosya temizliği ve rota bulgularını kabul etti. Kod tabanı ile taslak SHA’larını ayırdı. Güncel plan `2ffd192`. Yalnız PLAN ve STATUS değişti. Plan onaylandı.
 - Stabilizasyon tekrarında uv kilit, Ruff, biçim, Windows ve Linux ty, pytest 30/30, CI birim testleri 5/5, ESLint, Prettier, tip üretimi, tsc ve Vitest 50/50 geçti. Önceki imajlarla izole Compose ve Alembic ayağa kalktı. Derleme ve güvenlik taramaları önceki kayıttan alındı.
 - Chromium tek işçiyle 46/47 geçti. Hesap değişiminde ikinci sekmenin davet sayfasına geçişi 30 saniyelik test sınırını aştı (`card-access.spec.ts:102`). Yeni izole ortamda sınırlar değişmeden dosya 4/4 geçti. Kök neden açık. Önceki tam koşunun 47/47 sonucu bu tekrarda tek koşuda doğrulanamadı.
 
@@ -19,13 +29,13 @@ Yerel `main`, `b2d67a8` üzerinden `origin/main` (`4687fe1`) ve yol haritasına 
 - **E2E** · `d8cff1d` ile [davet yardımcısı](../frontend/e2e/accounts.ts) için izole API seçimi eklendi. Varsayılan CI adı korunuyor. Lint, biçim, tip ve Vitest 50/50 tekrar geçti. Uygulama kodu, imaj girdileri ve bağımlılıklar `33fcfc0` ile aynı.
 
 - **Son koşu** · İlk Windows koşularında düşük boş bellek ve zaman aşımları gözlendi. Docker CLI üzerinden kapatma isteği de kaydedildi. Tüm zaman aşımlarının ortak nedeni kesinleşmedi. Docker yeniden açılıp aynı imajlarla geçici veritabanı hazırlandı. `d8cff1d816268cd5a46bf2b312540e324f5174ff` üzerinde Playwright 1.66.1 ve Chromium 1260 ile **47/47 tek koşuda, 4,8 dakikada** geçti. Bir işçi kullanıldı. Süreler ve beklentiler değişmedi. 390 ve 1440 pikselde keşfet, kaydet, tekrar aç ve deneme paylaş akışı doğrulandı.
-- **Geçiş kararı** · Stabilizasyon tamamlandı. 4B.2 teknik planına hazırız. Uygulama onayı verilmedi ve faz başlatılmadı. GitHub üzerinde yeni CI koşusu tetiklenmedi. Push kullanıcıya ait.
+- **Geçiş kararı** · Stabilizasyon tamamlandı. Bu aşamada 4B.2 henüz başlamamıştı. GitHub üzerinde yeni CI koşusu tetiklenmedi. Push kullanıcıya ait.
 
 **22 Aralık 2026 · PoC çalışma sırası**
 
 4A (#6), 4B.1 (#7) ve bağımlılık güncellemeleri (#9–18) `origin/main` geçmişinde doğrulandı (`4687fe1`). Python 3.13 korunuyor. #7’nin [son CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/50766668187) altı kontrol ve 47 Chromium testi geçti. Trivy HIGH/CRITICAL bulgusu kalmadı.
 
-[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. Stabilizasyon sonrası 4B.2 kart oluşturma API’si için High risk teknik plan, bağımsız inceleme ve uygulama onayı gerekiyor.
+[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. 4B.2 için bağımsız inceleme ve uygulama onayı tamamlandı.
 
 **21 Aralık 2026 · Faz 4B.1 · High risk**
 
