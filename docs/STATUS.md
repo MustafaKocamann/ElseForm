@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 kapsamı**
+
+Kullanıcı kapsamı onayladı. [Elephant taslağı](../design_draft.md) fotoğrafsız istemci uyumunu, yetkili okumayı ve tekrar gönderim ölçütlerini tanımlıyor. İstemci belgesindeki özet ile çalışan API’nin doğrudan deneme yanıtı arasındaki fark doğrulandı. Bağlantılar kontrol edildi. Sırada amaçların onayı ve teknik tasarım var. Goldfish incelemesi ve uygulama başlamadı.
+
 **22 Aralık 2026 · Ajan çalışma ilkeleri**
 
 [AGENTS.md](../AGENTS.md#yerel-commit-düzeni) içinde bağlam, araç, test ve teslim kuralları sadeleştirildi. Her bağımsız iş doğrulandıktan sonra yerel commit oluşturulur. Push yalnızca kullanıcıya ait, PR açık onaya bağlı. Kaynak yolları, bağlantılar ve commit kapsamı kontrol edildi. 4B.2 uygulaması `ef0030c` ile kaydedildi. Aşağıdaki güvenlik bulgusu açık.
