@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 deneme fotoğrafı geçişi**
+
+Kullanıcı [güncel planın](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ilk adımını başlattı (`b4aed72`). `backend/app/models.py` ve `backend/migrations/versions/0003_trial_photo.py` denemeye üç isteğe bağlı alan ekliyor. Eski satırlar korunuyor çünkü özgün dosya özeti işlenmiş görselden çıkarılamaz. `backend/tests/test_migrations.py` eski kayıtları, 31/32/33 bayt sınırlarını, geri dönüş engelini ve silmeyi doğruluyor. Geçici PostgreSQL 17 üzerinde geçiş ve deneme testleri 6/6 geçti. Alembic fark bulmadı. Ruff ve ty geçti. Kalıcı veritabanına geçiş uygulanmadı. Bu adımda engel yok. Sırada deneme formu testleri ve ortak yükleme sınırı var.
+
 **22 Aralık 2026 · 4B.3 Resolve**
 
 Kullanıcının onayladığı 21 düzeltme [teknik plana](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ve [inceleme taslağına](../design_draft.md) işlendi. [Birleşik rapor](../consolidated_review_report.md) ile [Resolve kaydındaki](../goldfish_review_report.md) 25 bulgu eşleştirildi. İki yükleme rotası gövde okunmadan önce ortak kapasite sınırı uygulayacak. Erişilebilir hedefte farklı karta ait istek kimliği 409 döndürecek. Geri dönüşte uyumsuz sürüm için her iki yazma yolu durdurulacak. Belge eşliği, bağlantılar ve bulgu hedefleri doğrulandı. Kod değişmedi. Uygulama için güncel planın son insan onayı bekleniyor.

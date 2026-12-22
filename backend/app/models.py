@@ -78,6 +78,7 @@ class Trial(Base):
     __tablename__ = "trials"
     __table_args__ = (
         UniqueConstraint("user_id", "request_id"),
+        CheckConstraint("octet_length(photo_sha256) = 32", name="ck_trial_digest"),
         CheckConstraint("outcome in ('positive','mixed','negative')"),
         CheckConstraint("char_length(btrim(note)) between 1 and 500"),
     )
@@ -86,4 +87,7 @@ class Trial(Base):
     outcome: Mapped[str]
     note: Mapped[str]
     photo_key: Mapped[str | None]
+    photo_alt: Mapped[str | None] = mapped_column(String(350))
+    photo_equivalent: Mapped[bool | None]
+    photo_sha256: Mapped[bytes | None]
     request_id: Mapped[UUID]
