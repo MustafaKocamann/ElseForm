@@ -67,6 +67,9 @@ class TrialView(BaseModel):
     note: str
     author: str
     is_owner: bool
+    photo: str | None
+    photo_alt: str | None
+    photo_equivalent: bool | None
 
 
 class Page[T](BaseModel):

@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
 from app.routers import bookmarks, cards, invites, trials
-from app.schemas import CardInput, ValidationResponse
+from app.schemas import CardInput, TrialPhotoInput, ValidationResponse
 
 
 @asynccontextmanager
@@ -37,6 +37,11 @@ VALIDATION_FIELDS = {
         ("body", "request_id"): "request_id",
         ("path", "card_id"): "card_id",
     },
+    trials.create_with_photo: {
+        ("body", name): name for name in (*TrialPhotoInput.model_fields, "photo")
+    }
+    | {("path", "card_id"): "card_id"},
+    trials.photo: {("path", "card_id"): "card_id"},
     invites.accept: {("body", "token"): "token", ("body", "name"): "name"},
 }
 VALIDATION_CODES = {

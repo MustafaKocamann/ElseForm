@@ -93,6 +93,13 @@ def trial_view(row: Trial, author: str, card: Card) -> TrialView:
             "outcome": row.outcome,
             "author": author,
             "is_owner": row.user_id == card.author_id,
+            "photo": f"/api/cards/{row.card_id}/trials/{row.id}/photo"
+            if row.photo_key is not None
+            else None,
+            "photo_alt": row.photo_alt if row.photo_key is not None else None,
+            "photo_equivalent": row.photo_equivalent
+            if row.photo_key is not None
+            else None,
         }
     )
 

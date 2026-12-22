@@ -64,6 +64,70 @@ def test_trial_validation_never_echoes_input(client, db):
     assert count(db, Trial) == before + 2
 
 
+def test_trial_photo_validation_never_echoes_input(client, db, caplog):
+    login(client, db)
+    marker = uuid4().hex
+    filename = uuid4().hex + ".webp"
+    payload = uuid4().hex
+    markers = (
+        marker,
+        filename,
+        payload,
+        client.headers["X-CSRF-Token"],
+        *client.cookies.values(),
+    )
+    fields = {
+        "outcome": "mixed",
+        "request_id": str(uuid4()),
+        "note": marker,
+        "photo_equivalent": "true",
+    }
+    files = {"photo": (filename, payload.encode(), "image/webp")}
+    url = "/api/cards/1/trials/with-photo"
+    for changes, expected in [
+        ({}, {"photo": "invalid"}),
+        ({"photo_equivalent": marker}, {"photo_equivalent": "invalid"}),
+        ({"photo_equivalent": "false"}, {"photo_alt": "required"}),
+        ({"photo_alt": marker.ljust(351)}, {"photo": "invalid"}),
+        ({"photo_alt": marker.ljust(351, "a")}, {"photo_alt": "too_long"}),
+        ({"photo_alt": marker + "\0"}, {"photo_alt": "invalid"}),
+        ({"note": marker.ljust(501, "a")}, {"note": "too_long"}),
+        ({"outcome": marker}, {"outcome": "invalid"}),
+        ({"request_id": marker + "!"}, {"request_id": "invalid"}),
+        ({"photo_key": marker}, {"request": "invalid"}),
+    ]:
+        check_error(
+            client.post(url, data=fields | changes, files=files), expected, *markers
+        )
+    check_error(
+        client.post(
+            url,
+            content=payload,
+            headers={"Content-Type": "multipart/form-data; boundary=" + marker},
+        ),
+        {"request": "invalid"},
+        *markers,
+    )
+    check_error(
+        client.post(f"/api/cards/{marker}/trials/with-photo", data=fields, files=files),
+        {"card_id": "invalid"},
+        *markers,
+    )
+    check_error(
+        client.get(f"/api/cards/{marker}/trials/1/photo"),
+        {"card_id": "invalid"},
+        *markers,
+    )
+    check_error(
+        client.get(f"/api/cards/1/trials/{marker}/photo"),
+        {"request": "invalid"},
+        *markers,
+    )
+    assert count(db, Trial) == 0
+    for secret in markers[1:]:
+        assert secret not in caplog.text
+
+
 def test_invalid_invite_body_keeps_invitation_unused(client, db):
     url = "/api/invites/accept"
     token = issue(db)
@@ -149,3 +213,71 @@ def test_card_openapi(client):
             responses[status]["content"]["application/json"]["schema"]["$ref"]
             == "#/components/schemas/" + model
         )
+
+
+def test_trial_openapi(client):
+    schema = client.get("/openapi.json").json()
+    paths = schema["paths"]
+    base = "/api/cards/{card_id}/trials"
+    plain = paths[base]["post"]
+    upload = paths[base + "/with-photo"]["post"]
+    read = paths[base + "/{trial_id}/photo"]["get"]
+    for operation in (plain, upload, read):
+        required = {
+            (p["in"], p["name"]) for p in operation["parameters"] if p["required"]
+        }
+        assert {("cookie", "elseform"), ("path", "card_id")} <= required
+        responses = operation["responses"]
+        assert responses["422"]["content"]["application/json"]["schema"] == {
+            "$ref": "#/components/schemas/ValidationResponse"
+        }
+        if operation is read:
+            assert ("path", "trial_id") in required
+            assert set(responses) == {"200", "401", "404", "422", "503"}
+            assert set(responses["200"]["content"]) == {"image/webp"}
+            continue
+        assert {("header", "Origin"), ("header", "X-CSRF-Token")} <= required
+        assert operation["requestBody"]["required"]
+        statuses = {"200", "401", "403", "404", "409", "422", "503"}
+        if operation is upload:
+            statuses.add("413")
+            assert "Retry-After" in responses["503"]["headers"]
+        assert set(responses) == statuses
+        assert responses["200"]["content"]["application/json"]["schema"] == {
+            "$ref": "#/components/schemas/TrialView"
+        }
+    body = plain["requestBody"]["content"]
+    assert set(body) == {"application/json"}
+    assert body["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/TrialInput"
+    }
+    models = schema["components"]["schemas"]
+    fields = {"note", "outcome", "request_id"}
+    assert set(models["TrialInput"]["properties"]) == fields
+    assert set(models["TrialInput"]["required"]) == fields
+    view = models["TrialView"]["properties"]
+    for name, kind in (
+        ("photo", "string"),
+        ("photo_alt", "string"),
+        ("photo_equivalent", "boolean"),
+    ):
+        assert {t["type"] for t in view[name]["anyOf"]} == {kind, "null"}
+    assert not {"photo_sha256", "photo_key"} & view.keys()
+    content = upload["requestBody"]["content"]
+    assert set(content) == {"multipart/form-data"}
+    form = content["multipart/form-data"]["schema"]
+    assert set(form["required"]) == fields | {"photo", "photo_equivalent"}
+    assert set(form["properties"]) == set(form["required"]) | {"photo_alt"}
+    assert form["properties"]["photo"]["format"] == "binary"
+    assert set(form["properties"]["photo_equivalent"]["enum"]) == {"true", "false"}
+    assert form["if"]["properties"]["photo_equivalent"]["const"] == "false"
+    assert form["then"]["required"] == ["photo_alt"]
+    assert form["then"]["properties"]["photo_alt"]["pattern"] == r"\S"
+    card = paths["/api/cards"]["post"]["requestBody"]["content"]["multipart/form-data"][
+        "schema"
+    ]
+    assert set(card["required"]) & set(form["required"]) == {
+        "photo",
+        "photo_equivalent",
+        "request_id",
+    }

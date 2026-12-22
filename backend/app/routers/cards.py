@@ -8,7 +8,7 @@ from starlette.types import Receive, Scope, Send
 
 from app.auth import Actor, Database, authenticated
 from app.models import Bookmark, Card, Trial, User
-from app.routers.card_form import prepare_form, read_body
+from app.routers.card_form import prepare_form, upload
 from app.schemas import (
     AuthorCard,
     CardInput,
@@ -16,6 +16,7 @@ from app.schemas import (
     Detail,
     Page,
     Preview,
+    TrialPhotoInput,
     TrialView,
     ValidationResponse,
 )
@@ -129,8 +130,18 @@ def mine_list(
     return own_cards(db, actor, cursor)
 
 
-def upload_schema():
-    fields = CardInput.model_json_schema()
+def auth_parameters(*, write: bool):
+    required = [("cookie", "elseform")]
+    if write:
+        required.extend([("header", "Origin"), ("header", "X-CSRF-Token")])
+    return [
+        {"in": location, "name": name, "required": True, "schema": {"type": "string"}}
+        for location, name in required
+    ]
+
+
+def upload_schema(model: type[CardInput] | type[TrialPhotoInput]):
+    fields = model.model_json_schema()
     fields["properties"]["photo"] = {
         "type": "string",
         "format": "binary",
@@ -147,19 +158,7 @@ def upload_schema():
         "properties": {"photo_alt": {"type": "string", "pattern": r"\S"}},
     }
     return {
-        "parameters": [
-            {
-                "in": location,
-                "name": name,
-                "required": True,
-                "schema": {"type": "string"},
-            }
-            for location, name in (
-                ("header", "Origin"),
-                ("header", "X-CSRF-Token"),
-                ("cookie", "elseform"),
-            )
-        ],
+        "parameters": auth_parameters(write=True),
         "requestBody": {
             "description": "Maximum 5100000 bytes including all parts and boundaries.",
             "required": True,
@@ -168,12 +167,8 @@ def upload_schema():
     }
 
 
-@router.post(
-    "",
-    status_code=201,
-    openapi_extra=upload_schema(),
-    responses={
-        200: {"model": AuthorCard, "description": "Replay"},
+def upload_responses() -> dict[int | str, dict]:
+    return {
         401: {"description": "Authentication failed"},
         403: {"description": "Origin or CSRF missing or invalid"},
         404: {"description": "Card unavailable"},
@@ -189,19 +184,26 @@ def upload_schema():
                 }
             },
         },
-    },
+    }
+
+
+@router.post(
+    "",
+    status_code=201,
+    openapi_extra=upload_schema(CardInput),
+    responses=upload_responses()
+    | {200: {"model": AuthorCard, "description": "Replay"}},
 )
 async def create(
     request: Request, response: Response, db: Database, actor: Actor
 ) -> AuthorCard:
     await run_in_threadpool(db.rollback)
-    body = await read_body(request)
 
-    def submit():
-        form, photo = prepare_form(request.headers.getlist("content-type"), body)
+    def submit(content_types: list[str], body: bytes):
+        form, photo = prepare_form(content_types, body)
         return create_card(
             db, actor, form, photo, lambda: authenticated(request, response, db)
         )
 
-    view, response.status_code = await run_in_threadpool(submit)
+    view, response.status_code = await upload(request, submit)
     return view

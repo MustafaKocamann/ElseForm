@@ -1,9 +1,12 @@
+import hashlib
 from pathlib import Path
 from uuid import uuid4
 
 from seed import login, seed_cards
+from sqlalchemy import select
 
-from app.models import Card
+from app.models import Card, Trial
+from app.services import images
 
 
 def test_private_feed_detail_and_photos(client, db, monkeypatch):
@@ -65,10 +68,6 @@ def test_private_feed_detail_and_photos(client, db, monkeypatch):
 
 
 def test_photo_access_and_errors(client, db, tmp_path, monkeypatch, caplog):
-    from sqlalchemy import select
-
-    from app.services import images
-
     monkeypatch.setenv("CARD_PHOTO_DIR", str(tmp_path))
     seed_cards(db)
     login(client, db)
@@ -102,8 +101,6 @@ def test_photo_access_and_errors(client, db, tmp_path, monkeypatch, caplog):
         assert response.headers["content-type"] == "image/webp"
         assert response.headers["cache-control"] == "private, no-store"
 
-    import hashlib
-
     markers = (
         str(tmp_path),
         "private-gps",
@@ -127,6 +124,111 @@ def test_photo_access_and_errors(client, db, tmp_path, monkeypatch, caplog):
     ]["responses"]
     assert {"401", "404", "503"} <= doc.keys()
     assert "image/webp" in doc["200"]["content"]
+
+
+def test_trial_photo_history_and_access(client, db, tmp_path, monkeypatch, caplog):
+    monkeypatch.setenv("CARD_PHOTO_DIR", str(tmp_path))
+    data = (Path(__file__).parent / "fixtures/food.webp").read_bytes()
+    key = "v1/" + uuid4().hex + ".webp"
+    (tmp_path / "v1").mkdir()
+    (tmp_path / key).write_bytes(data)
+    (tmp_path / "legacy.webp").write_bytes(data)
+    seed_cards(db)
+    card, other = db.scalars(
+        select(Card).order_by(Card.published_at.desc()).limit(2)
+    ).all()
+    rows = db.scalars(
+        select(Trial)
+        .where(Trial.card_id == card.id)
+        .order_by(Trial.created_at.desc(), Trial.id.desc())
+    ).all()
+    assert len(rows) == 6
+    rows[0].photo_key = "legacy.webp"
+    rows[1].photo_alt = "Ignored without a key"
+    rows[1].photo_equivalent = True
+    digest = hashlib.sha256(data).digest()
+    for row in rows[4:]:
+        row.photo_key = key
+        row.photo_sha256 = digest
+        row.photo_equivalent = False
+        row.photo_alt = f"Result {row.id}"
+    db.commit()
+
+    detail = f"/api/cards/{card.id}"
+    history = detail + "/trials"
+    legacy = f"{history}/{rows[0].id}/photo"
+    assert client.get(legacy).status_code == 401
+    replays = []
+    for row in rows[4:]:
+        login(client, db, row.user_id)
+        response = client.post(
+            history + "/with-photo",
+            data={
+                "request_id": str(row.request_id),
+                "note": row.note,
+                "outcome": row.outcome,
+                "photo_equivalent": "false",
+                "photo_alt": row.photo_alt,
+            },
+            files={"photo": ("result.webp", data, "image/webp")},
+        )
+        assert response.status_code == 200
+        replays.append(response.json())
+
+    login(client, db)
+    first = client.get(detail).json()["trials"]
+    assert first == client.get(history).json()
+    assert len(first["items"]) == 5
+    last = client.get(history, params={"cursor": first["next_cursor"]}).json()
+    assert last["next_cursor"] is None
+    views = first["items"] + last["items"]
+    assert views[4:] == replays
+    assert [v["id"] for v in views] == [r.id for r in rows]
+    for view, row in zip(views, rows, strict=True):
+        assert view["is_owner"] == (row.user_id == card.author_id)
+        assert "photo_key" not in view and "photo_sha256" not in view
+        if row.photo_key is None:
+            assert view["photo"] is None
+            assert view["photo_alt"] is None
+            assert view["photo_equivalent"] is None
+            continue
+        assert view["photo_alt"] == row.photo_alt
+        assert view["photo_equivalent"] is row.photo_equivalent
+        assert view["photo"] == f"{history}/{row.id}/photo"
+        image = client.get(view["photo"])
+        assert image.status_code == 200 and image.content == data
+        assert image.headers["content-type"] == "image/webp"
+        assert image.headers["cache-control"] == "private, no-store"
+
+    def unavailable(url):
+        response = client.get(url)
+        assert response.status_code == 404
+        assert response.headers["cache-control"] == "private, no-store"
+        return response.json()
+
+    missing = unavailable(f"{history}/0/photo")
+    assert unavailable(f"{history}/{rows[1].id}/photo") == missing
+    assert unavailable(f"/api/cards/{other.id}/trials/{rows[0].id}/photo") == missing
+    (tmp_path / "legacy.webp").unlink()
+    assert unavailable(legacy) == missing
+    url = views[-1]["photo"]
+    with monkeypatch.context() as patch:
+
+        def fail(*args):
+            raise PermissionError(key)
+
+        patch.setattr(images, "_read_file", fail)
+        failure = client.get(url)
+        assert failure.status_code == 503
+        assert failure.json() == {"detail": "unavailable"}
+    for marker in (key, "legacy.webp", digest.hex()):
+        assert marker not in str(views)
+        assert marker not in caplog.text
+    card.status = "pending"
+    db.commit()
+    assert unavailable(url) == missing
+    login(client, db, card.author_id)
+    assert unavailable(url) == missing
 
 
 def test_photo_response_closes_on_all_exits():

@@ -1,5 +1,6 @@
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -10,9 +11,10 @@ from hypothesis import strategies as st
 from PIL import Image
 from pydantic import ValidationError
 from seed import login, seed_cards
+from sqlalchemy import select, update
 from test_images import picture
 
-from app.models import Card
+from app.models import Card, Login, Trial
 from app.routers import card_form
 from app.schemas import TrialInput
 from app.services import images
@@ -173,3 +175,134 @@ def test_trial_form_limits_and_declaration():
         with pytest.raises(RequestValidationError) as invalid:
             card_form.prepare_trial_form(*multipart(fields, bad))
         assert invalid.value.errors()[0]["loc"] == ("body", "photo")
+
+
+def test_trial_upload_access_and_limits(client, db, monkeypatch):
+    seed_cards(db)
+    card_id = db.scalars(select(Card.id)).first()
+    url = f"/api/cards/{card_id}/trials"
+    upload = url + "/with-photo"
+    fields = trial_fields()
+    data = {key: fields[key] for key in ("note", "outcome", "request_id")}
+    files = {"photo": ("t.png", picture())}
+
+    def check(status, **options):
+        assert client.post(url, json=data, **options).status_code == status
+        assert (
+            client.post(upload, data=fields, files=files, **options).status_code
+            == status
+        )
+
+    monkeypatch.setattr(images, "store", lambda *args: pytest.fail("unexpected store"))
+    check(401)
+    actor = login(client, db)
+    token = client.headers.pop("x-csrf-token")
+    check(403)
+    client.headers["x-csrf-token"] = token
+    check(401, headers={"x-csrf-token": "bad"})
+    check(403, headers={"origin": "wrong"})
+    origin = client.headers.pop("origin")
+    check(403)
+    client.headers["origin"] = origin
+    assert client.post(url, json=fields).status_code == 422
+    assert client.post(url, data=fields, files=files).status_code == 422
+    assert client.post(upload, json=data).status_code == 422
+    for extra in (
+        {"user_id": "1"},
+        {"author_id": "2"},
+        {"photo_key": "bad"},
+        {"photo_sha256": "bad"},
+        {"photo_alt": "x\x00"},
+    ):
+        assert client.post(upload, data=fields | extra, files=files).status_code == 422
+    for size, expected in [(5_100_000, 422), (5_100_001, 413)]:
+        assert (
+            client.post(
+                upload, content=iter([b"x" * 5_000_000, b"x" * (size - 5_000_000)])
+            ).status_code
+            == expected
+        )
+    prepare = images.prepare
+
+    def expire(stream):
+        result = prepare(stream)
+        db.execute(
+            update(Login)
+            .where(Login.user_id == actor)
+            .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+        )
+        db.commit()
+        return result
+
+    monkeypatch.setattr(images, "prepare", expire)
+    assert client.post(upload, data=fields, files=files).status_code == 401
+    check(401)
+    assert not db.scalars(select(Trial).where(Trial.user_id == actor)).all()
+
+
+def test_trial_photo_retry_identity_and_visibility(client, db, monkeypatch):
+    seed_cards(db)
+    source, target = db.scalars(select(Card).limit(2)).all()
+    actor = login(client, db, source.author_id)
+    fields = trial_fields() | {"photo_alt": "  Detail "}
+    photo = picture()
+    row = Trial(
+        card_id=source.id,
+        user_id=actor,
+        request_id=UUID(fields["request_id"]),
+        note="Good",
+        outcome="mixed",
+        photo_key="private.webp",
+        photo_equivalent=True,
+        photo_alt="Detail",
+        photo_sha256=sha256(photo).digest(),
+    )
+    db.add(row)
+    db.commit()
+
+    def send(card=source, change=None, raw=photo):
+        return client.post(
+            f"/api/cards/{card.id}/trials/with-photo",
+            data=fields | (change or {}),
+            files={"photo": ("other.png", raw)},
+        )
+
+    def plain(card):
+        return client.post(
+            f"/api/cards/{card.id}/trials",
+            json={k: fields[k] for k in ("note", "outcome", "request_id")},
+        )
+
+    monkeypatch.setattr(images, "store", lambda *args: pytest.fail("unexpected store"))
+    view = send().json()
+    assert view["id"] == row.id and view["is_owner"]
+    assert view["photo_alt"] == "Detail" and view["photo_equivalent"] is True
+    assert view["photo"] == f"/api/cards/{source.id}/trials/{row.id}/photo"
+    assert send(change={"photo_alt": "Detail"}).json() == view
+    for change in (
+        {"photo_alt": "new"},
+        {"photo_equivalent": "false"},
+        {"note": "new"},
+        {"outcome": "negative"},
+    ):
+        assert send(change=change).status_code == 409
+    assert send(raw=photo + b" ").status_code == 409
+    assert plain(source).status_code == 409
+    row.photo_sha256 = None
+    db.commit()
+    assert send().status_code == 409
+    source.status = "archived"
+    db.commit()
+    for handler in (plain, send):
+        assert handler(source).status_code == 404
+        conflict = handler(target)
+        assert conflict.status_code == 409
+        assert "private.webp" not in conflict.text and "Detail" not in conflict.text
+    other = login(client, db)
+    assert other != actor
+    result = plain(target)
+    assert result.status_code == 200
+    assert all(
+        result.json()[k] is None for k in ("photo", "photo_alt", "photo_equivalent")
+    )
+    assert send(target).status_code == 409

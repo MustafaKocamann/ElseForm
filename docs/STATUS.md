@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 gönderim ve yetkili okuma**
+
+`backend/app/routers`, `services`, `schemas.py` ve `main.py` fotoğraflı gönderimi, korumalı WebP okumayı ve ortak tekrar kontrolünü uyguluyor. İki yükleme yeri doluyken JSON açık kalıyor. Hedef yayında değilse 404, erişilebilir hedefte başka karta ait istek için 409 dönüyor. `backend/tests` altında geçiş, deneme, kart oluşturma, kart okuma ve doğrulama testleri 25/25 geçti. Ayrı geçici PostgreSQL üzerinde Alembic 0003 tek head, fark yok. uv kilidi ve kurulum, Ruff ve ty geçti. Mevcut Pillow bulgusu sürüyor. Sırada Linux kalıcılık kontrolü var.
+
 **22 Aralık 2026 · 4B.3 form doğrulaması**
 
 `backend/app/routers/card_form.py` ve `backend/app/schemas.py` kart ve deneme alanlarını ayırıyor. Geçersiz metin fotoğraf işlenmeden reddediliyor. Ortak iki yükleme yeri tanımlandı. `backend/tests/test_trials.py` ve `test_card_creation.py` 9/9 geçti. İlk koşuda mevcut Hypothesis testi süreyi aştı, sınırı değiştirmeden tekrar geçti. Ruff ve ty geçti. Engel yok. Sırada rotaların bağlanması ve oturum denetimi var.

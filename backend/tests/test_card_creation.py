@@ -1,12 +1,19 @@
+import asyncio
 import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
-from seed import login
+import pytest
+from fastapi import Request, Response
+from seed import login, seed_cards
 from sqlalchemy import select
+from sqlalchemy.orm import Session
+from starlette.requests import ClientDisconnect
 
 from app.models import Card, Login
+from app.routers import cards, trials
 from app.services import images
 
 URL = "/api/cards"
@@ -155,6 +162,95 @@ def test_multipart_structure(client, db, caplog):
         assert r.status_code == 422
     assert marker not in caplog.text
     assert not db.scalars(select(Card)).all()
+
+
+def test_shared_capacity_before_body_and_until_worker_exit(client, db, monkeypatch):
+    seed_cards(db)
+    actor = login(client, db)
+    card_id = client.get(URL).json()["items"][0]["id"]
+    history = f"{URL}/{card_id}/trials"
+    upload = history + "/with-photo"
+    form = client.build_request(
+        "POST", URL, data=fields(), files={"photo": ("x", PHOTO)}
+    )
+    body = form.read()
+
+    def assert_busy():
+        def unread():
+            pytest.fail("Busy upload consumed a body chunk")
+            yield b""
+
+        for path in (URL, upload):
+            response = client.post(path, content=unread())
+            assert response.status_code == 503
+            assert response.headers["retry-after"] == "1"
+
+    async def exercise():
+        reading_card, reading_trial = asyncio.Event(), asyncio.Event()
+        send_body, disconnect = asyncio.Event(), asyncio.Event()
+        preparing, finish = Event(), Event()
+
+        async def receive_card():
+            reading_card.set()
+            await send_body.wait()
+            return {"type": "http.request", "body": body}
+
+        async def receive_trial():
+            reading_trial.set()
+            await disconnect.wait()
+            return {"type": "http.disconnect"}
+
+        def prepare(stream):
+            preparing.set()
+            assert finish.wait(10)
+            raise images.InvalidImage
+
+        monkeypatch.setattr(images, "prepare", prepare)
+        scope = {
+            "type": "http",
+            "headers": [(b"content-type", form.headers["content-type"].encode())],
+        }
+        with Session(db.get_bind()) as other:
+            card = asyncio.create_task(
+                cards.create(Request(scope, receive_card), Response(), db, actor)
+            )
+            trial = asyncio.create_task(
+                trials.create_with_photo(
+                    card_id,
+                    Request(scope.copy(), receive_trial),
+                    Response(),
+                    other,
+                    actor,
+                )
+            )
+            try:
+                async with asyncio.timeout(10):
+                    await reading_card.wait()
+                    await reading_trial.wait()
+                await asyncio.wait_for(asyncio.to_thread(assert_busy), timeout=5)
+                data = {"note": "ok", "outcome": "mixed", "request_id": str(uuid4())}
+                assert client.post(history, json=data).status_code == 200
+                send_body.set()
+                assert await asyncio.to_thread(preparing.wait, 10)
+                card.cancel()
+                await asyncio.sleep(0)
+                assert not card.done()
+                await asyncio.wait_for(asyncio.to_thread(assert_busy), timeout=5)
+                disconnect.set()
+                with pytest.raises(ClientDisconnect):
+                    await trial
+                for path in (upload, URL):
+                    assert client.post(path, content=b"bad").status_code == 422
+            finally:
+                finish.set()
+                disconnect.set()
+                send_body.set()
+                await asyncio.gather(card, trial, return_exceptions=True)
+            assert card.cancelled()
+
+    # A second pair must still have exactly two slots after every failure path.
+    asyncio.run(exercise())
+    asyncio.run(exercise())
 
 
 def test_session_rechecked_after_processing(client, db, monkeypatch):
