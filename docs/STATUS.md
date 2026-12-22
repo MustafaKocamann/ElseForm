@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.4 teknik plan onayı**
+
+Kullanıcı teknik planı ve [alternatifleri](../design_draft.md#4b4-alternatives-considered) onayladı. Taslak kurtarma sınırları ve iki gönderim yolu bağımsız belge kontrolünde istemci sözleşmesiyle uyumlu bulundu. Uygulama değişmedi. Pillow engeli sürüyor. Sırada ayrıntılı uygulama planı, Goldfish, Resolve ve son insan onayı var.
+
 **22 Aralık 2026 · 4B.4 teknik plan taslağı**
 
 Kullanıcı hedefleri onayladı. Depolama kapalıyken tam sayfa geçişini korumayı, ayrılmadan önce uyarı ve iptal sunmayı seçti. [Teknik plan](../design_draft.md#4b4-technical-plan) mevcut API ile form, fotoğraf ve oturum akışlarını açıklıyor. Bağlantılar ve sözleşmeler kontrol edildi. Uygulama değişmedi. Pillow birleştirme engeli sürüyor. Sırada teknik plan onayı ve alternatifler var.

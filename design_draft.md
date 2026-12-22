@@ -163,7 +163,7 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-22
-- **Status** Overview and goals approved. Technical plan awaiting review.
+- **Status** Technical plan and alternatives approved.
 
 ## Overview
 
@@ -238,3 +238,23 @@ Extend [api.ts](frontend/lib/api.ts) to send FormData with the browser's multipa
 On 201 or replayed 200 show the returned card status and a link to Kartlarım. For trials merge the returned row by ID, announce success and restore focus to the trigger. Map 413 to the photo and 422 to known fields only. Keep edits for 403, 409, 503 and transport errors. Explain conflicts without silently changing the UUID. Respect Retry-After when present. On 401 expire the session. On trial access loss remove the source and other people's content, release the file and retain only the current user's selectable note under the existing exit guard.
 
 Verify field boundaries, multipart contents, JSON compatibility, retry identity, stale responses and storage exceptions in Vitest. In Chromium cover both routes, pending visibility, pagination, invalid files, lost responses, reload, cancelled and confirmed navigation without storage, back navigation and account switches during requests. Check keyboard focus, announcements and image descriptions with a screen reader. Record manual results separately from automated tests.
+
+## 4B.4 Alternatives Considered
+
+### Save unfinished cards on the server
+
+Server drafts could survive a closed tab or a switch to another device. They would also send private text to the server before the author submits it.
+
+Rejected by author: The [client contract](docs/client/client_architecture_spec.md) limits recovery to one verified login and tab. Server drafts would require new access checks, retention rules and an API. With tab storage, closing the tab can lose the text. Reloading always requires selecting the photo again.
+
+### Rely on form memory alone
+
+Keeping all fields in memory avoids storage errors and stale records. A normal page load would erase even a valid text draft.
+
+Rejected by author: The approved recovery goal requires text to survive reload when storage works. When storage fails, the author can cancel an in-page departure and keep editing. A browser-controlled exit can still lose changes if the browser suppresses the warning.
+
+### Send every trial as multipart
+
+One request format would simplify the form's submit handler. It would also require the photo endpoint to accept missing files or the JSON endpoint to parse uploads.
+
+Rejected by author: The [trial API](docs/PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) already supports both cases. Keep the existing JSON path for text and use multipart only with a file. Test both paths and preserve the selected route on retry.
