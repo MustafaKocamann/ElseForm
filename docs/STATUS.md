@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 teknik tasarım**
+
+İlk bölüm onaylandı. Kullanıcı mevcut JSON ayrıştırıcısını korumak için ayrı `POST /api/cards/{id}/trials/with-photo` rotasını seçti. [Teknik taslak](../design_draft.md#technical-plan) ortak tekrar kontrolünü, 0003 geçişini, erişimi, geri dönüş riskini ve testleri kapsıyor. Kaynak yolları ve belge farkları kontrol edildi. Teknik bölüm onayı bekleniyor. Goldfish ve uygulama başlamadı.
+
 **22 Aralık 2026 · 4B.3 kapsamı**
 
 Kullanıcı kapsamı onayladı. [Elephant taslağı](../design_draft.md) fotoğrafsız istemci uyumunu, yetkili okumayı ve tekrar gönderim ölçütlerini tanımlıyor. İstemci belgesindeki özet ile çalışan API’nin doğrudan deneme yanıtı arasındaki fark doğrulandı. Bağlantılar kontrol edildi. Sırada amaçların onayı ve teknik tasarım var. Goldfish incelemesi ve uygulama başlamadı.

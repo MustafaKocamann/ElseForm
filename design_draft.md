@@ -1,7 +1,7 @@
 # 4B.3 · Deneme fotoğrafı
 
 - **Author** Mustafa Kocaman
-- **Status** Draft · High EGM · Elephant · Overview and goals pending review
+- **Status** Draft · High EGM · Elephant · Overview and goals approved · Technical plan pending review
 - **Date** 2026-12-22
 
 ## Overview
@@ -25,3 +25,60 @@ The [client specification](docs/client/client_architecture_spec.md#L85) also des
 ## Non-Goals
 
 Photo selection, removal before submission, draft recovery and browser presentation belong to 4B.4. This phase excludes editing saved trials, changing publication rules, adding a summary envelope, and sending photos to agents or analytics.
+
+## Technical plan
+
+### Submission and validation
+
+Keep `POST /api/cards/{card_id}/trials` for JSON with the existing [TrialInput](backend/app/schemas.py) validation. Add `POST /api/cards/{card_id}/trials/with-photo` for multipart only. The author selected separate routes to preserve JSON parsing. Both routes share one request ID namespace and one comparison function. The server takes the user ID from the session. No client may set the key, digest or author.
+
+```text
+JSON       -> TrialInput ------------------------------------+
+multipart  -> bounded parser -> fields + images.prepare -----+-> recheck access
+                                                                -> lock published card
+                                                                -> compare replay or insert
+                                                                -> commit -> TrialView
+detail and history -> trial_view -> protected URL -> check card and trial -> WebP
+```
+
+In [routers/trials.py](backend/app/routers/trials.py), use [Actor](backend/app/auth.py) before consuming uploads. Preserve session, Origin and CSRF checks. Release the authentication transaction before waiting for the body. Stream with a running limit of 5,100,000 bytes even without Content-Length. Run parsing, image preparation and synchronous database work in a worker thread. Reauthenticate after preparation and require the same actor before any write. Do not hold the card lock during upload or decoding.
+
+Reuse the bounded reader and multipart parser in [card_form.py](backend/app/routers/card_form.py). Give the parser an explicit field allowlist per caller. Keep the card rules intact. A photo submission carries the three trial fields, exactly one `photo`, a literal `photo_equivalent` of `true` or `false`, and optional `photo_alt`. Reject duplicate or unknown parts, empty filenames, malformed boundaries and invalid UTF-8 text. Validate outcome, UUID and trimmed note (1–500 characters) through TrialInput. Trim the description, map blank to null, enforce 350 characters and require nonblank text for false. Persist the declaration independently. A photo-free JSON request carries neither field.
+
+Use [images.prepare](backend/app/services/images.py) once. Accept a single JPEG, PNG or WebP frame up to 5,000,000 bytes, 25 million pixels and 10,000 pixels per side. Retain the original byte digest and the processed WebP (longest edge at most 1,600 pixels). Discard original bytes, filenames and embedded metadata after processing. Reuse the shared capacity limit.
+
+### Schema and rollout
+
+Extend [Trial](backend/app/models.py) and add `backend/migrations/versions/0003_trial_photo.py` after [0002](backend/migrations/versions/0002_card_photo.py). Reuse nullable `photo_key` and existing uniqueness on `(user_id, request_id)`. Add nullable `photo_alt varchar(350)`, `photo_equivalent boolean` and `photo_sha256 bytea` with a check for exactly 32 bytes when present. Keep these values on the trial so deletion removes the digest with the row.
+
+Migrate before enabling writes. Leave historical rows untouched. A processed image cannot reconstruct the original digest. For new photo-free rows all four values are null. To roll back, stop photo writes and retain columns and files. The old writer ignores photo identity, so block retries of photo submissions on that version and retain the new comparison logic if JSON writes continue against photo-bearing rows.
+
+### Transaction and retries
+
+In [services/trials.py](backend/app/services/trials.py), route both inputs through one operation under READ COMMITTED.
+
+1. Call `published(db, card_id, lock=True)` before looking up the actor and request ID. A hidden or missing target yields 404, including for the owner. For an existing row, verify access to its source card before revealing a conflict. Compare card ID, outcome, trimmed note, photo presence, declaration, normalized description and original digest. A photo without a verifiable digest cannot match. Return 409 for differences and the existing view with 200 for an exact match. Neither case writes a file.
+2. For a new photo use `closing(images.store(db, prepared))` and bind `created.key_for(db)` in the same transaction. Skip storage entirely for JSON. Use the existing insert with `ON CONFLICT (user_id, request_id) DO NOTHING RETURNING`. Construct the view before commit and only return 200 after commit succeeds.
+3. On a lost insert race or a definite failure before commit, roll back. If rollback succeeded and a file was created, use the [card cleanup helper](backend/app/services/cards.py) pattern to call `discard_unbound` in a fresh transaction with the original creation handle. Keep the handle open through cleanup. False or failure means 503. For a lost race, recheck authentication and publication, then compare the winner as in step 1. A missing winner means 503.
+4. If commit or rollback is uncertain, return 503 without deleting anything. Always close the handle. Leave uncertain files to 4B.1 maintenance, which checks both card and trial references. A retry after a lost response uses the same UUID. A deliberate new attempt uses a fresh UUID.
+
+### Reads and errors
+
+Extend `TrialView` and [trial_view](backend/app/services/cards.py) with nullable `photo`, `photo_alt` and `photo_equivalent`. Use the same mapping for POST, detail and paginated history. Preserve ordering, cursors and `is_owner` (the trial author owns the card). Return nulls without a key. Build the URL from row IDs only. Keep the digest and key out of responses, errors and logs.
+
+For `GET /api/cards/{card_id}/trials/{trial_id}/photo`, require Actor and select the key by joining the trial to the published card with both path IDs and a non-null key. Never inherit the pending-card author exception. Return 401 without a session and the same 404 for absent, mismatched, unpublished or missing photos. Open only the selected key through `images.open_photo`. Reuse [PhotoResponse](backend/app/routers/cards.py) for image/webp, ensure private no-store caching and close on disconnect. Return 503 for storage errors before headers. Abort a failed stream after headers.
+
+Extend [GA-01 validation mapping](backend/app/main.py) for the photo fields. Report safe field codes only. Document JSON, multipart, protected WebP, cookie and write headers in OpenAPI. Preserve 401 for invalid sessions or incorrect CSRF, 403 for invalid Origin or missing CSRF, 404 for lost access and 409 for valid conflicting retries. Return 413 for byte overflow, 422 for invalid fields or images, and 503 for unavailable storage or transaction failures. Capacity exhaustion adds `Retry-After: 1`.
+
+### Integration and verification
+
+Register the new handler separately in `VALIDATION_FIELDS`. Reject JSON or missing files on the upload route and multipart on the JSON route with 422. Document both endpoints and the direct response in the [client contract](docs/client/client_architecture_spec.md). Update the [data lifecycle](docs/data/architecture_spec.md), [security plan](docs/security/security-implementation-plan.md), [test guide](docs/TESTING.md) and [storage instructions](README.md) alongside implementation. Keep the existing frontend JSON call unchanged.
+
+| Coverage to add | Required evidence |
+| --- | --- |
+| [Migration](backend/tests/test_migrations.py) | Upgrade from 0002 with existing rows. Confirm nulls, 32-byte constraint, removal with the trial and no Alembic model drift. |
+| [Trial API](backend/tests/test_trials.py) | Exercise both routes with missing session, Origin and CSRF, expired session during upload, unpublished card, two accounts and a forged author. Check safe errors and OpenAPI. |
+| Multipart | Test a second file, duplicate fields, malformed and animated files, exact byte limits and one byte over, chunked overflow, pixel limits, true without description, false with blanks and lengths 350/351. Retest the card parser. |
+| Replay and races | Check JSON then photo and photo then JSON with one UUID. Expect 409 and no new file. Race two database connections across routes and with identical photos. Check one row and only the winner's file. Vary filename, EXIF, description, declaration, card and actor independently. |
+| [Detail and history](backend/tests/test_cards.py) | Compare POST with both sides of the five-item page boundary. Check the protected URL as another authorized reader, with swapped IDs and after unpublishing, including for the owner. Check no-store and absence of private fields. |
+| [Storage](backend/tests/photo_cases.py) | Exercise Linux persistence, busy capacity, failed store, definite rollback, uncertain commit, failed cleanup and response loss. Verify retry and maintenance against actual file and row counts. |
