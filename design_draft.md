@@ -1,7 +1,7 @@
 # 4B.3 · Deneme fotoğrafı
 
 - **Author** Mustafa Kocaman
-- **Status** Draft · High EGM · Elephant · Overview and goals approved · Technical plan pending review
+- **Status** Draft · High EGM · Elephant · Technical plan approved · Alternatives pending review
 - **Date** 2026-12-22
 
 ## Overview
@@ -82,3 +82,17 @@ Register the new handler separately in `VALIDATION_FIELDS`. Reject JSON or missi
 | Replay and races | Check JSON then photo and photo then JSON with one UUID. Expect 409 and no new file. Race two database connections across routes and with identical photos. Check one row and only the winner's file. Vary filename, EXIF, description, declaration, card and actor independently. |
 | [Detail and history](backend/tests/test_cards.py) | Compare POST with both sides of the five-item page boundary. Check the protected URL as another authorized reader, with swapped IDs and after unpublishing, including for the owner. Check no-store and absence of private fields. |
 | [Storage](backend/tests/photo_cases.py) | Exercise Linux persistence, busy capacity, failed store, definite rollback, uncertain commit, failed cleanup and response loss. Verify retry and maintenance against actual file and row counts. |
+
+## Alternatives Considered
+
+### Accept JSON and multipart at the existing trial URL
+
+A single URL would let clients submit either representation to the same endpoint. The handler would inspect Content-Type before choosing a parser. Both formats could share one route-level access policy.
+
+**Rejected by author:** The [existing handler](backend/app/routers/trials.py) lets FastAPI parse and validate a JSON body as `TrialInput`. Supporting streamed multipart at that URL would require dispatching by media type before that validation. This would put the existing JSON error responses and generated request schema at risk. The separate `/with-photo` route keeps the current parser and isolates upload limits and file errors.
+
+### Cost of separate routes
+
+The client must select a route based on photo presence. A change to one handler could leave the other with different access or retry rules. Both must use the same authentication dependency, publication check and [submission service](backend/app/services/trials.py). Only the upload path needs a second session check after image preparation.
+
+For example, if the photo response is lost, retrying the same UUID through JSON must return 409 and preserve the original trial and photo. Repeating the original upload must return that trial with 200. Run this check in both directions alongside the [shared access tests](#integration-and-verification). A client that deliberately starts another attempt must use a new UUID.

@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 alternatifler**
+
+Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adres seçeneğinin JSON doğrulamasına etkisini ve ayrı rotalarda yetki ve tekrar kurallarının nasıl sınanacağını açıklıyor. Bağlantılar ve belge farkları kontrol edildi. Alternatifler onayından sonra dosya bazında uygulama planı hazırlanacak. Goldfish incelemesi ve kod değişikliği başlamadı.
+
 **22 Aralık 2026 · 4B.3 teknik tasarım**
 
 İlk bölüm onaylandı. Kullanıcı mevcut JSON ayrıştırıcısını korumak için ayrı `POST /api/cards/{id}/trials/with-photo` rotasını seçti. [Teknik taslak](../design_draft.md#technical-plan) ortak tekrar kontrolünü, 0003 geçişini, erişimi, geri dönüş riskini ve testleri kapsıyor. Kaynak yolları ve belge farkları kontrol edildi. Teknik bölüm onayı bekleniyor. Goldfish ve uygulama başlamadı.
