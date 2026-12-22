@@ -1,20 +1,24 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.3 teknik planı**
+
+[Deneme fotoğrafı planı](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) önceki 4B paketlerinin yanına alındı. Bağlantılar ve onaylı taslakla içerik eşliği doğrulandı. Bağımsız incelemenin kapsamını 4B.3 ile sınırlamak için kökteki taslak inceleme girdisi olarak geçici tutuluyor. Sırada Goldfish ve Resolve var. Uygulama onayı bekleniyor.
+
 **22 Aralık 2026 · 4B.3 dosya bazında uygulama planı**
 
-Kullanıcı [dosya bazında uygulama planını](../design_draft.md#detailed-implementation) onayladı. 4B.3 kapsamı ve kabul ölçütleriyle karşılaştırmada çelişki bulunmadı. JSON rotası korunuyor, fotoğraflı gönderim ve yetkili okuma ayrı adresler kullanıyor. Yeni bağımlılık yok. 64 bağlantı ve 19 plan satırı doğrulandı. Goldfish, Resolve ve uygulama için son insan onayı bekleniyor. Kod değişmedi.
+Kullanıcı [dosya bazında uygulama planını](PLAN.md#detailed-implementation) onayladı. 4B.3 kapsamı ve kabul ölçütleriyle karşılaştırmada çelişki bulunmadı. JSON rotası korunuyor, fotoğraflı gönderim ve yetkili okuma ayrı adresler kullanıyor. Yeni bağımlılık yok. 64 bağlantı ve 19 plan satırı doğrulandı. Goldfish, Resolve ve uygulama için son insan onayı bekleniyor. Kod değişmedi.
 
 **22 Aralık 2026 · 4B.3 alternatifler**
 
-Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi.
+Kullanıcı teknik bölümü onayladı. [Alternatifler](PLAN.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi.
 
 **22 Aralık 2026 · 4B.3 teknik tasarım**
 
-İlk bölüm onaylandı. Kullanıcı mevcut JSON ayrıştırıcısını korumak için ayrı `POST /api/cards/{id}/trials/with-photo` rotasını seçti. [Teknik taslak](../design_draft.md#technical-plan) ortak tekrar kontrolünü, 0003 geçişini, erişimi, geri dönüş riskini ve testleri kapsıyor. Kaynak yolları ve belge farkları kontrol edildi. Teknik bölüm onayı bekleniyor. Goldfish ve uygulama başlamadı.
+İlk bölüm onaylandı. Kullanıcı mevcut JSON ayrıştırıcısını korumak için ayrı `POST /api/cards/{id}/trials/with-photo` rotasını seçti. [Teknik taslak](PLAN.md#technical-plan) ortak tekrar kontrolünü, 0003 geçişini, erişimi, geri dönüş riskini ve testleri kapsıyor. Kaynak yolları ve belge farkları kontrol edildi. Teknik bölüm onayı bekleniyor. Goldfish ve uygulama başlamadı.
 
 **22 Aralık 2026 · 4B.3 kapsamı**
 
-Kullanıcı kapsamı onayladı. [Elephant taslağı](../design_draft.md) fotoğrafsız istemci uyumunu, yetkili okumayı ve tekrar gönderim ölçütlerini tanımlıyor. İstemci belgesindeki özet ile çalışan API’nin doğrudan deneme yanıtı arasındaki fark doğrulandı. Bağlantılar kontrol edildi. Sırada amaçların onayı ve teknik tasarım var. Goldfish incelemesi ve uygulama başlamadı.
+Kullanıcı kapsamı onayladı. [Elephant taslağı](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) fotoğrafsız istemci uyumunu, yetkili okumayı ve tekrar gönderim ölçütlerini tanımlıyor. İstemci belgesindeki özet ile çalışan API’nin doğrudan deneme yanıtı arasındaki fark doğrulandı. Bağlantılar kontrol edildi. Sırada amaçların onayı ve teknik tasarım var. Goldfish incelemesi ve uygulama başlamadı.
 
 **22 Aralık 2026 · Ajan çalışma ilkeleri**
 
