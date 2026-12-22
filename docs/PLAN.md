@@ -549,6 +549,126 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 4. In `frontend` run `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npm run build` and `npm audit`. Run `npm run test:e2e` with Chromium against the isolated migrated stack. Confirm the existing JSON submission still works. Complete the configured image and secret scans before merge.
 5. If migration or access checks fail, keep uploads disabled. If rollback would restore a writer that ignores photo identity, suspend both JSON and multipart trial writes until a compatible writer is available. Retain the database columns and private files. Verify referenced photos before resuming writes.
 
+#### 4B.4 · Forms and My Cards
+
+- **Author** Mustafa Kocaman
+- **Date** 2026-12-22
+- **Status** Technical plan and alternatives approved. Detailed implementation approved. Independent design review pending.
+
+##### Overview
+
+An author opens **Paylaş**, explains an idea, adds one photo and submits the card for review. **Kartlarım** shows the author where the submission stands. A reader who tries a published idea can share a result and a note, with or without a photo. These journeys use the existing [card and trial APIs](client/client_architecture_spec.md).
+
+##### The Problem
+
+The browser can submit a text trial today. It cannot submit a card, show the author's pending cards or attach a photo to a trial. A failed upload can cost the author several paragraphs of work. A lost confirmation leaves them unsure whether a second attempt will create a duplicate. On a shared device, restoring the wrong draft or displaying a late response can expose another person's work.
+
+##### Goals
+
+Use the form and session cases in [K4 and K5](design/PRODUCT_DESIGN_SPEC.md) to verify these outcomes.
+
+1. A missing or invalid card photo keeps the author on the form with their text intact and focus on the first error. With a valid photo, submission leads to a pending confirmation and a link to **Kartlarım**. The author can find the card there while it remains absent from **Keşfet**.
+2. A reader can select, preview, replace or remove a trial photo before sharing. Removing it hides its description controls and leaves the result and note ready to send. The submitted trial appears once at the top of the card's results, including after a retry of the same submission following a lost response.
+3. For either form, require a description when the photo adds information missing from the text. Reject blank descriptions in that case. Accept 350 characters and reject 351. Verify with a screen reader that unique information is available and a redundant image does not repeat the title.
+4. Restore one card draft after navigation or reload in the same verified account, tab and session. Keep text, category and duration. After reload, ask for the photo again. If browser storage fails, keep the draft in memory and warn that reloading can erase it.
+5. Clear the draft on success, explicit discard, account change or session end. Switch accounts while an upload or list request is pending and verify that the next account sees none of the previous account's text, files, previews, private cards or delayed responses.
+
+##### Non-Goals
+
+- [Phase 4C](PLAN.md) covers moderation, resubmission after rejection and archiving.
+- This phase adds no server-side drafts, persistent trial notes in unfinished forms, saved photo recovery, publication changes or new API routes.
+- Drafts and photos stay out of agent memory and analytics.
+
+##### 4B.4 Technical Plan
+
+###### Pages and data flow
+
+Keep full-page navigation. Enable **Paylaş** and **Kartlarım** in the signed-in [AppShell](../frontend/components/layout/AppShell.tsx) pages, including direct card detail. Keep the guest and review links under their current rules. Follow [C4](design/PRODUCT_DESIGN_SPEC.md) for field order, labels and focus.
+
+```text
+Browser request with session cookie
+  -> Next.js /cards/new or /mine
+  -> authenticated GET /api/me/cards (no-store)
+  -> 401 sends the visitor to /invite
+  -> verified session
+       /cards/new -> CardForm + PhotoInput -> POST /api/cards -> confirmation
+       /mine      -> MyCards -> next page by cursor
+
+Published card -> TrialForm -> no file -> POST /api/cards/{id}/trials
+                            -> file    -> POST /api/cards/{id}/trials/with-photo
+              <- TrialList <- returned TrialView, once per ID
+```
+
+Use [initialQuery](../frontend/lib/session.ts) for the authenticated read. On the form route discard the list server-side and pass only session context to [Providers](../frontend/app/providers.tsx). This costs one private server read on entry because the API has no session-only GET. Save no draft on the server. On /mine hydrate the first page once. Keep the private query key separate from saved and public cards. Use the server's order, 12 per page, with an explicit load-more button. Preserve loaded rows on a page error, offer retry and distinguish an empty result from a failed first read.
+
+In [types.ts](../frontend/lib/types.ts) model AuthorCard separately from Preview. Pending cards have no publication time. Render their content and status inside MyCards without a public detail link or bookmark control. Link published rows to their detail. Read nullable photo fields from [the existing schemas](../backend/app/schemas.py) on both card and trial responses. No new route on the API, database change or library is required.
+
+###### Draft lifetime and account changes
+
+In lib/card-draft.ts keep one versioned record in sessionStorage. Bind it to the verified login using a server-derived, purpose-specific opaque tag based on the per-login CSRF value. Never persist the token or cookie. The tag only separates drafts. The server checks every private request. Store the category, title, difference, materials, steps and minutes as editable values. Keep the file, object URL, photo declaration and description in the current form only. After restoration explain that the user must select and describe the photo again.
+
+Read only after authentication and before the first save. Validate the record shape and session tag. Discard corrupt or mismatched records without rendering them. Save on edits, including incomplete input. Check ownership before removal so a stale form cannot erase a newer session's draft. Clear the record on success, confirmed discard, verified session expiry or account replacement. Clear obsolete records on invitation acceptance. Visiting /invite or failing to accept an invitation does not prove expiry. Never restore from an unverified page. Use opener-free links for new tabs. Browser-created duplicates can inherit an initial storage snapshot. They do not share subsequent edits.
+
+**Author decision, 2026-12-22.** Keep normal page loads when storage is unavailable. Catch access, read, write and removal failures. Try to remove stale snapshots and keep current input in the form. Show a persistent warning that leaving loses unsaved changes. Intercept ordinary same-tab links while dirty and offer “Yazmaya devam et” first, then “Taslağı bırak ve çık”. Cancel restores focus and all values. Confirm clears state and follows the chosen link once. Use beforeunload for browser-controlled exits while changes are at risk. Browsers may suppress that prompt. Disable the guard before confirmed departure, successful submission or forced session expiry. Warn about losing a selected photo even when text storage works.
+
+Extend the current session abort signal and account-change broadcast to draft writes, file previews, requests and callbacks. On expiry hide private content, disable writes, abort requests, revoke object URLs and clear private queries before redirect. Check session and form identity after asynchronous work, including error decoding and before applying effects. On a cached page restore, use the existing expiry guard and require fresh verification. A network failure alone must not erase input.
+
+###### Forms and accessible photos
+
+CardForm uses the existing React Hook Form and Zod conventions. Match [the card contract](client/client_architecture_spec.md) after trimming, counting Unicode code points. Require a category, title (1–80), difference (1–240), steps (1–800) and one photo. Allow materials up to 300 and integer minutes from 1 to 2147483647. Omit blank optional values. Keep [TrialForm](../frontend/components/trials/TrialForm.tsx) outcome labels, note length (1–500), exit guard and access-loss handling. Reject embedded NUL characters. Show errors on submission, associate them with their controls and focus the first invalid field.
+
+Share PhotoInput across both forms. Offer a single JPEG, PNG or WebP. Reject multiple files and sizes above 5,000,000 bytes. MIME is a picker hint. The API validates actual format, single frame, 25 MP and 10,000 pixels per side. Show the full preview, allow replacement and removal, and release each object URL when replaced, removed or unmounted. Reset the picker so the same file can be selected again. Clear obsolete photo fields on replacement or removal. An invalid trial file requires correction or explicit removal before text-only submission.
+
+Ask whether the surrounding text conveys all meaningful details. Require an explicit answer for a selected photo. If it does not, require a trimmed description of 1–350 characters. Otherwise allow an optional description up to 350. Without a file, hide and omit both fields. Extend Photo in [CardPreview](../frontend/components/cards/CardPreview.tsx), CardDetail, MyCards and TrialList. Use the supplied description for unique information and empty alt for equivalent content. For older rows without a declaration, use an available description or empty alt. Keep meaningful text available if loading fails. Use the authenticated same-origin URL directly and preserve one focus stop for the card link.
+
+###### Submission, recovery and verification
+
+Extend [api.ts](../frontend/lib/api.ts) to send FormData with the browser's multipart boundary, existing CSRF header and session signal. Preserve JSON for trials without a photo. Send one request_id per logical submission. Freeze the normalized fields, route, card ID and original File during the attempt. Disable duplicate submits. On an uncertain outcome retain that snapshot and retry with the same UUID. Changes to submitted content or file start a distinct submission. Every restored draft includes a reminder to check Kartlarım if the previous submission lost its confirmation. The original file cannot be recovered from storage.
+
+On 201 or replayed 200 show the returned card status and a link to Kartlarım. For trials merge the returned row by ID, announce success and restore focus to the trigger. Map 413 to the photo and 422 to known fields only. Keep edits for 403, 409, 503 and transport errors. Explain conflicts without silently changing the UUID. Respect Retry-After when present. On 401 expire the session. On trial access loss remove the source and other people's content, release the file and retain only the current user's selectable note under the existing exit guard.
+
+Verify field boundaries, multipart contents, JSON compatibility, retry identity, stale responses and storage exceptions in Vitest. In Chromium cover both routes, pending visibility, pagination, invalid files, lost responses, reload, cancelled and confirmed navigation without storage, back navigation and account switches during requests. Check keyboard focus, announcements and image descriptions with a screen reader. Record manual results separately from automated tests.
+
+##### 4B.4 Alternatives Considered
+
+###### Save unfinished cards on the server
+
+Server drafts could survive a closed tab or a switch to another device. They would also send private text to the server before the author submits it.
+
+Rejected by author: The [client contract](client/client_architecture_spec.md) limits recovery to one verified login and tab. Server drafts would require new access checks, retention rules and an API. With tab storage, closing the tab can lose the text. Reloading always requires selecting the photo again.
+
+###### Rely on form memory alone
+
+Keeping all fields in memory avoids storage errors and stale records. A normal page load would erase even a valid text draft.
+
+Rejected by author: The approved recovery goal requires text to survive reload when storage works. When storage fails, the author can cancel an in-page departure and keep editing. A browser-controlled exit can still lose changes if the browser suppresses the warning.
+
+###### Send every trial as multipart
+
+One request format would simplify the form's submit handler. It would also require the photo endpoint to accept missing files or the JSON endpoint to parse uploads.
+
+Rejected by author: The [trial API](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) already supports both cases. Keep the existing JSON path for text and use multipart only with a file. Test both paths and preserve the selected route on retry.
+
+##### 4B.4 Detailed Implementation
+
+Frontend implementation and test paths start at `frontend/`. Documentation and CI paths start at the repository root. Create only files marked **new**. Keep each step with its tests in a separate local commit after independent review. Update `docs/STATUS.md` at each step with results and blockers. Keep the new navigation links disabled until both destinations work.
+
+1. **Match the existing API.** Extend `lib/types.ts` with card input, author rows and nullable photo metadata from [schemas.py](../backend/app/schemas.py). In `lib/api.ts` add the author cursor read and card submission. Let the existing trial method select JSON or FormData. Append only the fields allowed by each endpoint. Preserve CSRF, cancellation and no-store. Check cancellation after decoding success or errors. Expose Retry-After and filter individual validation issues against known fields. In `lib/queries.ts` carry photo metadata through detail refresh and bookmark updates. Keep author rows out of both caches. Update `tests/fixtures/demo.ts` to match the service and nullable fields. Extend `tests/api.test.ts` for exact URLs, bodies, headers, aborts, mixed validation issues and error statuses. Extend `tests/bookmarks.test.tsx` to catch lost descriptions after refresh.
+
+2. **Limit drafts to one login.** In `lib/session.ts` derive a separate opaque draft tag on the server after a successful authenticated read. In `lib/query-client.ts` separate session fields from optional initial query data so the form can omit the list entirely. In `app/providers.tsx` pass the tag and existing cancellation signal to the form. Block writes before clearing private state on expiry or account replacement. On persisted page restore hide stale content and reverify before restoring text. Preserve the matching draft during revalidation. In `components/auth/InviteGate.tsx` clear the old draft after successful acceptance and before broadcasting. A server redirect can bypass Providers. If a draft exists on invite entry, recheck /api/me/cards with no-store. Ignore the body. Delete only the unchanged snapshot on a confirmed 401. Cancel the check on acceptance or unmount. Test a server redirect, a direct visit with a valid login and an inconclusive network failure separately. In **new** `lib/card-draft.ts` validate version, tag and raw fields before use. Read before writing, check ownership before deleting and report storage failures to the caller. Never serialize files, photo fields or credentials. Add **new** `tests/card-draft.test.ts` for malformed data, stale owners and throwing storage methods. Extend `tests/session.test.tsx` and `e2e/session.spec.ts` for expiry, failed acceptance, account replacement, late completion and browser history.
+
+3. **Share the photo control and finish trials.** Add **new** `components/ui/PhotoInput.tsx` using the existing Field, RadioGroup and TextArea. Own the picker and preview URL there. Keep the selected file and declaration in the parent form. Expose the picker for error focus. Share the validation rules in **new** `lib/photo-schema.ts` and use them from `lib/trial-schema.ts`. In `components/trials/TrialForm.tsx` include photo edits in the exit guard and retain the immutable request snapshot until success, edit or discard. Ignore callbacks after unmount or loss of access. Preserve the existing note recovery flow in `components/cards/CardDetail.tsx`. In `components/trials/TrialList.tsx` merge results by ID and render photos. Extend Photo in `components/cards/CardPreview.tsx` and its detail caller for descriptions, legacy rows and failed loads. Reset failure state when the URL changes.
+
+   Add **new** `tests/photo-input.test.tsx` for count, byte and description limits, same-file selection and URL cleanup. Extend `tests/trial-form.test.tsx` for removal, invalid files, duplicate clicks and retry identity. Extend `tests/card-access.test.tsx` for revoked access during upload and `e2e/trials.spec.ts` for both transports, lost confirmation, one visible result and focus return.
+
+4. **Open both private pages.** Add **new** `app/mine/page.tsx` and **new** `app/cards/new/page.tsx` using the same private read. Pass the first page only to Kartlarım. On failure show a retry link without mounting a form or an empty list. In **new** `components/cards/MyCards.tsx` use the private key, server order and cursor. Keep loaded rows on retry. Show pending content without public controls. Link published cards. In **new** `lib/card-schema.ts` validate trimmed fields and optional minutes before conversion. In **new** `components/cards/CardForm.tsx` restore before saving edits, compose PhotoInput, reuse Dialog for departure and handle browser exits. Preserve the request snapshot across uncertain outcomes, focus field errors and announce confirmation. Clear the draft and guard before leaving after success. Enable both paths in the existing AppShell availability lists in `app/page.tsx`, `app/saved/page.tsx` and `app/cards/[id]/page.tsx` and on both new pages. In the detail shell require a verified session before enabling the new links. Cover malformed IDs in the navigation tests.
+
+   Add **new** `tests/card-form.test.tsx` for Unicode limits, integer bounds, optional omissions, storage warnings, 413, 422, conflict, cooldown and retry. Add **new** `tests/my-cards.test.tsx` for hydration, empty, failed and paginated results. Add **new** `e2e/card-creation.spec.ts` for K4–K5 using the existing account helpers. Verify pending visibility from both accounts, reload without the file, blocked storage, cancel and confirm, lost responses and account changes during uploads and pagination. Extend `e2e/responsive.spec.ts` and `e2e/accessibility.spec.ts` for navigation, keyboard order, errors and narrow screens.
+
+5. **Verify and document.** Run frontend lint, format, type checks, Vitest, build and Chromium using [package.json](../frontend/package.json). Run the remaining [CI checks](../.github/workflows/ci.yml) including the dependency audit. Record actual screen reader results for equivalent, unique and missing images separately in `docs/TESTING.md` alongside the automated coverage. Mark unperformed checks explicitly. In `README.md` describe the two routes and recovery limits. Update `docs/client/client_architecture_spec.md` with implemented storage and retry behavior and `SECURITY.md` with the login boundary and cleanup limitations. In `docs/PLAN.md` record the approved design and remaining 4C scope. Keep `design_draft.md` aligned with review decisions.
+
+No backend, database, agent, package, configuration or deletion changes are planned.
+
 #### 4B genel dosya ve bitiş kapsamı
 
 **Sonraki paketlerde kabul** · 4B.2–3’te ikinci dosyayı reddet. Aynı istek kimliğiyle yalnız gömülü üst verisi değişen dosyada bile 409 bekle. Diğer alanlar ve dosya baytları aynıysa dosya adı değişse de tek satır ve tek kalıcı dosya kalmalı. Görsele özgü bilgi eksikse boş veya yalnız boşluk içeren alternatif metinle gönderimi reddet. 350 karakterlik açıklamayı kabul et, 351 karakteri formda ve API’de reddet. Fotoğrafsız denemede alanı gizle. Eski kayıtları boş alanlarla oku. Yeni özetin 32 bayt olduğunu, istemciye dönmediğini ve fotoğraf kaydı silindiğinde kalmadığını sına. Bayt aşımında 413, geçersiz dosyada 422, depo hatasında 503 ve kapasite dolduğunda yeniden deneme bilgili 503 bekle. Mevcut metin yeterliyken ve fotoğrafsız denemede ek açıklama arama. Deneme fotoğrafının ilgili karta bağlı olduğunu ve erişim kaybında okunamadığını doğrula. 4B.4’te ekran okuyucuyla tekrarlanan görselin başlığı ikinci kez okutmadığını ve yalnız görseldeki bilginin seçilen çözümle aktarıldığını sına. Hesap değişiminde eski taslak, seçilmiş dosya ve geç yanıt görünmemeli. Tarayıcı depolaması kapalıyken metin bellekte kalmalı ve kullanıcı bilgilendirilmeli.

@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.4 inceleme kapsamı**
+
+Onaylanan [4B.4 planı](PLAN.md#4b4--forms-and-my-cards) önceki fazların yanına eklendi. Tasarım 552–651, uygulama 652–671 satırlarında. Hedef ve 19 yerel kaynak okunabildi. Sırada beş aşamalı Goldfish, Resolve ve son onay var. Uygulama değişmedi. Pillow engeli sürüyor.
+
 **22 Aralık 2026 · 4B.4 ayrıntılı plan**
 
 Kullanıcı [uygulama planını](../design_draft.md#4b4-detailed-implementation) onayladı. 45 yol kontrol edildi. Bağımsız belge incelemesi sonrası oturumsuz detay ve sunucu yönlendirmesinde taslak temizliği netleştirildi. Kod değişmedi. Pillow engeli sürüyor. Sırada belge konumu, Goldfish, Resolve ve son onay var.
