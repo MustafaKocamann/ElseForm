@@ -156,3 +156,35 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 3. Follow [CI](.github/workflows/ci.yml) from the configured directories. From the root run `python -m unittest discover -s .github`. In `backend` run `uv lock --check`, `uv sync --frozen`, `uv run ruff check . ../.github`, `uv run ruff format --check . ../.github`, `uv run ty check`, `uv run pytest` and `uv audit --locked`. Recheck Pillow `GHSA-rr9w-vmjp-9cg9` with `uv audit --locked` before merge. Record any unresolved result without suppressing it.
 4. In `frontend` run `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npm run build` and `npm audit`. Run `npm run test:e2e` with Chromium against the isolated migrated stack. Confirm the existing JSON submission still works. Complete the configured image and secret scans before merge.
 5. If migration or access checks fail, keep uploads disabled. If rollback would restore a writer that ignores photo identity, suspend both JSON and multipart trial writes until a compatible writer is available. Retain the database columns and private files. Verify referenced photos before resuming writes.
+
+---
+
+# 4B.4 · Forms and My Cards
+
+- **Author** Mustafa Kocaman
+- **Date** 2026-12-22
+- **Status** Scope confirmed. Overview and goals awaiting review.
+
+## Overview
+
+An author opens **Paylaş**, explains an idea, adds one photo and submits the card for review. **Kartlarım** shows the author where the submission stands. A reader who tries a published idea can share a result and a note, with or without a photo. These journeys use the existing [card and trial APIs](docs/client/client_architecture_spec.md).
+
+## The Problem
+
+The browser can submit a text trial today. It cannot submit a card, show the author's pending cards or attach a photo to a trial. A failed upload can cost the author several paragraphs of work. A lost confirmation leaves them unsure whether a second attempt will create a duplicate. On a shared device, restoring the wrong draft or displaying a late response can expose another person's work.
+
+## Goals
+
+Use the form and session cases in [K4 and K5](docs/design/PRODUCT_DESIGN_SPEC.md) to verify these outcomes.
+
+1. A missing or invalid card photo keeps the author on the form with their text intact and focus on the first error. With a valid photo, submission leads to a pending confirmation and a link to **Kartlarım**. The author can find the card there while it remains absent from **Keşfet**.
+2. A reader can select, preview, replace or remove a trial photo before sharing. Removing it hides its description controls and leaves the result and note ready to send. The submitted trial appears once at the top of the card's results, including after a retry of the same submission following a lost response.
+3. For either form, require a description when the photo adds information missing from the text. Reject blank descriptions in that case. Accept 350 characters and reject 351. Verify with a screen reader that unique information is available and a redundant image does not repeat the title.
+4. Restore one card draft after navigation or reload in the same verified account, tab and session. Keep text, category and duration. After reload, ask for the photo again. If browser storage fails, keep the draft in memory and warn that reloading can erase it.
+5. Clear the draft on success, explicit discard, account change or session end. Switch accounts while an upload or list request is pending and verify that the next account sees none of the previous account's text, files, previews, private cards or delayed responses.
+
+## Non-Goals
+
+- [Phase 4C](docs/PLAN.md) covers moderation, resubmission after rejection and archiving.
+- This phase adds no server-side drafts, persistent trial notes in unfinished forms, saved photo recovery, publication changes or new API routes.
+- Drafts and photos stay out of agent memory and analytics.

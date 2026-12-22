@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.4 kapsamı**
+
+Kullanıcı [4B.4 kapsamını](PLAN.md#L255) onayladı. [Formlar ve Kartlarım taslağı](../design_draft.md#4b4--forms-and-my-cards) K4–K5 için hata sonrası metin koruma, fotoğraf erişilebilirliği ve hesap değişiminde gizlilik hedeflerini tanımlıyor. Sırada hedeflerin onayı ve teknik plan var. Uygulama başlamadı. Mevcut oturum, API ve deneme formu testleri 11/11 geçti. `uv audit --locked` Pillow engelini yeniden doğruladı.
+
 **22 Aralık 2026 · 4B.3 deneme fotoğrafı API’si**
 
 `phase-4b2/card-creation` dalında geçiş `a0862f4`, form `d2d925c`, API `b4188a9`, Linux testleri `a764259`. [Teknik plan](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan), README, SECURITY, istemci, veri, GA-01 ve test belgeleri eşitlendi. İki gönderim yolu aynı istek kimliğini kullanıyor. Tarayıcı fotoğrafsız JSON göndermeye devam ediyor. Kalıcı veritabanı değişmedi.
