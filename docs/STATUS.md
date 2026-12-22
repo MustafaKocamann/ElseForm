@@ -2,7 +2,7 @@
 
 **22 Aralık 2026 · 4B.3 alternatifler**
 
-Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adres seçeneğinin JSON doğrulamasına etkisini ve ayrı rotalarda yetki ve tekrar kurallarının nasıl sınanacağını açıklıyor. Bağlantılar ve belge farkları kontrol edildi. Alternatifler onayından sonra dosya bazında uygulama planı hazırlanacak. Goldfish incelemesi ve kod değişikliği başlamadı.
+Kullanıcı teknik bölümü onayladı. [Alternatifler](../design_draft.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi. Güncel bölüm onayından sonra dosya bazında uygulama planı hazırlanacak. Goldfish incelemesi ve kod değişikliği başlamadı.
 
 **22 Aralık 2026 · 4B.3 teknik tasarım**
 

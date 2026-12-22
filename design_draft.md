@@ -91,8 +91,26 @@ A single URL would let clients submit either representation to the same endpoint
 
 **Rejected by author:** The [existing handler](backend/app/routers/trials.py) lets FastAPI parse and validate a JSON body as `TrialInput`. Supporting streamed multipart at that URL would require dispatching by media type before that validation. This would put the existing JSON error responses and generated request schema at risk. The separate `/with-photo` route keeps the current parser and isolates upload limits and file errors.
 
-### Cost of separate routes
+#### Cost of separate routes
 
 The client must select a route based on photo presence. A change to one handler could leave the other with different access or retry rules. Both must use the same authentication dependency, publication check and [submission service](backend/app/services/trials.py). Only the upload path needs a second session check after image preparation.
 
 For example, if the photo response is lost, retrying the same UUID through JSON must return 409 and preserve the original trial and photo. Repeating the original upload must return that trial with 200. Run this check in both directions alongside the [shared access tests](#integration-and-verification). A client that deliberately starts another attempt must use a new UUID.
+
+### Upload the photo first and attach it in a second request
+
+A separate upload would let someone correct an invalid note without sending the photo again. This becomes useful when uploads are large or users need to resume interrupted drafts.
+
+**Rejected by author:** A user could abandon the form or lose card access between requests. The server would need to bind each temporary upload to its owner and card, recheck access at attachment, prevent reuse and expire abandoned uploads. For one file up to 5 MB, 4B.3 accepts the cost of resending it. A single submission keeps the file handle on the server throughout the [write and cleanup sequence](#transaction-and-retries). An uncertain commit still requires reconciliation.
+
+### Store photos in a separate `trial_photos` table
+
+A child table would support multiple ordered photos or a separate retention policy. Each photo could have its own description and digest.
+
+**Rejected by author:** Each trial has at most one photo and its metadata shares the trial's lifetime. [Trial already has a nullable photo key](backend/app/models.py#L88). Moving that key would require updating [storage cleanup](backend/app/services/images.py#L276) to find references in the new table before enabling writes. Missing that step could expose live files to deletion. Keeping the key and metadata together also lets detail and history read them without an extra join. Revisit this choice if trials gain multiple photos or independent deletion rules.
+
+### Compare retries using the processed WebP digest
+
+A digest of the stored WebP could verify the stored file against its recorded bytes. It would also treat two uploads that produce identical output as equivalent.
+
+**Rejected by author:** Two files that differ only in embedded EXIF metadata can produce identical WebP bytes. With the same request ID, that retry must return 409. [Image preparation](backend/app/services/images.py#L102) already computes SHA-256 over the original bytes before encoding. Keep that digest on the trial and discard the original file. Renaming an otherwise identical upload still returns 200. The original digest cannot verify the stored WebP or be recovered from it for older photos.
