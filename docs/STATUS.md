@@ -2,7 +2,7 @@
 
 **22 Aralık 2026 · 4B.3 dosya bazında uygulama planı**
 
-Kullanıcı genişletilmiş alternatifleri onayladı. [Uygulama planı](../design_draft.md#detailed-implementation) geçişi, ortak doğrulamayı, iki rotayı, Linux kalıcılık testlerini ve belge değişikliklerini sıralıyor. Dosya yolları ve CI komutları kontrol edildi. Bölüm onayı, taslağın son kontrolü, Goldfish ve Resolve bekleniyor. Kod değişmedi.
+Kullanıcı [dosya bazında uygulama planını](../design_draft.md#detailed-implementation) onayladı. 4B.3 kapsamı ve kabul ölçütleriyle karşılaştırmada çelişki bulunmadı. JSON rotası korunuyor, fotoğraflı gönderim ve yetkili okuma ayrı adresler kullanıyor. Yeni bağımlılık yok. 64 bağlantı ve 19 plan satırı doğrulandı. Goldfish, Resolve ve uygulama için son insan onayı bekleniyor. Kod değişmedi.
 
 **22 Aralık 2026 · 4B.3 alternatifler**
 
