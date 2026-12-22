@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**22 Aralık 2026 · 4B.4 teknik plan taslağı**
+
+Kullanıcı hedefleri onayladı. Depolama kapalıyken tam sayfa geçişini korumayı, ayrılmadan önce uyarı ve iptal sunmayı seçti. [Teknik plan](../design_draft.md#4b4-technical-plan) mevcut API ile form, fotoğraf ve oturum akışlarını açıklıyor. Bağlantılar ve sözleşmeler kontrol edildi. Uygulama değişmedi. Pillow birleştirme engeli sürüyor. Sırada teknik plan onayı ve alternatifler var.
+
 **22 Aralık 2026 · 4B.4 kapsamı**
 
 Kullanıcı [4B.4 kapsamını](PLAN.md#L255) onayladı. [Formlar ve Kartlarım taslağı](../design_draft.md#4b4--forms-and-my-cards) K4–K5 için hata sonrası metin koruma, fotoğraf erişilebilirliği ve hesap değişiminde gizlilik hedeflerini tanımlıyor. Sırada hedeflerin onayı ve teknik plan var. Uygulama başlamadı. Mevcut oturum, API ve deneme formu testleri 11/11 geçti. `uv audit --locked` Pillow engelini yeniden doğruladı.

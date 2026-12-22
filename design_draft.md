@@ -163,7 +163,7 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-22
-- **Status** Scope confirmed. Overview and goals awaiting review.
+- **Status** Overview and goals approved. Technical plan awaiting review.
 
 ## Overview
 
@@ -188,3 +188,53 @@ Use the form and session cases in [K4 and K5](docs/design/PRODUCT_DESIGN_SPEC.md
 - [Phase 4C](docs/PLAN.md) covers moderation, resubmission after rejection and archiving.
 - This phase adds no server-side drafts, persistent trial notes in unfinished forms, saved photo recovery, publication changes or new API routes.
 - Drafts and photos stay out of agent memory and analytics.
+
+## 4B.4 Technical Plan
+
+### Pages and data flow
+
+Keep full-page navigation. Enable **Paylaş** and **Kartlarım** in the signed-in [AppShell](frontend/components/layout/AppShell.tsx) pages, including direct card detail. Keep the guest and review links under their current rules. Follow [C4](docs/design/PRODUCT_DESIGN_SPEC.md) for field order, labels and focus.
+
+```text
+Browser request with session cookie
+  -> Next.js /cards/new or /mine
+  -> authenticated GET /api/me/cards (no-store)
+  -> 401 sends the visitor to /invite
+  -> verified session
+       /cards/new -> CardForm + PhotoInput -> POST /api/cards -> confirmation
+       /mine      -> MyCards -> next page by cursor
+
+Published card -> TrialForm -> no file -> POST /api/cards/{id}/trials
+                            -> file    -> POST /api/cards/{id}/trials/with-photo
+              <- TrialList <- returned TrialView, once per ID
+```
+
+Use [initialQuery](frontend/lib/session.ts) for the authenticated read. On the form route discard the list server-side and pass only session context to [Providers](frontend/app/providers.tsx). This costs one private server read on entry because the API has no session-only GET. Save no draft on the server. On /mine hydrate the first page once. Keep the private query key separate from saved and public cards. Use the server's order, 12 per page, with an explicit load-more button. Preserve loaded rows on a page error, offer retry and distinguish an empty result from a failed first read.
+
+In [types.ts](frontend/lib/types.ts) model AuthorCard separately from Preview. Pending cards have no publication time. Render their content and status inside MyCards without a public detail link or bookmark control. Link published rows to their detail. Read nullable photo fields from [the existing schemas](backend/app/schemas.py) on both card and trial responses. No new route on the API, database change or library is required.
+
+### Draft lifetime and account changes
+
+In lib/card-draft.ts keep one versioned record in sessionStorage. Bind it to the verified login using a server-derived, purpose-specific opaque tag based on the per-login CSRF value. Never persist the token or cookie. The tag only separates drafts. The server checks every private request. Store the category, title, difference, materials, steps and minutes as editable values. Keep the file, object URL, photo declaration and description in the current form only. After restoration explain that the user must select and describe the photo again.
+
+Read only after authentication and before the first save. Validate the record shape and session tag. Discard corrupt or mismatched records without rendering them. Save on edits, including incomplete input. Check ownership before removal so a stale form cannot erase a newer session's draft. Clear the record on success, confirmed discard, verified session expiry or account replacement. Clear obsolete records on invitation acceptance. Visiting /invite or failing to accept an invitation does not prove expiry. Never restore from an unverified page. Use opener-free links for new tabs. Browser-created duplicates can inherit an initial storage snapshot. They do not share subsequent edits.
+
+**Author decision, 2026-12-22.** Keep normal page loads when storage is unavailable. Catch access, read, write and removal failures. Try to remove stale snapshots and keep current input in the form. Show a persistent warning that leaving loses unsaved changes. Intercept ordinary same-tab links while dirty and offer “Yazmaya devam et” first, then “Taslağı bırak ve çık”. Cancel restores focus and all values. Confirm clears state and follows the chosen link once. Use beforeunload for browser-controlled exits while changes are at risk. Browsers may suppress that prompt. Disable the guard before confirmed departure, successful submission or forced session expiry. Warn about losing a selected photo even when text storage works.
+
+Extend the current session abort signal and account-change broadcast to draft writes, file previews, requests and callbacks. On expiry hide private content, disable writes, abort requests, revoke object URLs and clear private queries before redirect. Check session and form identity after asynchronous work, including error decoding and before applying effects. On a cached page restore, use the existing expiry guard and require fresh verification. A network failure alone must not erase input.
+
+### Forms and accessible photos
+
+CardForm uses the existing React Hook Form and Zod conventions. Match [the card contract](docs/client/client_architecture_spec.md) after trimming, counting Unicode code points. Require a category, title (1–80), difference (1–240), steps (1–800) and one photo. Allow materials up to 300 and integer minutes from 1 to 2147483647. Omit blank optional values. Keep [TrialForm](frontend/components/trials/TrialForm.tsx) outcome labels, note length (1–500), exit guard and access-loss handling. Reject embedded NUL characters. Show errors on submission, associate them with their controls and focus the first invalid field.
+
+Share PhotoInput across both forms. Offer a single JPEG, PNG or WebP. Reject multiple files and sizes above 5,000,000 bytes. MIME is a picker hint. The API validates actual format, single frame, 25 MP and 10,000 pixels per side. Show the full preview, allow replacement and removal, and release each object URL when replaced, removed or unmounted. Reset the picker so the same file can be selected again. Clear obsolete photo fields on replacement or removal. An invalid trial file requires correction or explicit removal before text-only submission.
+
+Ask whether the surrounding text conveys all meaningful details. Require an explicit answer for a selected photo. If it does not, require a trimmed description of 1–350 characters. Otherwise allow an optional description up to 350. Without a file, hide and omit both fields. Extend Photo in [CardPreview](frontend/components/cards/CardPreview.tsx), CardDetail, MyCards and TrialList. Use the supplied description for unique information and empty alt for equivalent content. For older rows without a declaration, use an available description or empty alt. Keep meaningful text available if loading fails. Use the authenticated same-origin URL directly and preserve one focus stop for the card link.
+
+### Submission, recovery and verification
+
+Extend [api.ts](frontend/lib/api.ts) to send FormData with the browser's multipart boundary, existing CSRF header and session signal. Preserve JSON for trials without a photo. Send one request_id per logical submission. Freeze the normalized fields, route, card ID and original File during the attempt. Disable duplicate submits. On an uncertain outcome retain that snapshot and retry with the same UUID. Changes to submitted content or file start a distinct submission. Every restored draft includes a reminder to check Kartlarım if the previous submission lost its confirmation. The original file cannot be recovered from storage.
+
+On 201 or replayed 200 show the returned card status and a link to Kartlarım. For trials merge the returned row by ID, announce success and restore focus to the trigger. Map 413 to the photo and 422 to known fields only. Keep edits for 403, 409, 503 and transport errors. Explain conflicts without silently changing the UUID. Respect Retry-After when present. On 401 expire the session. On trial access loss remove the source and other people's content, release the file and retain only the current user's selectable note under the existing exit guard.
+
+Verify field boundaries, multipart contents, JSON compatibility, retry identity, stale responses and storage exceptions in Vitest. In Chromium cover both routes, pending visibility, pagination, invalid files, lost responses, reload, cancelled and confirmed navigation without storage, back navigation and account switches during requests. Check keyboard focus, announcements and image descriptions with a screen reader. Record manual results separately from automated tests.
