@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**23 Aral?k 2026 ? 4B.4 ? 2/5**
+
+frontend/lib/card-draft.ts, session.ts, query-client.ts, Providers ve InviteGate oturuma ba?l? metin saklama, ge?mi? d?n??? ve temizleme denetimi sa?l?yor. Ba??ms?z incelemede bulunan ge? davet yan?t? ve do?rulama sorunlar? giderildi. 28 test, kapsam lint ve bi?im ge?ti. Chromium toplu ko?uda. S?rada foto?rafl? deneme var.
+
 **23 Aral?k 2026 ? 4B.4 ? 1/5**
 
 Kullan?c? g?ncel plan? onaylad?. frontend/lib/api.ts, types.ts ve queries.ts ?zel kartlar? ve foto?raf alanlar?n? ay?r?yor. TrialForm metin tipleri ve test ?rnekleri uyarland?. 40 test, ba??ms?z inceleme sonras? lint d?zeltmesi, 11 API testi ve index TypeScript denetimi ge?ti. S?rada oturum ve taslak var. Pillow denetimi son a?amada tekrarlanacak.

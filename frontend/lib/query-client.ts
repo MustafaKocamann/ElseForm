@@ -1,10 +1,15 @@
 import { QueryClient } from "@tanstack/react-query";
 export type InitialQuery = {
   csrf: string;
-  key: readonly unknown[];
-  value: unknown;
-  updatedAt: number;
-};
+  tag: string;
+} & (
+  | {
+      key: readonly unknown[];
+      value: unknown;
+      updatedAt: number;
+    }
+  | { key?: never }
+);
 
 export function queryClient(initial?: InitialQuery) {
   const client = new QueryClient({
@@ -17,7 +22,7 @@ export function queryClient(initial?: InitialQuery) {
       },
     },
   });
-  if (initial)
+  if (initial?.key)
     client.setQueryData(initial.key, initial.value, {
       updatedAt: initial.updatedAt,
     });
