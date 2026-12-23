@@ -95,7 +95,7 @@ export function TrialForm({
     handleSubmit,
     setError,
     getValues,
-  } = useForm<Omit<TrialInput, "request_id">>({
+  } = useForm<Pick<TrialInput, "outcome" | "note">>({
     resolver: zodResolver(trialSchema),
     shouldFocusError: false,
   });

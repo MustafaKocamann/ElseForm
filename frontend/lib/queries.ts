@@ -81,6 +81,8 @@ export function refreshDetail(
     category,
     author,
     photo,
+    photo_alt: detail.photo_alt,
+    photo_equivalent: detail.photo_equivalent,
     published_at,
     is_saved,
   };

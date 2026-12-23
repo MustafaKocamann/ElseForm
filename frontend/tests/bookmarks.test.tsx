@@ -89,3 +89,28 @@ it("restores a removed card if saved again before leaving its dialog", async () 
   await user.keyboard("{Escape}");
   expect(await screen.findByRole("link", { name: card.title })).toBeVisible();
 });
+
+import { queryClient } from "../lib/query-client";
+import { refreshDetail } from "../lib/queries";
+it("refreshes descriptions in both public caches without touching author rows", async () => {
+  const client = queryClient();
+  const detail = await demo.detail(37);
+  const page = {
+    pages: [{ items: [detail], next_cursor: null }],
+    pageParams: [null],
+  };
+  client.setQueryData(["cards", "all"], page);
+  client.setQueryData(["saved"], page);
+  const mine = {
+    pages: [{ items: [{ id: 37, status: "pending" }] }],
+    pageParams: [null],
+  };
+  client.setQueryData(["mine"], mine);
+  const metadata = { photo_alt: "a", photo_equivalent: false };
+  refreshDetail(client, { ...detail, ...metadata, is_saved: true }, undefined);
+  for (const key of [["cards", "all"], ["saved"]])
+    expect(client.getQueryData(key)).toMatchObject({
+      pages: [{ items: [metadata] }],
+    });
+  expect(client.getQueryData(["mine"])).toEqual(mine);
+});

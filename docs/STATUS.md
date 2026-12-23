@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**23 Aral?k 2026 ? 4B.4 ? 1/5**
+
+Kullan?c? g?ncel plan? onaylad?. frontend/lib/api.ts, types.ts ve queries.ts ?zel kartlar? ve foto?raf alanlar?n? ay?r?yor. TrialForm metin tipleri ve test ?rnekleri uyarland?. 40 test, ba??ms?z inceleme sonras? lint d?zeltmesi, 11 API testi ve index TypeScript denetimi ge?ti. S?rada oturum ve taslak var. Pillow denetimi son a?amada tekrarlanacak.
+
 **23 Aralık 2026 · 4B.4 Resolve tamamlandı**
 
 Onaylanan 25 düzeltme [plana](PLAN.md#4b4--forms-and-my-cards) ve [taslağa](../design_draft.md#4b4--forms-and-my-cards) işlendi. [Resolve raporunda](reviews/4b4/goldfish_review_report.md) iki itiraz mevcut GET oturum kontrolüyle gerekçelendirildi. Bağımsız kontrolden sonra silme hatası uyarısı ve 4C bağlantısı düzeltildi. Belge eşliği, kapsam, Markdown yapısı ve 19’ar bağlantı doğrulandı. Uygulama değişmedi. Son insan onayından sonra ilk adım istemci API tipleri ve testleri. DESIGN.md fotoğraf kuralı dördüncü adımda güncellenecek. Mevcut Pillow engeli sürüyor.

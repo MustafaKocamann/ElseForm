@@ -39,6 +39,9 @@ it("returns focus as soon as the repeat button mounts after a delayed response",
       outcome: "positive",
       author: "Aslı",
       is_owner: false,
+      photo: null,
+      photo_alt: null,
+      photo_equivalent: null,
       note: "Güzel oldu.",
     });
   });
