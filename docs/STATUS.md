@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**23 Aral?k 2026 ? 4B.4 ? 3/5**
+
+PhotoInput, photo-schema, TrialForm, TrialList ve kart g?rselleri eri?ilebilir foto?raf ve ayn? istekle tekrar denemeyi destekliyor. compose.e2e.yaml yaln?z ?rnekleri salt okunur ba?layarak test y?klemelerine izin veriyor. Ba??ms?z inceleme sonras? ??k?? ve g?rsel hata durumu d?zeltildi. 31 test, hedefli lint, tip kontrol? ve iki ta??ma i?in Chromium tekrar senaryolar? ge?ti. S?rada Payla? ve Kartlar?m var. Pillow engeli s?r?yor.
+
 **23 Aral?k 2026 ? 4B.4 ? 2/5**
 
 frontend/lib/card-draft.ts, session.ts, query-client.ts, Providers ve InviteGate oturuma ba?l? metin saklama, ge?mi? d?n??? ve temizleme denetimi sa?l?yor. Ba??ms?z incelemede bulunan ge? davet yan?t? ve do?rulama sorunlar? giderildi. 28 test, kapsam lint ve bi?im ge?ti. Chromium toplu ko?uda. S?rada foto?rafl? deneme var.

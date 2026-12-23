@@ -30,11 +30,11 @@ export function CardDetail({
         <Link
           href="/"
           className="mb-4 inline-flex min-h-11 items-center"
+          prefetch={false}
           onNavigate={(event) => {
-            if (note) {
-              event.preventDefault();
-              window.location.assign("/");
-            }
+            // A trial with only a local photo also relies on beforeunload.
+            event.preventDefault();
+            window.location.assign("/");
           }}
         >
           Keşfe dön
@@ -96,7 +96,7 @@ function AvailableDetail({
         <StatusMessage>{message}</StatusMessage>
       </div>
       <div className={dialog ? "grid min-w-0 gap-6" : "detail-layout"}>
-        <Photo src={card.photo} first />
+        <Photo src={card.photo} metadata={card} first />
         <div className="grid min-w-0 content-start gap-8">
           <section className="grid gap-3 border-l-2 border-primary pl-3">
             <h2 className="text-section">Fikir</h2>
@@ -110,7 +110,12 @@ function AvailableDetail({
             <h3 className="text-control">Adımlar</h3>
             <p className="whitespace-pre-line">{card.steps}</p>
           </section>
-          <TrialList card={card} announce={announce} setNote={setNote} />
+          <TrialList
+            key={card.id}
+            card={card}
+            announce={announce}
+            setNote={setNote}
+          />
         </div>
       </div>
     </div>

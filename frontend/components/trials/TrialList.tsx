@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useSessionSignal } from "../../app/providers";
+import { Photo } from "../cards/CardPreview";
 import type { Detail, Trial } from "../../lib/types";
 import { useApi, removeInaccessible, unavailable } from "../../lib/queries";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +18,8 @@ export function TrialList({
   setNote?: (value: string) => void;
 }) {
   const api = useApi();
+  const session = useSessionSignal();
+  const list = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const [mode, setMode] = useState<"initial" | "writing" | "finished">(
     "initial",
@@ -25,7 +29,7 @@ export function TrialList({
   const [loading, setLoading] = useState(false);
   const labels = outcomes[card.category];
   function finish(row?: Trial) {
-    if (unavailable(client, card.id)) return;
+    if (session.aborted || unavailable(client, card.id)) return;
     setNote?.("");
     if (row) {
       setPage((prev) => ({
@@ -42,7 +46,8 @@ export function TrialList({
     setLoading(true);
     try {
       const next = await api.trials(card.id, page.next_cursor);
-      if (unavailable(client, card.id)) return;
+      if (session.aborted || !list.current || unavailable(client, card.id))
+        return;
       setPage((prev) => ({
         ...next,
         items: [
@@ -53,10 +58,15 @@ export function TrialList({
       }));
       announce("Önceki denemeler yüklendi.");
     } catch (error) {
-      if (removeInaccessible(client, card.id, error)) return;
+      if (
+        session.aborted ||
+        !list.current ||
+        removeInaccessible(client, card.id, error)
+      )
+        return;
       announce("Denemeler yüklenemedi. Tekrar dene.");
     } finally {
-      setLoading(false);
+      if (!session.aborted && list.current) setLoading(false);
     }
   }
   return (
@@ -84,7 +94,7 @@ export function TrialList({
           {tried ? "Tekrar denedim" : "Denedim"}
         </Button>
       )}
-      <section className="grid min-w-0 gap-4">
+      <section ref={list} className="grid min-w-0 gap-4">
         <h2 className="text-section">Denemeler</h2>
         {!page.items.length ? (
           <p>Henüz deneme paylaşılmadı</p>
@@ -99,6 +109,7 @@ export function TrialList({
                   )}
                 </p>
                 <p className="ml-[2px] whitespace-pre-wrap pl-3">{row.note}</p>
+                {row.photo && <Photo src={row.photo} metadata={row} />}
               </li>
             ))}
           </ol>

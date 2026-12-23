@@ -360,6 +360,36 @@ it("maps only safe 422 codes to fields", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("doğrulanamadı");
   expect(screen.queryByText(/raw-message/)).toBeNull();
 });
+it("releases a pending upload on access loss and ignores a late success", async () => {
+  const { api, user, send, card } = await open();
+  const revoke = vi.fn();
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:test";
+      static revokeObjectURL = revoke;
+    },
+  );
+  const late = Promise.withResolvers<Trial>();
+  api.submit.mockReturnValueOnce(late.promise);
+  await user.upload(
+    screen.getByLabelText("Fotoğraf"),
+    new File(["photo"], "1.png", { type: "image/png" }),
+  );
+  await user.click(screen.getByLabelText("Evet"));
+  await user.click(send);
+  expect(api.submit).toHaveBeenCalledOnce();
+  api.trials.mockRejectedValueOnce(new ApiError(404));
+  await user.click(screen.getByText("Daha fazla deneme göster"));
+  await screen.findByText(lost);
+  expect(revoke).toHaveBeenCalledWith("blob:test");
+  await act(async () =>
+    late.resolve({ ...card.trials.items[0], note: "Geç paylaşım" }),
+  );
+  expect(screen.queryByText("Geç paylaşım")).toBeNull();
+  expect(screen.getByLabelText("Kısa not")).toHaveValue("Kendi notum");
+  expect(screen.queryByLabelText("Fotoğraf")).toBeNull();
+});
 it("ignores late history after access loss", async () => {
   const { api, user, send } = await open();
   const late = Promise.withResolvers<Page<Trial>>();

@@ -1,21 +1,30 @@
 import Image from "next/image";
 import { BookmarkButton } from "./BookmarkButton";
 import { useState } from "react";
-import { categories, type Preview } from "../../lib/types";
+import { categories, type Preview, type PhotoMetadata } from "../../lib/types";
 
-export function Photo({
-  src,
-  preview = false,
-  first = false,
-}: {
+type PhotoProps = {
   src: string;
+  metadata: PhotoMetadata;
   preview?: boolean;
   first?: boolean;
-}) {
+};
+
+export function Photo(props: PhotoProps) {
+  return <PhotoContent key={props.src} {...props} />;
+}
+
+function PhotoContent({
+  src,
+  metadata,
+  preview = false,
+  first = false,
+}: PhotoProps) {
   const [failed, setFailed] = useState(false);
+  const alt = metadata.photo_equivalent ? "" : (metadata.photo_alt ?? "");
   return failed ? (
     <span className="grid aspect-[4/3] place-items-center rounded-photo bg-muted text-meta">
-      Fotoğraf yüklenemedi
+      Fotoğraf yüklenemedi{alt && " · " + alt}
     </span>
   ) : (
     <Image
@@ -24,7 +33,7 @@ export function Photo({
       width={720}
       height={540}
       loading={first ? "eager" : "lazy"}
-      alt=""
+      alt={alt}
       className={`w-full rounded-photo ${preview ? "aspect-[4/3] object-cover" : "h-auto object-contain"}`}
       onError={() => setFailed(true)}
     />
@@ -44,7 +53,7 @@ export function CardPreview({
 }) {
   return (
     <article className="relative min-w-0 bg-card p-4">
-      <Photo src={card.photo} preview first={first} />
+      <Photo src={card.photo} metadata={card} preview first={first} />
       <div className="mt-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-[1_1_12rem]">
           <p className="text-meta text-muted-foreground">

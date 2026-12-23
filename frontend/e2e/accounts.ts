@@ -26,3 +26,20 @@ export async function signIn(page: Page, token = invitation()) {
   const account: { id: number } = await response.json();
   return account.id;
 }
+
+// Let Chromium send the original multipart bytes. Replaying a routed
+// request through route.fetch() can drop the file part.
+export async function loseFirstConfirmation(page: Page) {
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (args[1]?.method === "POST" && response.ok) {
+        window.fetch = original;
+        await response.arrayBuffer();
+        throw new TypeError("Connection lost");
+      }
+      return response;
+    };
+  });
+}

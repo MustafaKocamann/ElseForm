@@ -284,6 +284,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.keyboard.press("Space");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByLabel("Fotoğraf", { exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       const note = dialog.getByLabel("Kısa not");
       await expect(note).toHaveAttribute("aria-invalid", "true");
@@ -294,6 +298,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(note).toBeFocused();
       await expect(note).toBeInViewport({ ratio: 1 });
       await page.keyboard.type("Limon iyi geldi.");
+      await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByLabel("Fotoğraf", { exact: true }),
+      ).toBeFocused();
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(dialog.getByRole("status")).toHaveText("Denemen paylaşıldı");
