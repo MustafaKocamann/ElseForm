@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**23 Aralık 2026 · 4B.4 Resolve tamamlandı**
+
+Onaylanan 25 düzeltme [plana](PLAN.md#4b4--forms-and-my-cards) ve [taslağa](../design_draft.md#4b4--forms-and-my-cards) işlendi. [Resolve raporunda](reviews/4b4/goldfish_review_report.md) iki itiraz mevcut GET oturum kontrolüyle gerekçelendirildi. Bağımsız kontrolden sonra silme hatası uyarısı ve 4C bağlantısı düzeltildi. Belge eşliği, kapsam, Markdown yapısı ve 19’ar bağlantı doğrulandı. Uygulama değişmedi. Son insan onayından sonra ilk adım istemci API tipleri ve testleri. DESIGN.md fotoğraf kuralı dördüncü adımda güncellenecek. Mevcut Pillow engeli sürüyor.
+
 **22 Aralık 2026 · 4B.4 Goldfish ve Elephant değerlendirmesi**
 
 `a5f2ed8` üzerinde beş aşamada on bağımsız inceleme tamamlandı. [Birleşik raporda](reviews/4b4/consolidated_review_report.md) tekrarlar dahil 17 Major ve 10 Nit var. Blocker yok. [Resolve](reviews/4b4/goldfish_review_report.md) 25 düzeltme öneriyor. İki bulguda mevcut GET oturum denetimi doğrulandı. Rapor eşlemesi ve bağlantılar kontrol edildi. Sırada düzeltme onayı, güncel planın doğrulanması ve son insan onayı var. Uygulama değişmedi. Pillow birleştirme engeli sürüyor.

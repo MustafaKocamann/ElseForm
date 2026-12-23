@@ -1,6 +1,8 @@
+Status: resolved
+
 # Goldfish Annotated Review Report
 
-**Target** [docs/PLAN.md](../../PLAN.md#L552-L671) at a5f2ed8, lines 552–671. Proposed edits await approval.
+**Target** [docs/PLAN.md](../../PLAN.md#4b4--forms-and-my-cards) at a5f2ed8, lines 552–671. On 2026-12-23 the author approved all 25 proposed edits. The plan incorporates them, including the step 4 update to DESIGN.md. I1 and B2 remain contested on the evidence below. No findings were escalated, declined or left unaddressed. Implementation awaits final approval.
 
 ## Prioritized Findings & AI Suggestions
 
