@@ -18,7 +18,7 @@ export default async function Home({
   ]);
   if (!session) return <Guest />;
   return (
-    <AppShell current="/" available={["/saved"]}>
+    <AppShell current="/" available={["/saved", "/cards/new", "/mine"]}>
       <Providers session={session}>
         <Feed initialFilter={filter} />
       </Providers>

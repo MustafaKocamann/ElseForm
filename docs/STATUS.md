@@ -1,5 +1,9 @@
 # ElseForm — Proje durumu
 
+**23 Aral?k 2026 ? 4B.4 ? 4/5**
+
+/cards/new ve /mine a??ld?. CardForm, card-schema, MyCards, gezinme ve DESIGN.md oturuma ba?l? kurtarmay? ve bekleyen kart? destekliyor. ?nceleme sonras? ilk okumaya dek alanlar kapal?, bo? formda kay?p uyar?s? yok. 15 hedefli test, tip ve bi?im kontrol? ge?ti. Chromium?da 9 kart senaryosu ve 19 eri?ilebilirlik ve d?zen testi ge?ti. S?rada toplu do?rulama ve belgeler var. Pillow engeli s?r?yor.
+
 **23 Aral?k 2026 ? 4B.4 ? 3/5**
 
 PhotoInput, photo-schema, TrialForm, TrialList ve kart g?rselleri eri?ilebilir foto?raf ve ayn? istekle tekrar denemeyi destekliyor. compose.e2e.yaml yaln?z ?rnekleri salt okunur ba?layarak test y?klemelerine izin veriyor. Ba??ms?z inceleme sonras? ??k?? ve g?rsel hata durumu d?zeltildi. 31 test, hedefli lint, tip kontrol? ve iki ta??ma i?in Chromium tekrar senaryolar? ge?ti. S?rada Payla? ve Kartlar?m var. Pillow engeli s?r?yor.

@@ -390,7 +390,7 @@ Akıştan veya Kaydedilenler'den açıldığında karta özgü adres ve [Radix D
 
 **Paylaş** sırası kategori → başlık → tek zorunlu fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Malzeme boşsa gerekenleri adımlarda anlatmayı hatırlat. Kalıcı etiket, seçili dosya önizlemesi, değiştir ve kaldır sun. Hatalı kart fotoğrafını yenilemek gerekir. Deneme fotoğrafı kaldırılabilir.
 
-Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `aria-invalid` ve `aria-describedby` ile hata ve ipucunu ilişkilendir. Dosya hatasında metni koru. Aynı hesap, sekme ve oturumda kart taslağına dönünce bellekteki fotoğrafı koru. Yenileme sonrası metin geri gelmiş ancak önceden seçilen fotoğraf artık bellekte yoksa “Metnin geri geldi. Fotoğrafı yeniden seç.” göster. Depolama kapalıysa yenileme riskini açıkla. Deneme notu için kalıcı kurtarma sözü verme.
+Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `aria-invalid` ve `aria-describedby` ile hata ve ipucunu ilişkilendir. Dosya hatasında metni koru. Aynı hesap, sekme ve oturumda saklanan metni geri getir. Her tam sayfa geçişinde fotoğrafı ve metinle eşdeğerlik yanıtını yeniden iste. Yenileme sonrası metin geri gelmiş ancak önceden seçilen fotoğraf artık bellekte yoksa “Metnin geri geldi. Fotoğrafı yeniden seç.” göster. Depolama kapalıysa yenileme riskini açıkla. Deneme notu için kalıcı kurtarma sözü verme.
 
 | Durum | Görünüm ve izinli işlem |
 |---|---|

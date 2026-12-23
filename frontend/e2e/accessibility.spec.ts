@@ -311,3 +311,75 @@ for (const colorScheme of ["light", "dark"] as const) {
     },
   );
 }
+
+test("only verified pages enable both private destinations", async ({
+  page,
+}) => {
+  const nav = page.getByRole("navigation");
+  const share = nav.getByRole("link", { name: "Paylaş" });
+  const mine = nav.getByRole("link", { name: "Kartlarım" });
+  await page.goto("/");
+  await expect(nav.getByText("Paylaş")).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  await signIn(page);
+  await page.goto("/cards/bad-id");
+  await expect(page.getByText("İçerik artık erişilebilir değil")).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  for (const path of ["/", "/saved", "/cards/37", "/cards/new", "/mine"]) {
+    await page.goto(path);
+    await expect(share).toHaveAttribute("href", "/cards/new");
+    await expect(mine).toHaveAttribute("href", "/mine");
+    await expect(nav.getByText("İnceleme")).toHaveCount(0);
+  }
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard order, field errors and author navigation in " + colorScheme,
+    async ({ page }) => {
+      await signIn(page);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/mine");
+      await expect(page.getByText("Henüz kart paylaşmadın.")).toBeVisible();
+      await checkAccessibility(page);
+      await page.getByRole("link", { name: "Paylaş" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL("/cards/new");
+      await expect(page.getByRole("link", { name: "Paylaş" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await checkAccessibility(page);
+      const submit = page.getByRole("button", { name: "İncelemeye gönder" });
+      await submit.focus();
+      await page.keyboard.press("Enter");
+      const food = page.getByLabel("Food", { exact: true });
+      await expect(food).toBeFocused();
+      await expect(food).toHaveAccessibleDescription(/.+/);
+      await expect(food).toHaveAttribute("aria-invalid", "true");
+      await checkAccessibility(page);
+      await page.keyboard.press("Space");
+      for (const label of [
+        "Başlık",
+        "Fotoğraf",
+        "Neyi farklı yaptın?",
+        "Neye ihtiyacın var?",
+        "Nasıl yaptın?",
+        "Tahmini dakika",
+      ]) {
+        await page.keyboard.press("Tab");
+        const control = page.getByLabel(label, { exact: true });
+        await expect(control).toBeFocused();
+        await expect(control).toBeInViewport();
+        if (label === "Fotoğraf") {
+          await expect(control).toHaveAttribute("aria-invalid", "true");
+          await expect(control).toHaveAccessibleDescription(/JPEG/);
+        }
+      }
+      await page.keyboard.press("Tab");
+      await expect(submit).toBeFocused();
+    },
+  );
+}

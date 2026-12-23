@@ -14,7 +14,10 @@ export default async function CardPage({
     ? await initialQuery("/cards/" + id, ["card", Number(id)])
     : null;
   return (
-    <AppShell current={null} available={["/saved"]}>
+    <AppShell
+      current={null}
+      available={session ? ["/saved", "/cards/new", "/mine"] : ["/saved"]}
+    >
       {session ? (
         <Providers session={session}>
           <CardDetail id={Number(id)} />

@@ -6,7 +6,7 @@ export default async function SavedPage() {
   const session = await initialQuery("/me/bookmarks", ["saved"]);
   if (!session) return <p>İçerik artık erişilebilir değil</p>;
   return (
-    <AppShell current="/saved" available={["/saved"]}>
+    <AppShell current="/saved" available={["/saved", "/cards/new", "/mine"]}>
       <Providers session={session}>
         <SavedList />
       </Providers>
