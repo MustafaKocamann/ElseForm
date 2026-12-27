@@ -280,3 +280,189 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 **Test environment adjustment.** The previous [E2E configuration](compose.e2e.yaml) pointed uploads at a read-only fixture directory. The test API now mounts the two seed photos individually as read-only files and writes uploads under `/app/photos/v1` in its own container. This keeps the development photo volume separate. Production configuration, dependencies, database and agent behavior are unchanged.
 
 **Review correction, 2026-12-27.** Browsers encode each line break in a multipart text field as CRLF. The API counted two characters, so multi-line text at the approved limit was rejected with 422. The shared form parser now converts CRLF to LF before validation, as the JSON route already receives it. This is the only backend change in 4B.4. Limits, schema and routes are unchanged.
+
+---
+
+# 4C · Human Review, Publication and Archive
+
+- **Author** Mustafa Kocaman
+- **Date** 2026-12-27
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. Goldfish review, Resolve and final implementation approval are pending. The code is unchanged.
+
+## 4C Overview
+
+An author submits a card and today it waits forever. This phase lets a reviewer read it, approve it or return it with a reason. The author can correct a returned card and send it again. An approved card appears in **Keşfet**. Its author can later archive it, and a reviewer can close it if a safety risk appears after publication.
+
+## 4C Problem
+
+[Card creation](backend/app/services/cards.py) always writes `pending`. No route changes that status, so publishing currently means editing the database by hand. The [user model](backend/app/models.py) has a `role` column that no code reads. There is no record of who decided what or why.
+
+Four details of the existing code can turn a simple status update into a safety or data problem.
+
+1. A reviewer may decide on text they never saw. Reviewer A opens a card. Reviewer B rejects it and the author sends new text. A's open screen still shows the old text, and approving there would publish the new one.
+2. [Trial submission](backend/app/services/trials.py) returns 404 for any unpublished card before it looks for an earlier result. If a trial is saved, its response is lost and the card is then archived, a retry tells the person their saved trial was not shared.
+3. Every read outside **Kartlarım** requires `published`. Archiving would therefore hide a card's history from the author and from people who tried it.
+4. The [phase plan](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) names the migration `0003_reviews.py`. Revision `0003` already belongs to trial photos.
+
+## 4C Author Decisions
+
+The author made these choices on 2026-12-27. They close the "before 4C" row in the [decision table](docs/PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma).
+
+| Topic | Decision | Accepted cost |
+|---|---|---|
+| Archive access | The card's author and people who tried it before archiving can read the card, its trials and photos. Other participants get 404. | Detail, history and both photo routes need a shared read rule. |
+| Safety closure | A reviewer closes a published or archived card in the app and gives a reason. No participant can read it afterwards, including its author. | A new route, a confirmation dialog and permission tests. Reopening is not offered. |
+| Submission history | Resubmission overwrites the same card. Each submission has an increasing number, and every decision names that number. | The rejected text and any replaced photo cannot be shown later. |
+| Photo on resubmission | The stored photo stays unless the author chooses a new file. | The form and API must handle both cases. |
+| Retention | Archived, rejected and closed content and all decisions stay until the pilot ends. Phase 5 decides the deletion method and date before the pilot opens. | A deletion request during the pilot needs manual work by the operator. |
+
+## 4C Goals
+
+These outcomes complete [R3 and R4](docs/SPEC.md#1-requirements) and the remaining [K4](docs/design/PRODUCT_DESIGN_SPEC.md) cases.
+
+1. Only a reviewer can list pending cards and decide on them. A participant who calls those routes gets 403 and changes nothing. A reviewer cannot approve or reject their own card and does not see it in the queue.
+2. Every approval or rejection applies to the submission the reviewer saw. A decision on an older submission returns 409. The decision record, card status and publication time are saved together or not at all. Two simultaneous decisions leave exactly one.
+3. A rejection requires a reason of 1–500 characters after trimming. The author reads it in **Kartlarım**, corrects the card and sends it again with the stored photo or a new one. Repeating the same resubmission after a lost response creates no second submission. No route changes the content of a pending, published, archived or closed card.
+4. The approve button stays disabled until the card photo has loaded in the reviewer's browser. If the photo fails, the reviewer can reject or skip the card but not approve it.
+5. After archiving, the card leaves **Keşfet** and **Kaydedilenler** and accepts no new bookmark or trial. Saved trials stay. The author and earlier triers can still read the card. If archiving finishes before a trial, the trial is refused and its note stays on screen. If the trial was already saved, repeating it returns the saved result.
+6. After a safety closure, the card, its trials and all related photos return 404 to every participant, including on URLs that worked before. Closure takes priority over archive access.
+
+## 4C Non-Goals
+
+- Reopening a closed card, editing published content, card versions and permanent deletion.
+- Closing one trial by itself. A dangerous trial can only be hidden by closing the whole card.
+- A channel for reporting trials, and naming the pilot's reviewer and backup. [Phase 5](docs/PLAN.md#faz-5--pilot-hazırlığı) must settle both before the pilot opens.
+- Notifications, automatic moderation, review statistics, and a screen for assigning roles. An operator assigns reviewers on the server.
+- Pilot counting. [Phase 4D](docs/PLAN.md#4d--pilot-ölçümleri) follows with migration `0005`.
+
+## 4C Technical Plan
+
+### Card states and records
+
+`Review` records decisions. `Card.status` stays the value every read checks, and both change in one transaction. Add one status, `closed`. Existing queries accept only `published`, so they hide closed cards without a change, including after a rollback to the 4B.4 application.
+
+```text
+create ----------> pending --approve--> published --archive (author)--> archived
+                   ^     |                  |                              |
+  resubmit (author)|     |reject            +--------close (reviewer)------+
+                   |     v                                 v
+                  rejected                               closed   (no way back in 4C)
+```
+
+Migration `0004` follows `0003` and changes three things.
+
+| Table | Change |
+|---|---|
+| `cards` | `submission` integer, not null, default 1, at least 1. `resubmit_id` UUID and `resubmit_photo` boolean, both null until the first resubmission. The status check also accepts `closed`. |
+| `reviews` | New. `card_id`, `reviewer_id`, `submission`, `decision` (`approved`, `rejected`, `closed`), `reason` and `created_at`. Reason is null for an approval and 1–500 trimmed characters otherwise. At most one approval or rejection per card and submission, and at most one closure per card, through partial unique indexes. |
+| `users` | A check limits `role` to `participant` and `reviewer`. |
+
+Leave existing published cards without a review row. Nobody reviewed them, and the migration must not invent a decision. Downgrade raises an error, as in `0003`, because removing `closed` could reopen dangerous content.
+
+`Card.request_id` keeps the identity of the original submission. Overwriting it on resubmission would let a delayed retry of the first request create a second card.
+
+### Who can read what
+
+Replace the scattered `published` checks for reads with one SQL condition in [services/cards.py](backend/app/services/cards.py). Detail, trial history, card photo and trial photo all use it. Keep `published` for the feed, bookmarks and new trials.
+
+| Status | Author | Earlier trier | Reviewer | Other participant |
+|---|---|---|---|---|
+| `pending` | Kartlarım and photo | 404 | Queue and photo, except for their own card in the queue | 404 |
+| `rejected` | Kartlarım with reason, and photo | 404 | 404 | 404 |
+| `published` | Yes | Yes | Yes | Yes |
+| `archived` | Yes | Yes | Yes, because closing it requires reading it | 404 |
+| `closed` | 404, and absent from Kartlarım | 404 | 404 | 404 |
+
+An earlier trier is a user with a saved trial on that card. Bookmarking alone gives no archive access. The server evaluates access on every request, and responses keep `private, no-store`.
+
+Detail gains `status` (`published` or `archived`) and `can_close`. The client hides **Denedim** and **Kaydet** on an archived card. The server refuses both writes anyway.
+
+### Reviewer role
+
+An operator runs `python -m app.reviewers` in the API container with `list`, `grant <user_id>` or `revoke <user_id>`. No HTTP route changes a role. Read the role from the database on every reviewer request, inside the transaction that writes the decision, so revoking takes effect on the next request.
+
+[authenticated](backend/app/auth.py) also returns the caller's own reviewer flag in an `X-Reviewer: 1` response header. [initialQuery](frontend/lib/session.ts) already reads headers from the first private request, so the **İnceleme** link needs no extra call. The header only controls the link. A participant who opens `/review` directly gets 403 from the API and sees “İçerik artık erişilebilir değil”.
+
+### Routes
+
+All writes require the session, Origin and CSRF checks used today. Validation errors use the existing field and code list, extended with `submission`, `decision` and `reason`.
+
+| Route | Body | Result |
+|---|---|---|
+| `GET /api/reviews/pending?cursor=` | – | Reviewer only. Oldest first by creation time and ID, 12 per page, own cards excluded. Each row has the full card, author name, `submission` and the previous rejection reason if any. |
+| `POST /api/cards/{id}/reviews` | JSON `submission`, `decision` (`approved` or `rejected`), `reason` | 200 with the stored decision. 403 for a participant or for one's own card. 409 if that submission is no longer pending. |
+| `POST /api/cards/{id}/resubmit` | The card form plus `submission`. `photo` is optional. | Author only, otherwise 404. 200 with the author's card, now `pending` with the next number. 409 unless the card is `rejected` at that number. |
+| `POST /api/cards/{id}/archive` | none | Author only, otherwise 404. 200 for `published` and for a repeat on `archived`. 409 for `pending` or `rejected`. |
+| `POST /api/cards/{id}/close` | JSON `reason` | Reviewer only, otherwise 403. Works on `published` and `archived`, including the reviewer's own card, because it only reduces access. Repeating it returns 200 and keeps the first reason. 409 for `pending` or `rejected`. |
+
+`GET /api/me/cards` adds `rejected` and `archived` rows with `submission` and, for a rejected card, the latest reason. It never returns `closed` rows.
+
+### Transactions and retries
+
+Every status change locks the card row with `FOR UPDATE` under READ COMMITTED and checks status and number after obtaining the lock. Trials and bookmarks already take `FOR SHARE` on the same row, so either the archive or the trial finishes first and the other sees the result.
+
+- **Decide.** Lock, check that the actor is a reviewer and not the author, then compare `submission`. Insert the review and update the card in one commit. Take one database timestamp after the lock and use it for both `reviews.created_at` and `published_at`. If this reviewer already saved the same decision and reason for that number, return it with 200. Any other mismatch is 409.
+- **Resubmit.** Read, prepare and reauthenticate as card creation does, sharing its two upload slots. Lock the card before storing a new file, which is the order trials use. Replace all form fields, raise `submission`, save the new `resubmit_id` and set `resubmit_photo` to whether a file was sent. Without a file, keep the photo key and digest but save the new declaration and description. If the same UUID arrives again, compare every field, the presence of a file and its digest. Return 200 on a match and 409 otherwise.
+- **Replaced photo.** The old file loses its reference on commit. Existing [maintenance](README.md#özel-fotoğraf-deposu) removes it. Do not delete it in the request, because an uncertain commit could leave the card pointing at a missing file. A new file follows the current rollback and uncertain-commit rules.
+- **Trial retry after archiving.** Lock a `published` or `archived` card, then look for the saved trial. On an archived card, return the saved trial only when it belongs to this user and this card, with the usual 409 for changed content. In every other archived case return 404, so a stranger cannot tell an archived card from a missing one.
+- **Creation retry.** The original UUID on a `rejected` or `archived` card returns the current card if the content still matches, and 409 after a resubmission changed it. A `closed` card returns 404.
+
+### Screens
+
+**İnceleme (`/review`)** shows one card at a time with the author, all fields, the photo and any previous reason. **Onayla** is disabled until the photo's load event fires for this card and submission, with a visible explanation. **Reddet** opens a required reason field. **Sonraki kart** skips an uncertain card and leaves it pending. After a decision, announce the result, move to the next card and focus its title. On 409, remove the card from the local queue and explain that its status changed. On an unclear response, keep the reason and let the reviewer send the same decision again. An empty queue shows “İncelenecek kart yok”. The photo check runs in the browser. The server cannot prove that a person looked at it.
+
+**Kartlarım (`/mine`)** labels the four visible states in text. A rejected card shows its reason and **Düzeltip yeniden gönder**, which opens the card form in place, filled from that row. The stored photo is shown with **Fotoğrafı değiştir**, and its declaration and description stay editable. These edits are not written to the tab draft, because that single record belongs to a new card. Reloading returns to the last submitted text, so leaving with changes asks for confirmation.
+
+A published card offers **Arşivle**. The dialog says that the card leaves the lists, accepts no new results and keeps its history. Cancel comes first. Archived cards keep a link to their read-only detail.
+
+**Card detail** shows “Arşivlendi” on an archived card. Reviewers see **Güvenlik nedeniyle kapat** with a required reason and a warning that this cannot be undone in the app. If a trial gets 404, read the detail once. If it returns an archived card, show it read-only with the unsent note and “Kart arşivlendi. Notun paylaşılmadı.” If it returns 404, use the existing unavailable screen and keep the note. Someone without archive access therefore never learns that the card was archived.
+
+After archiving or closing, remove the card from cached lists and stop late responses from restoring it. Other open screens learn about the change from their next server response, as [the threat model](docs/security/threat-model.md) already states.
+
+### Rollout and rollback
+
+Deploy `0004` before the new API, then assign at least two reviewers. With one reviewer, that person's own cards can never be published. To roll back, stop writes, return to the 4B.4 application and keep the new columns and tables. Archived, rejected and closed cards stay hidden there. A resubmitted card stays `pending`.
+
+## 4C Alternatives Considered
+
+### Keep every submission or a copy of its text
+
+A copy would let a reviewer compare the corrected card with the rejected one and prove what was refused.
+
+Rejected by author: It keeps text that a reviewer judged unsafe and widens what must later be deleted. Full versions also complicate every card query and photo cleanup, and [SPEC](docs/SPEC.md#1-requirements) leaves card versions out of the PoC. The stored reason and submission number remain. The rejected wording does not.
+
+### Close cards with a server command
+
+A command would avoid a public route and a new dialog.
+
+Rejected by author: The person who spots the risk could not act without someone who has server access. The app route needs permission tests and offers no way back, so a mistaken closure stays until a later phase or manual work by the operator.
+
+### Limit archived cards to the author, or hide them from everyone
+
+Either choice needs fewer read rules.
+
+Rejected by author: People who tried a card would lose access to results they wrote. They also could not confirm a trial whose response was lost before archiving.
+
+### Ask for the photo again on every correction
+
+The current form and upload route would work almost unchanged.
+
+Rejected by author: Fixing one word would require finding and uploading the same photo. An author who no longer has the file could not correct the card.
+
+### Mark closure with a separate column
+
+A `closed_at` column would preserve whether the card was published or archived when it was closed.
+
+Not chosen in the approved plan: Every query would need a second condition, and the 4B.4 application would show closed cards again after a rollback. The `closed` status loses the previous status, but `archived_at` still shows whether the card had been archived.
+
+### Create a new card for each resubmission
+
+Card creation already handles files, retries and lost responses, so a correction could reuse it as is.
+
+Not chosen in the approved plan: The rejected card would remain beside its replacement, and the reason would belong to a different card. The [data contract](docs/data/architecture_spec.md#yazma-ve-okuma) moves the same card from `rejected` back to `pending`.
+
+### Use separate JSON and multipart routes for resubmission
+
+Trials do this to keep their original JSON route unchanged.
+
+Not chosen in the approved plan: Resubmission has no existing client to protect. One multipart route with an optional photo has one retry identity and one set of errors. Text-only corrections therefore use one of the two upload slots and can receive 503 with `Retry-After` when both are busy.
