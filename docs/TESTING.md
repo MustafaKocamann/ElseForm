@@ -65,15 +65,15 @@ Kontrolleri kullanıcı, Windows’ta NVDA 2026.3.3 ve Chrome 159.0.8154.113 ile
 
 **Manuel ekran okuyucu kontrolü · 27 Aralık 2026 · Yazar adımları açık**
 
-Kontrolü kullanıcı izole test ortamında yaptı. Uygulama kodu `85d83c0` ile aynı. Kullanıcı bütün adımların geçtiğini bildirdi. Ekran okuyucu, tarayıcı, sürümleri ve duyulan metin bildirilmedi. Ortamın kayıtlarında inceleyen işlemleri var, ancak yazar hesabına giriş ve arşiv isteği yok. Bu yüzden yazar adımları doğrulanmış sayılmadı. Tekrarlarken [izole web ortamını](../README.md#web) kullan, inceleyen daveti için `docker exec elseform-e2e-api-1 python -m tests.seed --reviewer` çalıştır. Tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni kaydet.
+Kontrolü kullanıcı izole test ortamında yaptı. Uygulama kodu `85d83c0` ile aynı. Kullanıcı bütün adımların geçtiğini bildirdi. Ekran okuyucu, tarayıcı, sürümleri ve duyulan metin bildirilmedi. Yazar adımları sürerken test ortamı kapatıldı, bu yüzden ikisi yeniden yapılacak. Tekrarlarken [izole web ortamını](../README.md#web) kullan, inceleyen daveti için `docker exec elseform-e2e-api-1 python -m tests.seed --reviewer` çalıştır. Tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni kaydet.
 
 | Durum | Beklenen davranış | Gözlenen sonuç |
 |---|---|---|
 | Kuyruk | Karardan ve atlamadan sonra sonuç duyurulur, odak sıradaki kartın başlığına geçer. Boş kuyrukta “İncelenecek kart yok” okunur. | Geçti. Duyulan metin kaydedilmedi. |
 | Kapalı onay düğmesi | Fotoğraf yüklenmezse “Onayla” kapalı olarak, nedeniyle birlikte okunur. | Geçti. Duyulan metin kaydedilmedi. |
 | Ret gerekçesi | “Gerekçe” alanı zorunlu olarak ve ipucuyla okunur. Boş gönderimde hata duyulur, odak alana döner. | Geçti. Duyulan metin kaydedilmedi. |
-| Yazarın gördüğü gerekçe | Yazar ret gerekçesini Kartlarım’da duyar. | Doğrulanmadı. Yazar hesabına giriş kaydı yok. |
-| Arşiv diyaloğu | Başlık ve sonuçları okunur, ilk seçenek “Vazgeç” olur. Kapanınca odak kaybolmaz. | Doğrulanmadı. Arşiv isteği yok, örnek kart yayında kaldı. |
+| Yazarın gördüğü gerekçe | Yazar ret gerekçesini Kartlarım’da duyar. | Yarım kaldı. Kartlarım açıldı, ortam birkaç saniye sonra kapandı. |
+| Arşiv diyaloğu | Başlık ve sonuçları okunur, ilk seçenek “Vazgeç” olur. Kapanınca odak kaybolmaz. | Yarım kaldı. Ortam kapandığı için istek sunucuya ulaşmadı. Diyalog açık kaldı ve “Arşivleme doğrulanamadı. Tekrar dene.” gösterdi. |
 | Kapatma diyaloğu | Uyarı ve zorunlu gerekçe okunur. Başarıda “Kart kapatıldı” başlığı odak alır. | Geçti. Duyulan metin kaydedilmedi. |
 
 ## Pilot sayımı
