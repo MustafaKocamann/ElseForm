@@ -1,12 +1,13 @@
 from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from seed import in_order, login
 from sqlalchemy import select
-from test_cards import member, new_trial
+from test_cards import PEOPLE, member, new_trial
 from test_reviews import APPROVE, REJECT, add_card, saved
 
 from app.main import app
@@ -205,3 +206,65 @@ def test_parallel_bookmarks_create_one_relation(client, db):
     results = in_order(db, card.id, save, save, save)
     assert [response.json() for response in results] == [{"is_saved": True}] * 3
     assert [row.user_id for row in db.scalars(select(Bookmark))] == [reader]
+
+
+@pytest.mark.parametrize("archive_first", [True, False])
+def test_archive_and_trial_keep_their_order(db, archive_first):
+    author, trier = member(db), member(db)
+    card = published(db, author)
+    url = f"/api/cards/{card.id}/trials"
+    body = {"request_id": str(uuid4()), "outcome": "mixed", "note": "n"}
+    with signed_in(db, author) as owner, signed_in(db, trier) as other:
+        requests = [lambda: archive(owner, card), lambda: other.post(url, json=body)]
+        results = in_order(
+            db, card.id, *(requests if archive_first else reversed(requests))
+        )
+        expected = [200, 404] if archive_first else [200, 200]
+        assert [response.status_code for response in results] == expected
+        # The first response may be lost, so the person sends the same trial again.
+        repeat = other.post(url, json=body)
+        if archive_first:
+            assert repeat.status_code == 404
+        else:
+            assert repeat.status_code == 200 and repeat.json() == results[0].json()
+            assert other.get(url).json()["items"] == [repeat.json()]
+    assert saved(db, card)[0] == "archived"
+    assert len(db.scalars(select(Trial)).all()) == int(not archive_first)
+
+
+@pytest.mark.parametrize("archived", [False, True])
+def test_closure_hides_addresses_that_worked_before(client, db, monkeypatch, archived):
+    monkeypatch.setenv("CARD_PHOTO_DIR", str(Path(__file__).parent / "fixtures"))
+    people = {
+        name: member(db, "reviewer" if name == "reviewer" else "participant")
+        for name in PEOPLE
+    }
+    card = published(db, people["author"])
+    trial = new_trial(
+        card, people["trier"], photo_key="life-hacks.webp", photo_equivalent=True
+    )
+    db.add_all([trial, Bookmark(user_id=people["saver"], card_id=card.id)])
+    db.commit()
+    url = f"/api/cards/{card.id}"
+    urls = [
+        url,
+        url + "/photo",
+        url + "/trials",
+        f"{url}/trials/{trial.id}/photo",
+    ]
+    with ExitStack() as stack:
+        browsers = {
+            name: stack.enter_context(signed_in(db, user))
+            for name, user in people.items()
+        }
+        for browser in browsers.values():
+            assert [browser.get(path).status_code for path in urls] == [200] * 4
+        if archived:
+            assert archive(browsers["author"], card).status_code == 200
+        assert close(browsers["reviewer"], card).status_code == 200
+        for name, browser in browsers.items():
+            assert [browser.get(path).status_code for path in urls] == [404] * 4, name
+            for listing in ("/api/cards", "/api/me/cards", "/api/me/bookmarks"):
+                assert browser.get(listing).json()["items"] == [], name
+        body = {"request_id": str(trial.request_id), "outcome": "mixed", "note": "n"}
+        assert browsers["trier"].post(url + "/trials", json=body).status_code == 404

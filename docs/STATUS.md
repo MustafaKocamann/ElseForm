@@ -1,5 +1,17 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 4/7 · Yeniden gönderim ve ortak testler**
+
+`POST /api/cards/{id}/resubmit` ile yazar reddedilen kartını düzeltip yeniden incelemeye gönderebiliyor. 4C’nin sunucu tarafı tamamlandı, ekranlar 5. ve 6. adımda gelecek.
+
+- **Fotoğraf** · Yeni dosya seçilmezse kayıtlı fotoğraf kalıyor, beyan ve açıklama yine düzeltilebiliyor. Yeni dosya gelirse eskisi bakım komutuna kadar depoda duruyor.
+- **Tekrar istekleri** · Gönderim numarası bir artıyor ve tekrarı tanımaya yetiyor. Aynı içerik kartın güncel durumunu, varsa yeni ret gerekçesini döndürüyor. Farklı içerik 409, kapatılmış kart 404 alıyor.
+- **Ortak testler** · Yeniden gönderim sonrası eski numaraya onay, tekrarlanan karar, kuyruktaki önceki gerekçe, arşiv ile deneme yarışının iki sırası ve arşiv sonrası deneme tekrarı sınandı. Kapatma rotasından sonra beş kişi rolü de daha önce açılan dört adreste 404 alıyor.
+- **Yollar** · `services/cards.py`, `routers/cards.py`, `routers/card_form.py`, `main.py`, yeni `test_resubmission.py`, `photo_cases.py`, `test_reviews.py`, `test_archive.py` ve `test_validation_responses.py`.
+- **Doğrulama** · Yeni rota testleri önce başarısız görüldü. pytest 120/120 geçti, Linux testi içinde 21 fotoğraf senaryosu var. İlk Linux koşusunda yeni senaryolardan biri testin hata üretme yöntemi yüzünden kaldı, test düzeltildi, uygulama kodu değişmedi. Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Ajan kuralları** · Kullanıcı onayıyla `CLAUDE.md` depoya eklendi. Kişisel devir düzeni `AGENTS.md` dışına alındı, yerine bu dosyayı okuma kuralı geldi (`2196c34`).
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada Kartlarım ekranı (5. adım) var.
+
 **27 Aralık 2026 · 4C · 3/7 · Karar, arşiv ve kapatma**
 
 İnceleme kuyruğu, karar, arşiv ve güvenlik kapatması için [dört sunucu rotası](PLAN.md#routes) açıldı. Ekranları 5. ve 6. adımda gelecek.

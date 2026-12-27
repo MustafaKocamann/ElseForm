@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from test_cards import member, new_card
+from test_resubmission import FORM
+from test_resubmission import send as resubmit
 
 from app.models import Review
 from app.reviewers import main
@@ -230,3 +232,32 @@ def test_failed_commit_saves_neither_the_decision_nor_the_status(
     assert saved(db, card) == ("pending", [])
     assert decide(client, card, REJECT).status_code == 200
     assert saved(db, card)[0] == "rejected"
+
+
+def test_reviewer_decides_on_the_corrected_submission(client, db):
+    author, reviewer = member(db), member(db, "reviewer")
+    card = add_card(db, author)
+    login(client, db, reviewer)
+    rejection = decide(client, card, REJECT).json()
+    login(client, db, author)
+    assert resubmit(client, card.id, FORM).json()["status"] == "pending"
+
+    login(client, db, reviewer)
+    (row,) = client.get(QUEUE).json()["items"]
+    assert (row["id"], row["submission"], row["title"], row["previous_reason"]) == (
+        card.id,
+        2,
+        FORM["title"],
+        REJECT["reason"],
+    )
+    # An open screen still shows the first submission.
+    assert decide(client, card, APPROVE).status_code == 409
+    assert decide(client, card, REJECT | {"reason": "Yeni"}).status_code == 409
+    assert decide(client, card, REJECT).json() == rejection
+    first = (1, "rejected", REJECT["reason"])
+    assert saved(db, card) == ("pending", [first])
+    assert decide(client, card, APPROVE | {"submission": 2}).status_code == 200
+    assert saved(db, card) == ("published", [first, (2, "approved", None)])
+    login(client, db, author)
+    repeat = resubmit(client, card.id, FORM)
+    assert repeat.status_code == 200 and repeat.json()["status"] == "published"
