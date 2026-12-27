@@ -1,5 +1,15 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C Goldfish incelemesi · Düzeltme onayı bekliyor**
+
+`0b89571` planını beş bağımsız ve salt okunur inceleme aynı anda değerlendirdi. [Rapor](reviews/4c/goldfish_review_report.md) tekrarlar dahil 36 Major ve 20 Nit içeriyor. Blocker yok. Bulgular 15 plan düzeltmesine indi. Plan ve uygulama kodu değişmedi.
+
+- **Yöntem** · Kullanıcının hızlandırma isteğiyle EGM’nin sıralı beş aşaması tek paralel tura indi, ajan sayısı ondan beşe düştü. Ara genel bakış Resolve sonrasında düzeltilmiş planda yapılacak.
+- **Süre** · İncelemeler 243 saniyede bitti, art arda 1.028 saniye sürerdi. Kontrol ve raporla toplam yaklaşık 6 dakika, 4B.4 ile aynı.
+- **Öne çıkanlar** · Değişen fotoğraf aynı adreste kalıyor ve inceleyen eskisini görebilir. Kapatılmış kart gecikmiş bir tekrar isteğiyle yazara dönebilir. Kaydetme sırasında gelen 404, arşive erişimi süren kişinin ekranını kapatıyor.
+- **Doğrulama** · Ana bulgular kodla karşılaştırıldı. Uygulama testi çalıştırılmadı. Chromium’un aynı adresteki eski görseli yeniden kullanması doğrulanmadı.
+- **Açık** · R1–R15 düzeltmeleri ve isteğe bağlı P1–P3 sadeleştirmeleri kullanıcı kararını bekliyor. Ardından plan güncellenecek, son bağımsız kontrol ve uygulama onayı alınacak. Pillow birleştirme engeli sürüyor.
+
 **27 Aralık 2026 · 4C High EGM planı · Tasarım onaylandı**
 
 Kullanıcı [4C planının](PLAN.md#4c--human-review-publication-and-archive) hedeflerini, teknik planını, alternatiflerini ve yedi uygulama adımını onayladı. Metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da var. Uygulama kodu değişmedi.
