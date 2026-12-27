@@ -248,6 +248,26 @@ it.each([409, 404])(
   },
 );
 
+it.each([403, 413, 422])(
+  "reads the list on exit when %i follows a lost response",
+  async (status) => {
+    const { user, resubmit, mine, title, send, cancel } = await setup();
+    resubmit
+      .mockRejectedValueOnce(new TypeError("network"))
+      .mockRejectedValueOnce(new ApiError(status));
+    await user.type(title, "!");
+    await user.click(send);
+    await screen.findByText(/Gönderim doğrulanamadı/);
+    await user.click(send);
+    await waitFor(() => expect(resubmit).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(cancel).toBeEnabled());
+    mine.mockResolvedValue({ items: [pending], next_cursor: null });
+    await user.click(cancel);
+    await user.click(await screen.findByText("Değişiklikleri bırak"));
+    expect(await screen.findByText("İncelemede")).toBeVisible();
+  },
+);
+
 it("waits for Retry-After and sends the same correction again", async () => {
   const { user, resubmit, send } = await setup();
   resubmit

@@ -41,7 +41,7 @@ export function CorrectionForm({
   ref: Ref<Leave>;
   card: AuthorCard;
   src: string;
-  /** Tells whether a sent correction still has an unknown result. */
+  /** Stays true after a failed send, because an earlier one may have been saved. */
   onUncertain: (uncertain: boolean) => void;
   onSaved: (card: AuthorCard, open: boolean) => void;
   onClose: () => void;
@@ -120,13 +120,11 @@ export function CorrectionForm({
         error instanceof ApiError &&
         (status === 413 || status === 422)
       ) {
-        onUncertain(false);
         if (!markRefused(error, form.setError))
           setMessage("Kart bilgileri doğrulanamadı.");
-      } else if (status === 403) {
-        onUncertain(false);
+      } else if (status === 403)
         setMessage("Bu düzeltmeyi gönderme iznin yok. Metnin formda duruyor.");
-      } else if (status === 503)
+      else if (status === 503)
         setMessage("Servis şu anda kullanılamıyor. Tekrar dene.");
       else
         setMessage(
