@@ -1,5 +1,16 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 2/7 · Okuma kuralları**
+
+[Erişim tablosu](PLAN.md#who-can-read-what) sunucuda uygulanıyor. Yeni rota veya ekran açılmadı.
+
+- **Arşiv** · Kartın yazarı, kartı daha önce deneyenler ve inceleyenler arşivlenmiş kartı, denemelerini ve fotoğraflarını okuyabiliyor. Diğer kişiler 404 alıyor. Yalnız kaydetmiş olmak erişim vermiyor. Kapatılmış kart herkese 404 dönüyor.
+- **Kartlarım** · Reddedilen ve arşivlenen kartlar da listeleniyor. Reddedilen kartta o gönderimin gerekçesi var. Gerekçe aynı sorguda okunuyor.
+- **Tekrar istekleri** · Arşivden önce kaydedilen deneme yeniden gönderilirse kayıtlı sonuç dönüyor. Başka her durumda arşivlenmiş kart yok gibi davranıyor. Kart oluşturma tekrarı reddedilen ve arşivlenen kartı güncel durumuyla döndürüyor.
+- **Yollar** · `services/cards.py`, `services/trials.py`, `routers/cards.py`, `routers/trials.py` ve testleri. `services/bookmarks.py` içinde yalnız yardımcı işlevin adı değişti. [Planda listelenen](PLAN.md#existing-tests-that-must-change) üç eski test beklentisi güncellendi.
+- **Doğrulama** · Davranışı değişen testler önce başarısız görüldü. pytest 77/77 (Linux fotoğraf testi dahil), Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada karar, arşiv ve kapatma rotaları (3. adım) var.
+
 **27 Aralık 2026 · 4C · 1/7 · Veri modeli, roller ve sözleşme**
 
 Kullanıcı [4C planına](PLAN.md#4c--human-review-publication-and-archive) son uygulama onayını verdi. Birinci adım `phase-4b2/card-creation` dalında tamamlandı. Yeni rota veya ekran açılmadı.

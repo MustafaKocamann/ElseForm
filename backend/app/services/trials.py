@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import Card, Trial, User
 from app.schemas import TrialInput, TrialPhotoInput, TrialView
 from app.services import images
-from app.services.cards import published, rollback_photo, trial_view
+from app.services.cards import rollback_photo, trial_view
 
 
 def submit(
@@ -33,12 +33,21 @@ def submit(
     def lookup(*, recheck: bool) -> tuple[Card, TrialView | None]:
         if recheck and authenticate() != actor:
             raise HTTPException(401)
-        card = published(db, card_id, lock=True)
+        card = db.scalar(
+            select(Card)
+            .where(Card.id == card_id, Card.status.in_(("published", "archived")))
+            .with_for_update(read=True)
+        )
+        if card is None:
+            raise HTTPException(404)
         row = db.scalar(
             select(Trial).where(
                 Trial.user_id == actor, Trial.request_id == body.request_id
             )
         )
+        # An archived card only confirms a trial that this user saved on it.
+        if card.status == "archived" and (row is None or row.card_id != card_id):
+            raise HTTPException(404)
         if row is None:
             return card, None
         if (

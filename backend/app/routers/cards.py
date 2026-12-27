@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
 from app.auth import Actor, Database, authenticated
-from app.models import Bookmark, Card, Trial, User
+from app.models import Bookmark, Trial, User
 from app.routers.card_form import prepare_form, upload
 from app.schemas import (
     AuthorCard,
@@ -21,7 +21,16 @@ from app.schemas import (
     ValidationResponse,
 )
 from app.services import images
-from app.services.cards import cards, create_card, own_cards, preview, published, trials
+from app.services.cards import (
+    cards,
+    create_card,
+    find,
+    own_cards,
+    photo_readable,
+    preview,
+    readable,
+    trials,
+)
 
 router = APIRouter(prefix="/api/cards")
 
@@ -38,7 +47,7 @@ def feed(
 
 @router.get("/{card_id}")
 def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail:
-    card = published(db, card_id)
+    card = find(db, card_id, readable(actor, request.state.reviewer))
     author = db.get_one(User, card.author_id)
     saved = db.scalar(
         select(Bookmark.id).where(
@@ -68,9 +77,14 @@ def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail
 
 @router.get("/{card_id}/trials")
 def history(
-    card_id: int, db: Database, actor: Actor, cursor: str | None = None
+    card_id: int,
+    request: Request,
+    db: Database,
+    actor: Actor,
+    cursor: str | None = None,
 ) -> Page[TrialView]:
-    return trials(db, published(db, card_id), cursor)
+    card = find(db, card_id, readable(actor, request.state.reviewer))
+    return trials(db, card, cursor)
 
 
 class PhotoResponse(StreamingResponse):
@@ -106,16 +120,8 @@ class PhotoResponse(StreamingResponse):
         503: {"description": "Temporary storage failure"},
     },
 )
-def photo(card_id: int, db: Database, actor: Actor) -> PhotoResponse:
-    card = db.scalar(
-        select(Card).where(
-            Card.id == card_id,
-            (Card.status == "published")
-            | ((Card.author_id == actor) & (Card.status == "pending")),
-        )
-    )
-    if card is None:
-        raise HTTPException(404)
+def photo(card_id: int, request: Request, db: Database, actor: Actor) -> PhotoResponse:
+    card = find(db, card_id, photo_readable(actor, request.state.reviewer))
     try:
         return PhotoResponse(images.open_photo(card.photo_key))
     except images.MissingPhoto:

@@ -15,6 +15,7 @@ from app.routers.cards import (
 )
 from app.schemas import TrialInput, TrialPhotoInput, TrialView, ValidationResponse
 from app.services import images
+from app.services.cards import readable
 from app.services.trials import submit
 
 router = APIRouter(prefix="/api/cards")
@@ -88,14 +89,16 @@ async def create_with_photo(
         503: {"description": "Unavailable"},
     },
 )
-def photo(card_id: int, trial_id: int, db: Database, actor: Actor) -> PhotoResponse:
+def photo(
+    card_id: int, trial_id: int, request: Request, db: Database, actor: Actor
+) -> PhotoResponse:
     try:
         key = db.scalar(
             select(Trial.photo_key)
             .join(Card, Card.id == Trial.card_id)
             .where(
                 Card.id == card_id,
-                Card.status == "published",
+                readable(actor, request.state.reviewer),
                 Trial.id == trial_id,
                 Trial.photo_key.is_not(None),
             )

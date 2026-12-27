@@ -4,12 +4,12 @@ from contextlib import closing
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import NotNullable, select, tuple_
+from sqlalchemy import ColumnElement, NotNullable, and_, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.models import Bookmark, Card, Trial, User
+from app.models import Bookmark, Card, Review, Trial, User
 from app.schemas import AuthorCard, CardInput, Page, Preview, TrialView
 from app.services import images
 
@@ -29,10 +29,41 @@ def cursor_for(time: datetime, key: int) -> str:
     return urlsafe_b64encode(f"{time.isoformat()}|{key}".encode()).decode()
 
 
-def published(db: Session, card_id: int, *, lock: bool = False) -> Card:
-    query = select(Card).where(Card.id == card_id, Card.status == "published")
-    card = db.scalar(query.with_for_update(read=True) if lock else query)
+def lock_published(db: Session, card_id: int) -> Card:
+    card = db.scalar(
+        select(Card)
+        .where(Card.id == card_id, Card.status == "published")
+        .with_for_update(read=True)
+    )
     if not card:
+        raise HTTPException(404)
+    return card
+
+
+def readable(actor: int, reviewer: bool) -> ColumnElement[bool]:
+    # The alias keeps this condition separate from a trial in the outer query.
+    own = aliased(Trial)
+    tried = select(own.id).where(own.card_id == Card.id, own.user_id == actor).exists()
+    archived = and_(Card.status == "archived", Card.published_at.is_not(None))
+    if not reviewer:
+        archived = and_(archived, or_(Card.author_id == actor, tried))
+    return or_(Card.status == "published", archived)
+
+
+def photo_readable(actor: int, reviewer: bool) -> ColumnElement[bool]:
+    pending = Card.status == "pending"
+    if not reviewer:
+        pending = and_(pending, Card.author_id == actor)
+    return or_(
+        readable(actor, reviewer),
+        pending,
+        and_(Card.author_id == actor, Card.status.in_(("rejected", "archived"))),
+    )
+
+
+def find(db: Session, card_id: int, access: ColumnElement[bool]) -> Card:
+    card = db.scalar(select(Card).where(Card.id == card_id, access))
+    if card is None:
         raise HTTPException(404)
     return card
 
@@ -119,9 +150,25 @@ def trials(db: Session, card: Card, cursor: str | None = None) -> Page[TrialView
     )
 
 
-def author_view(card: Card) -> AuthorCard:
+def author_view(card: Card, reason: str | None = None) -> AuthorCard:
     return AuthorCard.model_validate(
-        {**vars(card), "photo": f"/api/cards/{card.id}/photo", "reason": None}
+        {**vars(card), "photo": f"/api/cards/{card.id}/photo", "reason": reason}
+    )
+
+
+def authored(actor: int):
+    # Each submission has at most one rejection, so this adds no rows.
+    return (
+        select(Card, Review.reason)
+        .outerjoin(
+            Review,
+            and_(
+                Review.card_id == Card.id,
+                Review.submission == Card.submission,
+                Review.decision == "rejected",
+            ),
+        )
+        .where(Card.author_id == actor)
     )
 
 
@@ -137,18 +184,17 @@ def create_card(
     def replay() -> AuthorCard | None:
         if authenticate() != actor:
             raise HTTPException(401)
-        row = db.scalar(
-            select(Card).where(
-                Card.author_id == actor, Card.request_id == form.request_id
-            )
-        )
-        if row is None:
+        found = db.execute(
+            authored(actor).where(Card.request_id == form.request_id)
+        ).one_or_none()
+        if found is None:
             return None
-        if row.status not in ("pending", "published"):
+        row, reason = found
+        if row.status == "closed":
             raise HTTPException(404)
         if any(getattr(row, k) != v for k, v in values.items()):
             raise HTTPException(409)
-        return author_view(row)
+        return author_view(row, reason)
 
     try:
         if existing := replay():
@@ -188,17 +234,15 @@ def rollback_photo(db: Session, created: images.Created) -> None:
 
 
 def own_cards(db: Session, actor: int, cursor: str | None) -> Page[AuthorCard]:
-    query = select(Card).where(
-        Card.author_id == actor, Card.status.in_(("pending", "published"))
-    )
+    query = authored(actor).where(Card.status != "closed")
     if cursor:
         query = query.where(tuple_(Card.created_at, Card.id) < after(cursor))
-    rows = db.scalars(
+    rows = db.execute(
         query.order_by(Card.created_at.desc(), Card.id.desc()).limit(13)
     ).all()
     return Page[AuthorCard](
-        items=[author_view(row) for row in rows[:12]],
-        next_cursor=cursor_for(rows[11].created_at, rows[11].id)
+        items=[author_view(card, reason) for card, reason in rows[:12]],
+        next_cursor=cursor_for(rows[11][0].created_at, rows[11][0].id)
         if len(rows) > 12
         else None,
     )

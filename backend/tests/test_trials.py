@@ -64,10 +64,12 @@ def test_resubmit_once_and_repeat_as_new_trial(client, db):
     assert client.get(url).json()["items"][:2] == [second, first]
     assert first not in client.get(other).json()["items"]
     login(client, db, db.get_one(Card, card_id).author_id)
-    assert client.post(url, json=data).json()["is_owner"]
+    saved = client.post(url, json=data).json()
+    assert saved["is_owner"]
     db.get_one(Card, card_id).status = "archived"
     db.commit()
-    assert client.post(url, json=data).status_code == 404
+    replay = client.post(url, json=data)
+    assert replay.status_code == 200 and replay.json() == saved
     assert client.post(url, json=data | {"request_id": str(uuid4())}).status_code == 404
 
 
@@ -323,7 +325,7 @@ def test_trial_photo_retry_identity_and_visibility(client, db, monkeypatch):
     source.status = "archived"
     db.commit()
     for handler in (plain, send):
-        assert handler(source).status_code == 404
+        assert handler(source).status_code == 409
         conflict = handler(target)
         assert conflict.status_code == 409
         assert "private.webp" not in conflict.text and "Detail" not in conflict.text
@@ -335,3 +337,35 @@ def test_trial_photo_retry_identity_and_visibility(client, db, monkeypatch):
         result.json()[k] is None for k in ("photo", "photo_alt", "photo_equivalent")
     )
     assert send(target).status_code == 409
+
+
+def test_archived_card_confirms_only_its_own_saved_trial(client, db):
+    seed_cards(db)
+    source, target = db.scalars(select(Card).limit(2)).all()
+    data = {"request_id": str(uuid4()), "outcome": "mixed", "note": "Good"}
+
+    def send(card, change=None):
+        return client.post(f"/api/cards/{card.id}/trials", json=data | (change or {}))
+
+    login(client, db)
+    saved = send(source)
+    assert saved.status_code == 200
+    for card in (source, target):
+        card.status = "archived"
+    db.commit()
+    assert send(source).json() == saved.json()
+    assert send(source, {"note": "New"}).status_code == 409
+    missing = client.post("/api/cards/999999/trials", json=data)
+    assert missing.status_code == 404
+    # The same request on another archived card must not reveal that card.
+    assert send(target).status_code == 404
+    assert send(target).json() == missing.json()
+    source.status = "closed"
+    db.commit()
+    assert send(source).status_code == 404
+    source.status = "archived"
+    db.commit()
+    login(client, db)
+    assert send(source).status_code == 404
+    assert send(source).json() == missing.json()
+    assert len(db.scalars(select(Trial).where(Trial.note == "Good")).all()) == 1

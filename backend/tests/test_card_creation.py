@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.requests import ClientDisconnect
 
-from app.models import Card, Login
+from app.models import Card, Login, Review
 from app.routers import cards, trials
 from app.services import images
 
@@ -299,14 +299,17 @@ def test_replay_and_author_access(client, db, monkeypatch):
     assert len(first["items"]) == 12 and first["items"][0] == replay.json()
     params = {"cursor": first["next_cursor"]}
     second = client.get(MINE, params=params).json()
-    assert [c["id"] for c in second["items"]] == [rows[0].id]
+    assert [(c["id"], c["status"]) for c in second["items"]] == [
+        (rows[2].id, "archived"),
+        (rows[1].id, "rejected"),
+        (rows[0].id, "published"),
+    ]
     assert second["next_cursor"] is None
     assert client.get(MINE, params={"cursor": "bad"}).status_code == 422
-    for hidden in rows[1:3]:
-        assert client.get(f"{URL}/{hidden.id}/photo").status_code == 404
+    for own in rows[1:3]:
+        assert client.get(f"{URL}/{own.id}/photo").status_code == 200
         assert (
-            send(client, form | {"request_id": str(hidden.request_id)}).status_code
-            == 404
+            send(client, form | {"request_id": str(own.request_id)}).status_code == 409
         )
     for key, value in {
         "category": "life_hacks",
@@ -342,3 +345,45 @@ def test_replay_and_author_access(client, db, monkeypatch):
         feed = client.get(URL).json()["items"]
         assert len(feed) == 1 and feed[0]["photo_alt"] == "a"
         assert client.get(f"{URL}/{rows[0].id}").json()["photo_equivalent"] is False
+
+
+def test_creation_retry_returns_the_current_card_until_it_is_closed(
+    client, db, monkeypatch
+):
+    monkeypatch.setattr(images, "store", lambda *args: pytest.fail("unexpected store"))
+    author = login(client, db)
+    form = fields()
+    card = Card(
+        **form | {"photo_equivalent": False},
+        author_id=author,
+        photo_key="food.webp",
+        photo_sha256=hashlib.sha256(PHOTO).digest(),
+        status="rejected",
+    )
+    db.add(card)
+    db.flush()
+    db.add(
+        Review(
+            card_id=card.id,
+            reviewer_id=author,
+            submission=1,
+            decision="rejected",
+            reason="r",
+        )
+    )
+    db.commit()
+    for status, reason in (("rejected", "r"), ("archived", None)):
+        if status == "archived":
+            card.submission = 2
+        card.status = status
+        db.commit()
+        replay = send(client, form)
+        assert replay.status_code == 200
+        view = replay.json()
+        assert (view["id"], view["status"], view["reason"]) == (card.id, status, reason)
+        assert client.get(MINE).json()["items"] == [view]
+        assert send(client, form | {"title": "T"}).status_code == 409
+    card.status = "closed"
+    db.commit()
+    assert send(client, form).status_code == 404
+    assert send(client, form | {"title": "T"}).status_code == 404
