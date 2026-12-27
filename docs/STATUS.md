@@ -10,7 +10,7 @@
 - **Test ortamı · `635bfa3`** · Yalnız `compose.e2e.yaml` içinde Python önbelleği açıldı. Davet üretimi 6–8 saniyeden ortanca 2,5 saniyeye indi. Süre sınırları ve üretim imajı değişmedi.
 - **Doğrulama** · Vitest 107/107, pytest 46/46, CI testleri 5/5, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, imaj derlemeleri ve Alembic geçti. npm audit ve Gitleaks temiz. Trivy iki imajda HIGH veya CRITICAL bulmadı.
 - **Chromium** · İlk tam koşu 65/65. Düzeltmelerden sonra iki koşu 64/65 ve 62/65 kaldı. Kalan testler farklıydı ve hepsi 30 saniyeyi aştı. API günlüğünde davet üretimi sırasında 72–96 saniyelik duraklamalar görüldü. Bunlar aynı anda süren Trivy işlemleriyle çakışıyor. Başka iş yokken aynı sınırlarla son tam koşu **65/65, 2,4 dakikada** geçti.
-- **Açık** · Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor, yamalı sürüm yok. Gerçek ekran okuyucu kontrolleri yapılmadı. Kalıcı veritabanı değişmedi, push yapılmadı. Sırada ekran okuyucu kontrolleri ve [4C](PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) için ayrı High EGM planı var.
+- **Açık** · Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor, yamalı sürüm yok. [Ekran okuyucu kontrolleri](TESTING.md#formlar-ve-kartlarım--4b4) NVDA ve Chrome ile kullanıcı tarafından yapıldı, üçü de geçti. Kalıcı veritabanı değişmedi, push yapılmadı. Sırada [4C](PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) için ayrı High EGM planı var.
 
 **23 Aralık 2026 · 4B.4 · 4/5**
 

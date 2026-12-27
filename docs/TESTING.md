@@ -43,15 +43,15 @@ Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kol
 | Taslak ve hesap değişimi | [Depolama testleri](../frontend/tests/card-draft.test.ts) ile bozuk kayıt, eski sahip ve erişim hataları. [Oturum testleri](../frontend/e2e/session.spec.ts) ile davet, geçmişe dönüş ve geciken yanıtlar. |
 | Erişilebilirlik | [Fotoğraf testleri](../frontend/tests/photo-input.test.tsx) ile alternatif metin ve yükleme hatası. [Klavye ve axe](../frontend/e2e/accessibility.spec.ts) ile form alanları, [dar ekran](../frontend/e2e/responsive.spec.ts) ile yerleşim. |
 
-**Manuel ekran okuyucu kontrolü · 23 Aralık 2026**
+**Manuel ekran okuyucu kontrolü · 27 Aralık 2026**
 
-Aşağıdaki kontroller için gerçek ekran okuyucu oturumu yapılmadı. DOM ve axe kontrolleri seslendirilen içeriği doğrulamaz. Uygularken tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni her satıra kaydet.
+Kontrolleri kullanıcı, Windows’ta NVDA 2026.3.3 ve Chrome 159.0.8154.113 ile izole test ortamında yaptı. Uygulama kodu `8c06d47` ile aynı. Sonuçlar kullanıcının bildirimidir. DOM ve axe kontrolleri seslendirilen içeriği doğrulamaz. Yeniden uygularken tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni kaydet.
 
 | Durum | Beklenen davranış | Gözlenen sonuç |
 |---|---|---|
-| Bilgiyi tekrarlayan fotoğraf | Görsel atlanır. Kart başlığı bağlantıda bir kez okunur. | Çalıştırılmadı |
-| Yalnız fotoğrafta bulunan bilgi | Açıklama kartta ve denemede duyulur. Kart bağlantısı tek odak durağıdır. | Çalıştırılmadı |
-| Yüklenemeyen fotoğraf | Hata metni ve varsa benzersiz açıklama okunur. Başlık ve eylemler erişilebilir kalır. | Çalıştırılmadı |
+| Bilgiyi tekrarlayan fotoğraf | Görsel atlanır. Kart başlığı bağlantıda bir kez okunur. | Geçti. Duyulan metin kaydedilmedi. |
+| Yalnız fotoğrafta bulunan bilgi | Açıklama kartta ve denemede duyulur. Kart bağlantısı tek odak durağıdır. | Geçti. Kartta duyulan metin kaydedilmedi. Denemede bildirilen metin: “Beğendim · Kontrol”, “Naneyle daha ferah oldu.”, “görsel, Kâsenin kenarında nane var”. Test açıklamaları karta veritabanından, denemeye API üzerinden eklendi. |
+| Yüklenemeyen fotoğraf | Hata metni ve varsa benzersiz açıklama okunur. Başlık ve eylemler erişilebilir kalır. | Geçti. Duyulan metin kaydedilmedi. Kart görselinin 404 döndürdüğü doğrulandı. |
 
 ## Pilot sayımı
 
