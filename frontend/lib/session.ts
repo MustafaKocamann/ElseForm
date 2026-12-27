@@ -38,10 +38,11 @@ export async function initialQuery(
   const tag = createHash("sha256")
     .update("elseform.card-draft.v1:" + csrf)
     .digest("hex");
-  if (!key) return { csrf, tag };
+  const session: { csrf: string; tag: string; reviewer?: true } = { csrf, tag };
+  if (response.headers.get("x-reviewer") === "1") session.reviewer = true;
+  if (!key) return session;
   return {
-    csrf,
-    tag,
+    ...session,
     key,
     value: key[0] === "card" ? data : { pageParams: [null], pages: [data] },
     updatedAt: Date.now(),

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 export type InitialQuery = {
   csrf: string;
   tag: string;
+  reviewer?: true;
 } & (
   | {
       key: readonly unknown[];

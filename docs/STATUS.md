@@ -1,6 +1,16 @@
 # ElseForm — Proje durumu
 
-**27 Aralık 2026 · 4C Resolve tamamlandı · Son uygulama onayı bekliyor**
+**27 Aralık 2026 · 4C · 1/7 · Veri modeli, roller ve sözleşme**
+
+Kullanıcı [4C planına](PLAN.md#4c--human-review-publication-and-archive) son uygulama onayını verdi. Birinci adım `phase-4b2/card-creation` dalında tamamlandı. Yeni rota veya ekran açılmadı.
+
+- **Veri** · [`0004`](../backend/migrations/versions/0004_reviews.py) `reviews` tablosunu, gönderim numarasını, `closed` durumunu ve rol kısıtını ekliyor. Eski kartlar 1. gönderim sayılıyor ve onlara karar kaydı uydurulmuyor. Tanınmayan bir rol varsa geçiş hiçbir şeyi değiştirmeden duruyor. Geri alma reddediliyor.
+- **Roller** · İşletmen `python -m app.reviewers` ile `list`, `grant <id>` veya `revoke <id>` çalıştırıyor. Rol her istekte veritabanından okunuyor, değişiklik sonraki istekte geçerli oluyor. Kullanıcı adları listede kaçışlı yazılıyor, böylece satır sonu içeren bir ad sahte satır üretemiyor.
+- **Sözleşme** · `schemas.py`, `types.ts` ve `api.ts` inceleme, yeniden gönderim, arşiv ve kapatma tiplerini paylaşıyor. İstemci çağrıları hazır, sunucu rotaları 3. ve 4. adımda gelecek. Fotoğrafsız yeniden gönderim için `photo` alanının atlanması 5. adımdan buraya alındı, çünkü çağrının tipi bunu gerektiriyor.
+- **Doğrulama** · Yeni testler önce başarısız görüldü. pytest 69/69 (Linux fotoğraf testi dahil), Vitest 113/113, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi ve Alembic denetimi geçti. Vitest’in ilk koşusunda hiçbir test başlamadı, aynı kodla ikinci koşu geçti. Chromium ve imaj taraması plana göre sonraki adımlarda. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada okuma kuralları (2. adım) var.
+
+**27 Aralık 2026 · 4C Resolve tamamlandı**
 
 Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. Hepsi [plana](PLAN.md#4c--human-review-publication-and-archive) (Revizyon 13) ve [taslağa](../design_draft.md#4c--human-review-publication-and-archive) işlendi. Uygulama kodu değişmedi.
 
@@ -8,7 +18,7 @@ Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. H
 - **Ek karar** · Yanıtı kaybolan bir denemenin kartı arşivlenirse form, sunucu yanıt verene kadar ekranda kalır. İlk raporda bu durum eksikti.
 - **Son kontrol** · Yeni bir bağımsız inceleme düzeltilmiş planda Blocker bulmadı. 3 Major ve 4 Nit [raporda](reviews/4c/goldfish_review_report.md#final-check) kayıtlı, kodda doğrulandı ve plana işlendi. Bu son düzeltmelerden sonra yeni inceleme yapılmadı.
 - **Doğrulama** · İki metnin eşliği ve bağlantılar geçti. Uygulama testi çalıştırılmadı.
-- **Açık** · Uygulama için son insan onayı gerekiyor. Pillow birleştirme engeli sürüyor. İlk adım veri modeli, `0004` geçişi, roller ve ortak sözleşme.
+- **Açık** · Son insan onayı aynı gün verildi, sonuç yukarıdaki kayıtta. Pillow birleştirme engeli sürüyor.
 
 **27 Aralık 2026 · 4C Goldfish incelemesi · Düzeltmeler onaylandı**
 

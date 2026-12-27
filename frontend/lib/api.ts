@@ -1,11 +1,15 @@
 import type {
   AuthorCard,
   CardInput,
+  DecisionInput,
   PhotoUpload,
   Detail,
   Filter,
   Page,
+  PendingCard,
   Preview,
+  ResubmissionInput,
+  ReviewView,
   Trial,
   TrialInput,
 } from "./types";
@@ -27,18 +31,21 @@ const issue = z.object({
     "photo",
     "photo_alt",
     "photo_equivalent",
+    "submission",
+    "decision",
+    "reason",
   ]),
   code: z.enum(["too_long", "too_short", "required", "invalid"]),
 });
 
 function multipart(
-  input: PhotoUpload,
+  input: Omit<PhotoUpload, "photo"> & { photo?: File },
   fields: Record<string, string | number | undefined>,
 ) {
   const data = new FormData();
   for (const [name, value] of Object.entries(fields))
     if (value !== undefined && value !== "") data.append(name, String(value));
-  data.append("photo", input.photo);
+  if (input.photo) data.append("photo", input.photo);
   data.append("photo_equivalent", String(input.photo_equivalent));
   if (input.photo_alt) data.append("photo_alt", input.photo_alt);
   return data;
@@ -149,6 +156,46 @@ export function createApi(
         }),
       );
     },
+    resubmit: (id: number, input: ResubmissionInput) => {
+      const {
+        submission,
+        category,
+        title,
+        difference,
+        steps,
+        materials,
+        minutes,
+      } = input;
+      return request<AuthorCard>(
+        "/cards/" + id + "/resubmit",
+        "POST",
+        multipart(input, {
+          submission,
+          category,
+          title,
+          difference,
+          steps,
+          materials,
+          minutes,
+        }),
+      );
+    },
+    archive: (id: number) =>
+      request<AuthorCard>("/cards/" + id + "/archive", "POST"),
+    pending: (cursor: string | null) =>
+      request<Page<PendingCard>>("/reviews/pending" + after(cursor)),
+    decide: (id: number, input: DecisionInput) =>
+      request<ReviewView>(
+        "/cards/" + id + "/reviews",
+        "POST",
+        JSON.stringify(input),
+      ),
+    close: (id: number, reason: string) =>
+      request<ReviewView>(
+        "/cards/" + id + "/close",
+        "POST",
+        JSON.stringify({ reason }),
+      ),
     cards: (
       filter: Filter,
       cursor: string | null = null,

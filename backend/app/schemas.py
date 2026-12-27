@@ -2,7 +2,14 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+)
+from pydantic_core import PydanticCustomError
 
 
 class Acceptance(BaseModel):
@@ -21,9 +28,8 @@ Category = Literal["food", "life_hacks"]
 Outcome = Literal["positive", "mixed", "negative"]
 
 
-class CardInput(BaseModel):
+class CardFields(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    request_id: UUID
     category: Category
     title: str = Field(min_length=1, max_length=80)
     difference: str = Field(min_length=1, max_length=240)
@@ -32,6 +38,14 @@ class CardInput(BaseModel):
     minutes: int | None = Field(default=None, ge=1, le=2147483647)
     photo_equivalent: bool
     photo_alt: str | None = Field(default=None, max_length=350)
+
+
+class CardInput(CardFields):
+    request_id: UUID
+
+
+class ResubmissionInput(CardFields):
+    submission: int = Field(ge=1, le=2147483647)
 
 
 class AuthorCard(BaseModel):
@@ -45,8 +59,52 @@ class AuthorCard(BaseModel):
     photo: str
     photo_equivalent: bool | None
     photo_alt: str | None
-    status: Literal["pending", "published"]
+    status: Literal["pending", "published", "rejected", "archived"]
     published_at: datetime | None
+    submission: int
+    reason: str | None
+
+
+class PendingCard(AuthorCard):
+    author: str
+    previous_reason: str | None
+
+
+class DecisionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    submission: int = Field(ge=1, le=2147483647)
+    decision: Literal["approved", "rejected"]
+    reason: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=500,
+        pattern=r"^[^\x00]+$",
+        validate_default=True,
+    )
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def match_decision(cls, value: object, info: ValidationInfo) -> object:
+        # A model validator would lose the location that the field error needs.
+        decision = info.data.get("decision")
+        if decision == "rejected" and value is None:
+            raise PydanticCustomError("missing", "Reason required")
+        if decision == "approved" and value is not None:
+            raise PydanticCustomError("unexpected_reason", "Reason not allowed")
+        return value
+
+
+class CloseInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=500, pattern=r"^[^\x00]+$")
+
+
+class ReviewView(BaseModel):
+    card_id: int
+    submission: int
+    decision: Literal["approved", "rejected", "closed"]
+    reason: str | None
+    created_at: datetime
 
 
 class Preview(BaseModel):
@@ -84,6 +142,8 @@ class Detail(Preview):
     steps: str
     has_tried: bool
     trials: Page[TrialView]
+    status: Literal["published", "archived"]
+    can_close: bool
 
 
 class TrialInput(BaseModel):
@@ -121,6 +181,9 @@ class FieldIssue(BaseModel):
         "photo",
         "photo_alt",
         "photo_equivalent",
+        "submission",
+        "decision",
+        "reason",
     ]
     code: Literal["required", "too_short", "too_long", "invalid"]
 

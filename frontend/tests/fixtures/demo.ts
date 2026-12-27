@@ -3,10 +3,14 @@ import type {
   AuthorCard,
   CardInput,
   Category,
+  DecisionInput,
   Detail,
   Filter,
   Page,
+  PendingCard,
   Preview,
+  ResubmissionInput,
+  ReviewView,
   Trial,
   TrialInput,
   Outcome,
@@ -83,6 +87,45 @@ export const demo = {
       photo: "/demo/card",
       status: "pending",
       published_at: null,
+      submission: 1,
+      reason: null,
+    };
+  },
+  async resubmit(id: number, input: ResubmissionInput): Promise<AuthorCard> {
+    const card = await demo.createCard({
+      ...input,
+      photo: input.photo ?? new File([], "stored.webp"),
+      request_id: "",
+    });
+    return { ...card, id, submission: input.submission + 1 };
+  },
+  async archive(id: number): Promise<AuthorCard> {
+    return {
+      ...(await demo.detail(id)),
+      status: "archived",
+      submission: 1,
+      reason: null,
+    };
+  },
+  async pending(cursor: string | null) {
+    return page<PendingCard>([], 12, cursor);
+  },
+  async decide(id: number, input: DecisionInput): Promise<ReviewView> {
+    return {
+      card_id: id,
+      submission: input.submission,
+      decision: input.decision,
+      reason: input.decision === "rejected" ? input.reason : null,
+      created_at: "2026-12-27T12:00:00Z",
+    };
+  },
+  async close(id: number, reason: string): Promise<ReviewView> {
+    return {
+      card_id: id,
+      submission: 1,
+      decision: "closed",
+      reason,
+      created_at: "2026-12-27T12:00:00Z",
     };
   },
   async submit(id: number, input: TrialInput): Promise<Trial> {
@@ -136,6 +179,8 @@ export const demo = {
       steps,
       trials: await demo.trials(id, null),
       has_tried: mine(id).length > 0,
+      status: "published",
+      can_close: false,
     };
   },
   async trials(id: number, cursor: string | null) {

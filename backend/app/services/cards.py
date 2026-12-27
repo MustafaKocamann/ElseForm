@@ -121,7 +121,7 @@ def trials(db: Session, card: Card, cursor: str | None = None) -> Page[TrialView
 
 def author_view(card: Card) -> AuthorCard:
     return AuthorCard.model_validate(
-        {**vars(card), "photo": f"/api/cards/{card.id}/photo"}
+        {**vars(card), "photo": f"/api/cards/{card.id}/photo", "reason": None}
     )
 
 

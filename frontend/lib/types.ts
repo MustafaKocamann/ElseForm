@@ -20,15 +20,35 @@ export type CardInput = PhotoUpload & {
   minutes?: number;
   request_id: string;
 };
+export type ResubmissionInput = Omit<CardInput, "photo" | "request_id"> & {
+  photo?: File;
+  submission: number;
+};
 export type AuthorCard = PhotoMetadata &
   Pick<CardInput, "category" | "title" | "difference" | "steps"> & {
     id: number;
     materials: string | null;
     minutes: number | null;
     photo: string;
-    status: "pending" | "published";
+    status: "pending" | "published" | "rejected" | "archived";
     published_at: string | null;
+    submission: number;
+    reason: string | null;
   };
+export type PendingCard = AuthorCard & {
+  author: string;
+  previous_reason: string | null;
+};
+export type DecisionInput = { submission: number } & (
+  { decision: "approved" } | { decision: "rejected"; reason: string }
+);
+export type ReviewView = {
+  card_id: number;
+  submission: number;
+  decision: "approved" | "rejected" | "closed";
+  reason: string | null;
+  created_at: string;
+};
 export type Preview = PhotoMetadata & {
   id: number;
   category: Category;
@@ -59,4 +79,6 @@ export type Detail = Preview & {
   steps: string;
   trials: Page<Trial>;
   has_tried: boolean;
+  status: "published" | "archived";
+  can_close: boolean;
 };

@@ -37,7 +37,7 @@ def feed(
 
 
 @router.get("/{card_id}")
-def detail(card_id: int, db: Database, actor: Actor) -> Detail:
+def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail:
     card = published(db, card_id)
     author = db.get_one(User, card.author_id)
     saved = db.scalar(
@@ -51,14 +51,18 @@ def detail(card_id: int, db: Database, actor: Actor) -> Detail:
         .limit(1)
     )
     summary = preview(card, author.name, saved is not None)
-    return Detail(
-        **summary.model_dump(),
-        difference=card.difference,
-        materials=card.materials,
-        minutes=card.minutes,
-        steps=card.steps,
-        has_tried=tried is not None,
-        trials=trials(db, card),
+    return Detail.model_validate(
+        {
+            **summary.model_dump(),
+            "difference": card.difference,
+            "materials": card.materials,
+            "minutes": card.minutes,
+            "steps": card.steps,
+            "has_tried": tried is not None,
+            "trials": trials(db, card),
+            "status": card.status,
+            "can_close": request.state.reviewer,
+        }
     )
 
 

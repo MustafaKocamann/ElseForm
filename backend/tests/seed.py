@@ -86,5 +86,10 @@ if __name__ == "__main__":
             seed_cards(db)
         if sys.argv[1:] == ["--expired"]:
             print(issue(db, days=-1))
+        elif sys.argv[1:] == ["--reviewer"]:
+            reviewer = User(name="İnceleyen", role="reviewer")
+            db.add(reviewer)
+            db.flush()
+            print(issue(db, reviewer.id))
         else:
             print(issue(db, int(sys.argv[1]) if len(sys.argv) > 1 else None))

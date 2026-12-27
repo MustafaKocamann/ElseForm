@@ -1,9 +1,13 @@
 from uuid import uuid4
 
+import pytest
+from pydantic import ValidationError
 from seed import issue, login, seed_cards
 from sqlalchemy import func, select
 
+from app.main import VALIDATION_CODES
 from app.models import Login, Trial, User
+from app.schemas import CloseInput, DecisionInput, ResubmissionInput
 
 
 def check_error(response, expected, *markers):
@@ -281,3 +285,58 @@ def test_trial_openapi(client):
         "photo_equivalent",
         "request_id",
     }
+
+
+@pytest.mark.parametrize(
+    ("model", "body", "expected"),
+    [
+        (DecisionInput, {"decision": "rejected"}, "required"),
+        (DecisionInput, {"decision": "rejected", "reason": None}, "required"),
+        (DecisionInput, {"decision": "rejected", "reason": " "}, "too_short"),
+        (DecisionInput, {"decision": "rejected", "reason": "a" * 501}, "too_long"),
+        (DecisionInput, {"decision": "rejected", "reason": "a\0"}, "invalid"),
+        (DecisionInput, {"decision": "approved", "reason": "a"}, "invalid"),
+        (DecisionInput, {"decision": "approved", "reason": " "}, "invalid"),
+        (CloseInput, {}, "required"),
+        (CloseInput, {"reason": " "}, "too_short"),
+        (CloseInput, {"reason": "a" * 501}, "too_long"),
+        (CloseInput, {"reason": "a\0"}, "invalid"),
+    ],
+)
+def test_reason_errors_carry_the_location_of_the_reason(model, body, expected):
+    if model is DecisionInput:
+        body = {"submission": 1} | body
+    with pytest.raises(ValidationError) as failure:
+        model.model_validate(body)
+    (error,) = failure.value.errors()
+    assert error["loc"] == ("reason",)
+    assert VALIDATION_CODES.get(error["type"], "invalid") == expected
+
+
+def test_review_inputs_accept_the_reason_limits():
+    for size in (1, 500):
+        reason = "a" * size
+        assert CloseInput(reason=f" {reason} ").reason == reason
+        assert (
+            DecisionInput(submission=1, decision="rejected", reason=reason).reason
+            == reason
+        )
+    assert DecisionInput(submission=1, decision="approved").reason is None
+
+
+def test_resubmission_replaces_the_request_id_with_the_submission():
+    assert "request_id" not in ResubmissionInput.model_fields
+    for submission in (0, 2**31):
+        with pytest.raises(ValidationError) as failure:
+            ResubmissionInput.model_validate(
+                {
+                    "submission": submission,
+                    "category": "food",
+                    "title": "a",
+                    "difference": "b",
+                    "steps": "c",
+                    "photo_equivalent": True,
+                }
+            )
+        (error,) = failure.value.errors()
+        assert error["loc"] == ("submission",)

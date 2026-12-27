@@ -5,9 +5,11 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -21,6 +23,9 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role in ('participant','reviewer')", name="ck_user_role"),
+    )
     name: Mapped[str]
     role: Mapped[str] = mapped_column(default="participant")
 
@@ -47,7 +52,11 @@ class Card(Base):
         CheckConstraint("octet_length(photo_sha256) = 32", name="ck_card_digest"),
         UniqueConstraint("author_id", "request_id"),
         CheckConstraint("category in ('food','life_hacks')"),
-        CheckConstraint("status in ('pending','published','rejected','archived')"),
+        CheckConstraint(
+            "status in ('pending','published','rejected','archived','closed')",
+            name="ck_card_status",
+        ),
+        CheckConstraint("submission >= 1", name="ck_card_submission"),
         CheckConstraint("status != 'published' or published_at is not null"),
     )
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
@@ -63,8 +72,45 @@ class Card(Base):
     photo_equivalent: Mapped[bool | None]
     photo_sha256: Mapped[bytes | None]
     status: Mapped[str] = mapped_column(default="pending")
+    submission: Mapped[int] = mapped_column(server_default="1")
+    resubmit_photo: Mapped[bool | None]
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Review(Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        CheckConstraint(
+            "decision in ('approved','rejected','closed')", name="ck_review_decision"
+        ),
+        CheckConstraint(
+            "case when decision = 'approved' then reason is null "
+            "else reason is not null and char_length(btrim(reason)) between 1 and 500 "
+            "end",
+            name="ck_review_reason",
+        ),
+        Index(
+            "uq_review_submission",
+            "card_id",
+            "submission",
+            unique=True,
+            postgresql_where=text("decision != 'closed'"),
+        ),
+        Index(
+            "uq_review_closure",
+            "card_id",
+            unique=True,
+            postgresql_where=text("decision = 'closed'"),
+        ),
+    )
+    card_id: Mapped[int] = mapped_column(ForeignKey("cards.id", name="fk_review_card"))
+    reviewer_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", name="fk_review_reviewer")
+    )
+    submission: Mapped[int]
+    decision: Mapped[str]
+    reason: Mapped[str | None]
 
 
 class Bookmark(Base):

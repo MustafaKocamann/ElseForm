@@ -159,3 +159,97 @@ it.each([403, 409, 413, 422, 503])(
     });
   },
 );
+
+it("sends review, archive and closure calls to their own routes", async () => {
+  const fetch = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(
+    async () => Response.json({}),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const signal = new AbortController().signal;
+  const api = createApi("csrf", vi.fn(), signal);
+  const rejection = {
+    submission: 2,
+    decision: "rejected" as const,
+    reason: "Eksik adım",
+  };
+  await api.pending("+/");
+  await api.decide(7, rejection);
+  await api.decide(7, { submission: 3, decision: "approved" });
+  await api.archive(7);
+  await api.close(7, "Yangın riski");
+  const calls = fetch.mock.calls;
+  expect(calls.map(([url, init]) => [init.method, url])).toEqual([
+    ["GET", "/api/reviews/pending?cursor=%2B%2F"],
+    ["POST", "/api/cards/7/reviews"],
+    ["POST", "/api/cards/7/reviews"],
+    ["POST", "/api/cards/7/archive"],
+    ["POST", "/api/cards/7/close"],
+  ]);
+  for (const [, init] of calls)
+    expect(init).toMatchObject({
+      signal,
+      cache: "no-store",
+      headers: { "X-CSRF-Token": "csrf" },
+    });
+  expect(JSON.parse(String(calls[1][1].body))).toEqual(rejection);
+  expect(JSON.parse(String(calls[2][1].body))).toEqual({
+    submission: 3,
+    decision: "approved",
+  });
+  expect(calls[3][1].body).toBeUndefined();
+  expect(JSON.parse(String(calls[4][1].body))).toEqual({
+    reason: "Yangın riski",
+  });
+});
+
+it("resubmits a card with its submission number and an optional photo", async () => {
+  const fetch = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(
+    async () => Response.json({}),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const api = createApi("csrf", vi.fn());
+  const input = {
+    submission: 1,
+    title: "a",
+    category: "food" as const,
+    difference: "b",
+    steps: "c",
+    photo_equivalent: true,
+    extra: "private",
+  };
+  const photo = new File(["png"], "a.png");
+  await api.resubmit(7, input);
+  await api.resubmit(7, { ...input, photo });
+  const calls = fetch.mock.calls;
+  for (const [url, init] of calls) {
+    expect(url).toBe("/api/cards/7/resubmit");
+    expect(init.method).toBe("POST");
+  }
+  const sent = {
+    submission: "1",
+    title: "a",
+    category: "food",
+    difference: "b",
+    steps: "c",
+    photo_equivalent: "true",
+  };
+  expect(Object.fromEntries(calls[0][1].body as FormData)).toEqual(sent);
+  expect(Object.fromEntries(calls[1][1].body as FormData)).toEqual({
+    ...sent,
+    photo,
+  });
+});
+
+it.each(["submission", "decision", "reason"])(
+  "keeps a %s issue from a review response",
+  async (field) => {
+    const issue = { field, code: "required" };
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ detail: [issue] }, { status: 422 }),
+    );
+    await expect(createApi("x", vi.fn()).close(1, "a")).rejects.toMatchObject({
+      status: 422,
+      fields: [issue],
+    });
+  },
+);

@@ -258,6 +258,30 @@ it("derives a purpose-specific login tag without hydrating the author's list on 
   });
 });
 
+it("marks only a reviewer's session", async () => {
+  const { initialQuery } = await import("../lib/session");
+  const data = { items: [], next_cursor: null };
+  const headers = { "x-csrf-token": "login" };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(data, { headers: { ...headers, "x-reviewer": "1" } }),
+      )
+      .mockResolvedValueOnce(
+        Response.json(data, { headers: { ...headers, "x-reviewer": "1" } }),
+      )
+      .mockResolvedValueOnce(Response.json(data, { headers })),
+  );
+  expect(await initialQuery("/me/cards")).toMatchObject({ reviewer: true });
+  expect(await initialQuery("/me/cards", ["mine"])).toMatchObject({
+    reviewer: true,
+    key: ["mine"],
+  });
+  expect(await initialQuery("/me/cards")).not.toHaveProperty("reviewer");
+});
+
 it("keeps private routes unmounted on inconclusive server reads and redirects on 401", async () => {
   const { initialQuery } = await import("../lib/session");
   vi.stubGlobal(
