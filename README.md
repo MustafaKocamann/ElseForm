@@ -74,8 +74,10 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run pytest
-uv audit --locked
+uv audit --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 ```
+
+Denetim komutundaki tek istisnanın gerekçesi [güvenlik politikasında](SECURITY.md#i̇stisnalar).
 
 Windows’ta pytest ortak geçici dizini için `WinError 5` alırsanız PowerShell’de `uv run pytest --basetemp (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))` çalıştırın. pytest hedef dizini temizlediği için her koşuda yeni bir yol kullanın.
 
