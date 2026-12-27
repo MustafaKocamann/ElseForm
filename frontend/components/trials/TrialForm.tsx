@@ -18,6 +18,8 @@ import { trialSchema, outcomes } from "../../lib/trial-schema";
 import type { Detail, Trial, TrialInput } from "../../lib/types";
 import {
   useApi,
+  archivedDetail,
+  readDetail,
   removeInaccessible,
   unavailable,
   refreshDetail,
@@ -96,12 +98,15 @@ export function TrialForm({
   onCancel,
   setNote,
   onRefresh,
+  onUncertain,
 }: {
   card: Detail;
   onSuccess: (row: Trial) => void;
   onCancel: () => void;
   setNote?: (value: string) => void;
   onRefresh?: (detail: Detail) => void;
+  /** Tells whether a sent trial still has an unknown result. */
+  onUncertain?: (uncertain: boolean) => void;
 }) {
   const api = useApi();
   const session = useSessionSignal();
@@ -203,6 +208,7 @@ export function TrialForm({
               : text;
           }
           const input = pending.current;
+          onUncertain?.(true);
           try {
             const trial = await api.submit(card.id, input);
             if (!active()) return;
@@ -210,8 +216,20 @@ export function TrialForm({
             pending.current = null;
             onSuccess(trial);
           } catch (error) {
-            if (!active() || removeInaccessible(client, card.id, error, true))
+            if (!active()) return;
+            const archived = await archivedDetail(client, api, card.id, error);
+            if (!active()) return;
+            if (archived) {
+              onRefresh?.(archived);
+              onUncertain?.(false);
               return;
+            }
+            if (removeInaccessible(client, card.id, error, true)) return;
+            if (
+              error instanceof ApiError &&
+              [403, 409, 413, 422].includes(error.status)
+            )
+              onUncertain?.(false);
             if (error instanceof ApiError) wait(error.retryAfter);
             if (error instanceof ApiError && error.status === 413) {
               setError("photo", {
@@ -264,7 +282,7 @@ export function TrialForm({
                   "bookmark",
                   card.id,
                 ]);
-                const detail = await api.detail(card.id);
+                const detail = await readDetail(client, api, card.id);
                 if (!active()) return;
                 refreshDetail(client, detail, prior);
                 onRefresh?.(detail);

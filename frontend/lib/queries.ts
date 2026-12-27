@@ -160,6 +160,33 @@ export function hideArchived(client: QueryClient, id: number) {
   );
 }
 
+/** Reads the detail and takes an archived card out of the open lists. */
+export async function readDetail(client: QueryClient, api: Api, id: number) {
+  const detail = await api.detail(id);
+  if (detail.status === "archived") hideArchived(client, id);
+  return detail;
+}
+
+/**
+ * Reads the detail once after a write returned 404. An archived card may stay
+ * readable for this person. In every other case the caller removes the card.
+ */
+export async function archivedDetail(
+  client: QueryClient,
+  api: Api,
+  id: number,
+  error: unknown,
+) {
+  if (
+    !(error instanceof ApiError) ||
+    error.status !== 404 ||
+    unavailable(client, id)
+  )
+    return;
+  const detail = await readDetail(client, api, id).catch(() => undefined);
+  if (detail?.status === "archived" && !unavailable(client, id)) return detail;
+}
+
 export function removeInaccessible(
   client: QueryClient,
   id: number,

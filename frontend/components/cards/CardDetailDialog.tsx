@@ -3,7 +3,7 @@ import { ExitGuard } from "../trials/TrialForm";
 import { Dialog } from "../ui/Dialog";
 import type { Preview } from "../../lib/types";
 import { CardPreview } from "./CardPreview";
-import { CardDetail } from "./CardDetail";
+import { CardDetail, closedMessage } from "./CardDetail";
 import { useUnavailable, unavailableMessage } from "../../lib/queries";
 
 export function CardList({
@@ -13,9 +13,13 @@ export function CardList({
   cards: Preview[];
   announce: (message: string) => void;
 }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  // An archived card leaves the list, so keep the title it was opened with.
+  const [opened, setOpened] = useState<Preview | null>(null);
+  const selected = opened?.id ?? null;
+  const [closed, setClosed] = useState<number | null>(null);
   const lost = useUnavailable(selected);
-  const title = cards.find((card) => card.id === selected)?.title;
+  const title = (cards.find((card) => card.id === selected) ?? opened)?.title;
+  const heading = useRef<HTMLHeadingElement>(null);
   const guard = useRef<null | (() => boolean)>(null);
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>(".app-shell");
@@ -31,10 +35,10 @@ export function CardList({
         history.forward();
         return;
       }
-      setSelected((current) =>
-        current && current === event.state?.detail
+      setOpened((current) =>
+        current && current.id === event.state?.detail
           ? current
-          : (cards.find((c) => c.id === event.state?.detail)?.id ?? null),
+          : (cards.find((c) => c.id === event.state?.detail) ?? null),
       );
     }
     window.addEventListener("popstate", navigate);
@@ -47,7 +51,7 @@ export function CardList({
       "",
     );
     history.pushState({ detail: card.id }, "", "/cards/" + card.id);
-    setSelected(card.id);
+    setOpened(card);
   }
   function restore() {
     const { returnCard, next, top } = history.state ?? {};
@@ -76,14 +80,28 @@ export function CardList({
       </div>
       <Dialog
         open={!!selected}
-        title={lost ? unavailableMessage : (title ?? "Kart detayı")}
+        title={
+          lost
+            ? closed === selected
+              ? closedMessage
+              : unavailableMessage
+            : (title ?? "Kart detayı")
+        }
+        titleRef={heading}
         onRestore={restore}
         onOpenChange={(open) => {
           if (!open) history.back();
         }}
       >
         <ExitGuard value={guard}>
-          {selected && <CardDetail key={selected} id={selected} dialog />}
+          {selected && (
+            <CardDetail
+              key={selected}
+              id={selected}
+              dialogTitle={heading}
+              onClosed={() => setClosed(selected)}
+            />
+          )}
         </ExitGuard>
       </Dialog>
     </>

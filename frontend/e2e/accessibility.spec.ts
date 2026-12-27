@@ -1,4 +1,4 @@
-import { signIn } from "./accounts";
+import { createCard, invitations, openInQueue, signIn } from "./accounts";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -150,6 +150,23 @@ async function checkModalAccessibility(page: Page) {
         await expect(dialog.locator(":focus")).toHaveCount(1);
       }
     }
+  }
+}
+
+/** For a confirmation above a page or another dialog, which it covers. */
+async function checkConfirmation(page: Page) {
+  const full = await new AxeBuilder({ page }).analyze();
+  expect(full.violations).toEqual([]);
+  const { incomplete, passes } = await new AxeBuilder({ page })
+    .include('[role="dialog"]:not([aria-hidden="true"])')
+    .analyze();
+  expect(incomplete.map((result) => result.id)).toEqual([]);
+  expect(passes.map((rule) => rule.id)).toContain("color-contrast");
+  const dialog = page.getByRole("dialog");
+  const stops = await dialog.locator("button, textarea").count();
+  for (let i = 0; i <= stops; i++) {
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
   }
 }
 
@@ -380,6 +397,84 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
       await page.keyboard.press("Tab");
       await expect(submit).toBeFocused();
+    },
+  );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard and axe cover the review queue in " + colorScheme,
+    async ({ page, browser, baseURL }) => {
+      const [first, second] = invitations("new", "reviewer");
+      const author = await browser.newPage({ baseURL });
+      const title = "İnceleme " + crypto.randomUUID();
+      try {
+        await signIn(author, first);
+        await createCard(author, title);
+      } finally {
+        await author.close();
+      }
+      await signIn(page, second);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openInQueue(page, title);
+      await expect(
+        page.getByRole("link", { name: "İnceleme" }),
+      ).toHaveAttribute("aria-current", "page");
+      const approve = page.getByRole("button", { name: "Onayla" });
+      const refuse = page.getByRole("button", { name: "Reddet" });
+      await expect(approve).toBeEnabled();
+      await checkAccessibility(page);
+      await approve.focus();
+      await page.keyboard.press("Tab");
+      await expect(refuse).toBeFocused();
+      await page.keyboard.press("Enter");
+      const reason = page.getByLabel("Gerekçe");
+      await expect(reason).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(refuse).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(reason).toBeFocused();
+      await expect(reason).toHaveAttribute("aria-invalid", "true");
+      await expect(reason).toHaveAccessibleDescription(/Gerekçeyi yaz/);
+      await checkAccessibility(page);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(refuse).toBeFocused();
+    },
+  );
+  test(
+    "keyboard and axe cover the close and archive dialogs in " + colorScheme,
+    async ({ page }) => {
+      const [reviewer, seededAuthor] = invitations("reviewer", 1);
+      await signIn(page, reviewer);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.getByRole("link", { name: "Limonlu nohut salatası" }).click();
+      const close = page.getByRole("button", {
+        name: "Güvenlik nedeniyle kapat",
+      });
+      await close.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Kart kapatılsın mı?" });
+      await expect(dialog.getByRole("heading")).toBeFocused();
+      await dialog.getByRole("button", { name: "Kartı kapat" }).click();
+      await expect(dialog.getByLabel("Gerekçe")).toBeFocused();
+      await checkConfirmation(page);
+      await page.keyboard.press("Escape");
+      await expect(close).toBeFocused();
+
+      // The first seeded author has published cards. Nothing is archived here.
+      await signIn(page, seededAuthor);
+      await page.goto("/mine");
+      const archive = page.getByRole("button", { name: /^Arşivle/ }).first();
+      await checkAccessibility(page);
+      await archive.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("heading")).toBeFocused();
+      await checkConfirmation(page);
+      await page.keyboard.press("Escape");
+      await expect(archive).toBeFocused();
     },
   );
 }

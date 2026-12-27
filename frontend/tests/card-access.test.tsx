@@ -459,3 +459,222 @@ it("keeps an archived card out of open lists and ignores late responses", async 
     status: "archived",
   });
 });
+
+const readOnly = "Kart arşivlendi. Notun paylaşılmadı.";
+const history = () => screen.getByRole("heading", { name: "Denemeler" });
+async function archivedDetail() {
+  return { ...(await demo.detail(37)), status: "archived" as const };
+}
+function expectReadOnly() {
+  expect(screen.getByText("Arşivlendi")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Kaydet/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /denedim/i })).toBeNull();
+}
+
+for (const op of ["submit", "bookmark"] as const)
+  it.each(["archived", "published", 404, 503] as const)(
+    "reads the detail once after a " + op + " 404 and finds %s",
+    async (found) => {
+      const { api, user, send, card } = await open();
+      api[op].mockRejectedValueOnce(new ApiError(404));
+      if (typeof found === "number")
+        api.detail.mockRejectedValueOnce(new ApiError(found));
+      else api.detail.mockResolvedValueOnce({ ...card, status: found });
+      await user.click(
+        op === "submit" ? send : screen.getByRole("button", { name: /Kaydet/ }),
+      );
+      await screen.findByText(found === "archived" ? readOnly : lost);
+      expect(api.detail).toHaveBeenCalledTimes(2);
+      const note = screen.getByLabelText("Kısa not");
+      expect(note).toHaveValue("Kendi notum");
+      expect(note).toHaveAttribute("readonly");
+      expect(note).toHaveFocus();
+      expect(screen.queryByText("Sonucu paylaş")).toBeNull();
+      if (found === "archived") {
+        expectReadOnly();
+        expect(screen.getByText(card.title)).toBeVisible();
+        expect(screen.getByText(card.trials.items[0].note)).toBeVisible();
+      } else {
+        expect(screen.queryByText(card.title)).toBeNull();
+        expect(screen.queryByText(/arşiv/i)).toBeNull();
+      }
+    },
+  );
+
+it.each([403, 409])(
+  "shows an archived card read-only after a trial gets %i",
+  async (status) => {
+    const { api, user, send } = await open();
+    api.submit.mockRejectedValueOnce(new ApiError(status));
+    api.detail.mockResolvedValueOnce(await archivedDetail());
+    await user.click(send);
+    await screen.findByText(readOnly);
+    expectReadOnly();
+    expect(screen.getByLabelText("Kısa not")).toHaveValue("Kendi notum");
+  },
+);
+
+it("stops saving when an unclear bookmark finds an archived card", async () => {
+  const { api, user } = await open();
+  await user.click(screen.getByText("Vazgeç"));
+  await user.click(await screen.findByText("Notu bırak ve çık"));
+  api.bookmark.mockRejectedValueOnce(new TypeError());
+  api.detail.mockResolvedValueOnce(await archivedDetail());
+  await user.click(screen.getByRole("button", { name: /Kaydet/ }));
+  const label = await screen.findByText("Arşivlendi");
+  // The focused button is gone, so focus moves to the new state.
+  await waitFor(() => expect(label).toHaveFocus());
+  expect(screen.getByRole("status")).toHaveTextContent("Kart arşivlendi");
+  expectReadOnly();
+  expect(screen.queryByText(readOnly)).toBeNull();
+  expect(api.bookmark).toHaveBeenCalledTimes(1);
+});
+
+async function uncertainOnArchived() {
+  const view = await open();
+  const { api, user, send } = view;
+  api.submit.mockRejectedValueOnce(new TypeError());
+  await user.click(send);
+  await screen.findByText(/doğrulanamadı/);
+  api.bookmark.mockRejectedValueOnce(new ApiError(404));
+  api.detail.mockResolvedValueOnce(await archivedDetail());
+  await user.click(screen.getByRole("button", { name: /Kaydet/ }));
+  await screen.findByText("Arşivlendi");
+  expect(screen.queryByText(/paylaşılmadı/)).toBeNull();
+  expect(view.note).toHaveValue("Kendi notum");
+  return view;
+}
+
+it("sends an unconfirmed trial again on an archived card and shows it", async () => {
+  const { api, user, send } = await uncertainOnArchived();
+  await user.click(send);
+  await waitFor(() => expect(history()).toHaveFocus());
+  expect(api.submit.mock.calls[1]).toEqual(api.submit.mock.calls[0]);
+  expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Kendi notum");
+  expect(screen.queryByLabelText("Kısa not")).toBeNull();
+  expectReadOnly();
+});
+
+it("keeps the note when an unconfirmed trial was never saved", async () => {
+  const { api, user, send } = await uncertainOnArchived();
+  api.submit.mockRejectedValueOnce(new ApiError(404));
+  api.detail.mockResolvedValueOnce(await archivedDetail());
+  await user.click(send);
+  await screen.findByText(readOnly);
+  expect(screen.getByLabelText("Kısa not")).toHaveValue("Kendi notum");
+  expect(screen.getByLabelText("Kısa not")).toHaveAttribute("readonly");
+  expect(screen.queryByText("Sonucu paylaş")).toBeNull();
+});
+
+it("waits for a trial in progress before saying that it was not shared", async () => {
+  const { api, user, send, card } = await open();
+  const late = Promise.withResolvers<Trial>();
+  api.submit.mockReturnValueOnce(late.promise);
+  await user.click(send);
+  api.bookmark.mockRejectedValueOnce(new ApiError(404));
+  api.detail.mockResolvedValueOnce(await archivedDetail());
+  await user.click(screen.getByRole("button", { name: /Kaydet/ }));
+  await screen.findByText("Arşivlendi");
+  expect(screen.queryByText(/paylaşılmadı/)).toBeNull();
+  await act(async () =>
+    late.resolve({ ...card.trials.items[0], id: 900, note: "Kendi notum" }),
+  );
+  await waitFor(() => expect(history()).toHaveFocus());
+  expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Kendi notum");
+});
+
+function openFeed(overrides: Partial<typeof demo>) {
+  const user = userEvent.setup();
+  render(
+    <Providers api={{ ...demo, ...overrides }}>
+      <Feed initialFilter="all" />
+    </Providers>,
+  );
+  return user;
+}
+
+it("removes an archived card from the feed and keeps the dialog title", async () => {
+  const card = await archivedDetail();
+  const user = openFeed({ detail: async () => card });
+  await user.click(await screen.findByRole("link", { name: card.title }));
+  await screen.findByText("Arşivlendi");
+  expectReadOnlyDialog(card.title);
+  expect(document.getElementById("card-37")).toBeNull();
+  expect(document.querySelectorAll(".card-grid article")).toHaveLength(11);
+});
+function expectReadOnlyDialog(title: string) {
+  expect(screen.getByRole("dialog")).toHaveAccessibleName(title);
+  expect(screen.queryByText("Denedim")).toBeNull();
+}
+
+const closeName = "Güvenlik nedeniyle kapat";
+async function openClosing(inDialog: boolean) {
+  const card = { ...(await demo.detail(37)), can_close: true };
+  const close = vi.fn(demo.close);
+  let user: ReturnType<typeof userEvent.setup>;
+  if (inDialog) {
+    user = openFeed({ detail: async () => card, close });
+    await user.click(await screen.findByRole("link", { name: card.title }));
+  } else {
+    user = userEvent.setup();
+    render(
+      <Providers api={{ ...demo, detail: async () => card, close }}>
+        <CardDetail id={37} />
+      </Providers>,
+    );
+  }
+  const trigger = await screen.findByRole("button", { name: closeName });
+  await user.click(trigger);
+  const reason = await screen.findByLabelText("Gerekçe");
+  const dialog = reason.closest<HTMLElement>('[role="dialog"]')!;
+  return { user, close, card, trigger, reason, dialog };
+}
+const confirmClose = () => screen.getByRole("button", { name: "Kartı kapat" });
+
+it.each([false, true])(
+  "closes a card and focuses the result (dialog %s)",
+  async (inDialog) => {
+    const { user, close, card, reason, dialog } = await openClosing(inDialog);
+    expect(dialog).toHaveTextContent(/geri alınamaz/);
+    await user.click(confirmClose());
+    expect(reason).toBeInvalid();
+    expect(close).not.toHaveBeenCalled();
+    await user.type(reason, " Tehlikeli ");
+    await user.click(confirmClose());
+    const result = await screen.findByRole("heading", {
+      name: "Kart kapatıldı",
+    });
+    await waitFor(() => expect(result).toHaveFocus());
+    expect(close.mock.calls).toEqual([[37, "Tehlikeli"]]);
+    expect(screen.queryByText(card.title)).toBeNull();
+    expect(screen.queryByText(card.trials.items[0].note)).toBeNull();
+    expect(screen.queryByText(lost)).toBeNull();
+    if (inDialog) {
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(document.getElementById("card-37")).toBeNull();
+    }
+  },
+);
+
+it.each([new ApiError(403), new ApiError(409), new TypeError("network")])(
+  "keeps the closing reason after %s and returns focus on cancel",
+  async (error) => {
+    const { user, close, card, trigger, reason, dialog } =
+      await openClosing(false);
+    close.mockRejectedValueOnce(error);
+    await user.type(reason, "Tehlikeli");
+    await user.click(confirmClose());
+    expect(await screen.findByRole("alert")).not.toBeEmptyDOMElement();
+    expect(dialog).toBeVisible();
+    expect(reason).toHaveValue("Tehlikeli");
+    await user.click(screen.getByRole("button", { name: "Vazgeç" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText(card.title)).toBeVisible();
+  },
+);
+
+it("offers closing only when the server allows it", async () => {
+  await open();
+  expect(screen.queryByRole("button", { name: closeName })).toBeNull();
+});

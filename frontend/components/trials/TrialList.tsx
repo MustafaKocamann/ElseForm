@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSessionSignal } from "../../app/providers";
 import { Photo } from "../cards/CardPreview";
 import type { Detail, Trial } from "../../lib/types";
@@ -6,15 +6,17 @@ import { useApi, removeInaccessible, unavailable } from "../../lib/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { outcomes } from "../../lib/trial-schema";
 import { Button } from "../ui/Button";
-import { TrialForm } from "./TrialForm";
+import { LostNote, TrialForm } from "./TrialForm";
 
 export function TrialList({
   card,
   announce,
+  note,
   setNote,
 }: {
   card: Detail;
   announce: (message: string) => void;
+  note?: string;
   setNote?: (value: string) => void;
 }) {
   const api = useApi();
@@ -27,6 +29,17 @@ export function TrialList({
   const [tried, setTried] = useState(card.has_tried);
   const [page, setPage] = useState(card.trials);
   const [loading, setLoading] = useState(false);
+  // A trial sent before archiving may be saved, so it can still be sent again.
+  const [uncertain, setUncertain] = useState(false);
+  const archived = card.status === "archived";
+  const heading = useRef<HTMLHeadingElement>(null);
+  const finished = useRef(false);
+  useEffect(() => {
+    if (!finished.current) return;
+    finished.current = false;
+    // An archived card has no trial button to receive focus.
+    if (archived) heading.current?.focus();
+  });
   const labels = outcomes[card.category];
   function finish(row?: Trial) {
     if (session.aborted || unavailable(client, card.id)) return;
@@ -39,6 +52,8 @@ export function TrialList({
       setTried(true);
       announce("Denemen paylaşıldı");
     }
+    finished.current = true;
+    setUncertain(false);
     setMode("finished");
   }
   async function more() {
@@ -71,7 +86,7 @@ export function TrialList({
   }
   return (
     <>
-      {mode === "writing" ? (
+      {mode === "writing" && (!archived || uncertain) ? (
         <TrialForm
           card={card}
           onCancel={() => finish()}
@@ -81,7 +96,16 @@ export function TrialList({
             setPage(detail.trials);
             setTried(detail.has_tried);
           }}
+          onUncertain={setUncertain}
         />
+      ) : archived ? (
+        mode === "writing" &&
+        note && (
+          <div className="grid min-w-0 gap-4">
+            <p role="alert">Kart arşivlendi. Notun paylaşılmadı.</p>
+            <LostNote note={note} />
+          </div>
+        )
       ) : (
         <Button
           className="justify-self-start"
@@ -95,7 +119,9 @@ export function TrialList({
         </Button>
       )}
       <section ref={list} className="grid min-w-0 gap-4">
-        <h2 className="text-section">Denemeler</h2>
+        <h2 ref={heading} tabIndex={-1} className="text-section">
+          Denemeler
+        </h2>
         {!page.items.length ? (
           <p>Henüz deneme paylaşılmadı</p>
         ) : (

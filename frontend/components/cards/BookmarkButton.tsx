@@ -4,6 +4,8 @@ import {
   useApi,
   syncSaved,
   type BookmarkState,
+  archivedDetail,
+  readDetail,
   removeInaccessible,
   unavailable,
   unavailableMessage,
@@ -40,10 +42,15 @@ export function BookmarkButton({
     set(wanted, true);
     if (current.busy) return;
     let confirmed = current.saved;
+    function stop() {
+      if (read()) set(confirmed, false);
+      announce("Kart arşivlendi");
+    }
     while (true) {
       try {
         confirmed = (await api.bookmark(card.id, wanted)).is_saved;
       } catch (error) {
+        if (await archivedDetail(client, api, card.id, error)) return stop();
         if (removeInaccessible(client, card.id, error, true)) {
           announce(unavailableMessage);
           return;
@@ -51,7 +58,9 @@ export function BookmarkButton({
         const denied = error instanceof ApiError && error.status === 403;
         if (denied || !(error instanceof ApiError) || error.status >= 500) {
           try {
-            confirmed = (await api.detail(card.id)).is_saved;
+            const detail = await readDetail(client, api, card.id);
+            confirmed = detail.is_saved;
+            if (detail.status === "archived") return stop();
             if (denied) {
               if (read()) {
                 syncSaved(client, card, confirmed);

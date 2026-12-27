@@ -1,6 +1,7 @@
 import { Providers } from "../../providers";
 import { AppShell } from "../../../components/layout/AppShell";
 import { CardForm } from "../../../components/cards/CardForm";
+import { destinations } from "../../../lib/navigation";
 import { initialQuery } from "../../../lib/session";
 export default async function CardFormPage() {
   const session = await initialQuery("/me/cards");
@@ -15,10 +16,7 @@ export default async function CardFormPage() {
       </main>
     );
   return (
-    <AppShell
-      current="/cards/new"
-      available={["/saved", "/cards/new", "/mine"]}
-    >
+    <AppShell current="/cards/new" available={destinations(session)}>
       <Providers session={session}>
         <CardForm />
       </Providers>

@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 6/7 · İnceleme ekranı, kapatma ve arşiv görünümü**
+
+İnceleyen `/review` ekranında bekleyen kartları onaylıyor, gerekçeyle reddediyor veya atlıyor, kart detayından kartı güvenlik nedeniyle kapatıyor. Arşivlenen kart, erişimi olanlara salt okunur açılıyor. Sırada tam doğrulama ve belgeler (7. adım) var.
+
+- **Onay** · **Onayla**, o gönderimin fotoğrafı yüklenince açılıyor. `next/image` bozuk görselde de yüklendi olayı üretebildiği için görselin gerçek genişliği de denetleniyor.
+- **Kuyruk** · Son sayfadan sonra baştan bir kez daha okunuyor. Atlanan kartlar sayılıyor ve yeniden sunuluyor. 409 ve 404 kartı kuyruktan çıkarıyor, 403 kuyruğu temizliyor, sonucu belirsiz kararda gerekçe kalıyor.
+- **Arşiv** · Deneme veya kaydetme 404 alınca detay bir kez okunuyor. Kart arşivlenmişse not korunuyor. Sonucu bilinmeyen deneme formu açık kalıyor ve aynı istek yeniden gönderilebiliyor. Arşiv erişimi olmayan kişi arşivden haberdar olmuyor.
+- **Bulunan hata** · Erişim kaybından sonra ekran kapanmadan gereksiz bir detay isteği daha gidiyordu. Yeni test yakaladı, `CardDetail.tsx` içinde düzeltildi.
+- **Test düzeni** · `moderation.spec.ts` gerçekten kart yayınladığı ve diğer dosyalar akış sırasına dayandığı için Playwright’ta onlardan sonra çalışıyor. Diğer testlerden biri kalırsa bu dosya atlanır. Tek başına çalıştırmak için `npx playwright test --no-deps moderation` kullan. `tests/seed.py` bir çalıştırmada birden çok davet üretebiliyor, çünkü her çağrı 3–4 saniye sürüyordu.
+- **Yollar** · Yeni `app/review/page.tsx`, `components/reviews/ReviewQueue.tsx`, `ReasonForm.tsx`, `lib/navigation.ts`, `review-queue.test.tsx` ve `moderation.spec.ts`. `CardDetail.tsx`, `CardDetailDialog.tsx`, `CardPreview.tsx`, `BookmarkButton.tsx`, `TrialForm.tsx`, `TrialList.tsx`, `Dialog.tsx`, `lib/queries.ts`, sayfalar ve ilgili testler. Sunucunun uygulama kodu değişmedi.
+- **Doğrulama** · Vitest 188/188. Chromium paketinin tamamı sıfırlanmış izole ortamda, 3 işçiyle tek koşuda 78/78 geçti, süre sınırı değişmedi. ESLint, Prettier, tsc, Ruff ve web imajının derlemesi geçti. Kart detayı testleri önce başarısız görüldü. Kuyruk testleri ilk koşuda bileşen olmadığı için açılmadı. Bu yüzden iki dosyanın testleri koda bilerek yerleştirilen 22 hatayla sınandı. İlk denemede yakalanmayan ikisi için test eklendi, sonunda hepsi yakalandı.
+- **Açık** · pytest yeniden çalıştırılmadı. Fark bağımsız bir inceleyiciye verilmedi. Ekran okuyucu kontrolü, imaj ve bağımlılık taramaları, README ve sözleşme belgeleri 7. adımda. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor.
+
 **27 Aralık 2026 · 4C · 5/7 · Kartlarım ekranı**
 
 Yazar Kartlarım’da dört durumu ve ret gerekçesini görüyor, reddedilen kartı yerinde düzeltip gönderiyor, yayındaki kartını arşivliyor. Sırada İnceleme ekranı (6. adım) var.

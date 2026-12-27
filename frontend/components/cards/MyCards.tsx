@@ -17,7 +17,7 @@ import {
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { StatusMessage } from "../ui/StatusMessage";
-import { Photo } from "./CardPreview";
+import { Photo, submittedPhoto } from "./CardPreview";
 import { CorrectionForm, type Leave } from "./CorrectionForm";
 
 const outcomes = {
@@ -26,10 +26,6 @@ const outcomes = {
   rejected: "Kart yeniden reddedildi",
   archived: "Kart arşivlendi",
 };
-// Every submission has the same address, so the number loads a replaced photo.
-function photo(card: AuthorCard) {
-  return card.photo + "?v=" + card.submission;
-}
 
 export function MyCards() {
   const api = useApi();
@@ -135,7 +131,7 @@ export function MyCards() {
               <CorrectionForm
                 ref={leave}
                 card={correcting}
-                src={photo(correcting)}
+                src={submittedPhoto(correcting)}
                 onUncertain={(value) => {
                   uncertain.current = value;
                 }}
@@ -160,7 +156,11 @@ export function MyCards() {
               className="grid min-w-0 content-start gap-3 bg-card p-4"
               key={row.id}
             >
-              <Photo src={photo(row)} metadata={row} first={index === 0} />
+              <Photo
+                src={submittedPhoto(row)}
+                metadata={row}
+                first={index === 0}
+              />
               <p className="text-meta">
                 {categories[row.category]} · <span>{statuses[row.status]}</span>
               </p>

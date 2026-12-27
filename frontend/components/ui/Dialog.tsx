@@ -1,12 +1,19 @@
 "use client";
 
 import * as Radix from "@radix-ui/react-dialog";
-import { useRef, type ReactElement, type ReactNode } from "react";
+import {
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 type DialogProps = Omit<Radix.DialogProps, "modal"> & {
   title: string;
   trigger?: ReactElement;
   onRestore?: () => void;
+  /** Lets the caller focus the title again after the content changes. */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   children: ReactNode;
 };
 
@@ -15,9 +22,11 @@ export function Dialog({
   trigger,
   children,
   onRestore,
+  titleRef,
   ...props
 }: DialogProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
+  const own = useRef<HTMLHeadingElement>(null);
+  const heading = titleRef ?? own;
   return (
     <Radix.Root {...props}>
       {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}

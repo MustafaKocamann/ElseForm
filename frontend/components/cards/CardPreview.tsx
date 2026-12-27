@@ -1,14 +1,25 @@
 import Image from "next/image";
 import { BookmarkButton } from "./BookmarkButton";
 import { useState } from "react";
-import { categories, type Preview, type PhotoMetadata } from "../../lib/types";
+import {
+  categories,
+  type AuthorCard,
+  type Preview,
+  type PhotoMetadata,
+} from "../../lib/types";
 
 type PhotoProps = {
   src: string;
   metadata: PhotoMetadata;
   preview?: boolean;
   first?: boolean;
+  onResult?: (loaded: boolean) => void;
 };
+
+// Every submission has the same address, so the number loads a replaced photo.
+export function submittedPhoto(card: AuthorCard) {
+  return card.photo + "?v=" + card.submission;
+}
 
 export function Photo(props: PhotoProps) {
   return <PhotoContent key={props.src} {...props} />;
@@ -19,6 +30,7 @@ function PhotoContent({
   metadata,
   preview = false,
   first = false,
+  onResult,
 }: PhotoProps) {
   const [failed, setFailed] = useState(false);
   const alt = metadata.photo_equivalent ? "" : (metadata.photo_alt ?? "");
@@ -35,7 +47,17 @@ function PhotoContent({
       loading={first ? "eager" : "lazy"}
       alt={alt}
       className={`w-full rounded-photo ${preview ? "aspect-[4/3] object-cover" : "h-auto object-contain"}`}
-      onError={() => setFailed(true)}
+      onLoad={
+        onResult &&
+        (({ currentTarget }) => {
+          // next/image also reports a load when a broken photo finished early.
+          if (currentTarget.naturalWidth > 0) onResult(true);
+        })
+      }
+      onError={() => {
+        setFailed(true);
+        onResult?.(false);
+      }}
     />
   );
 }
