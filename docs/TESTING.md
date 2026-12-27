@@ -53,6 +53,28 @@ Kontrolleri kullanıcı, Windows’ta NVDA 2026.3.3 ve Chrome 159.0.8154.113 ile
 | Yalnız fotoğrafta bulunan bilgi | Açıklama kartta ve denemede duyulur. Kart bağlantısı tek odak durağıdır. | Geçti. Kartta duyulan metin kaydedilmedi. Denemede bildirilen metin: “Beğendim · Kontrol”, “Naneyle daha ferah oldu.”, “görsel, Kâsenin kenarında nane var”. Test açıklamaları karta veritabanından, denemeye API üzerinden eklendi. |
 | Yüklenemeyen fotoğraf | Hata metni ve varsa benzersiz açıklama okunur. Başlık ve eylemler erişilebilir kalır. | Geçti. Duyulan metin kaydedilmedi. Kart görselinin 404 döndürdüğü doğrulandı. |
 
+### İnceleme ve arşiv · 4C
+
+| [Kabul ölçütü](PLAN.md#acceptance-evidence) | Kanıt |
+|---|---|
+| Yetki ve karar | [test_reviews.py](../backend/tests/test_reviews.py) rolleri, kendi kartını, eski gönderim numarasını, tekrarı ve iki eşzamanlı kararı sınar. [test_reviewers.py](../backend/tests/test_reviewers.py) işletmen komutlarını ve geri alınan rolü sınar. |
+| Düzeltme | [test_resubmission.py](../backend/tests/test_resubmission.py) alanları, tekrarı ve çakışmayı, Linux’ta [photo_cases.py](../backend/tests/photo_cases.py) yeni fotoğrafı ve belirsiz işlemi sınar. [correction-form.test.tsx](../frontend/tests/correction-form.test.tsx) kaybolan yanıtı ve çıkışı kapsar. |
+| Fotoğraf görülmeden onay yok | [review-queue.test.tsx](../frontend/tests/review-queue.test.tsx) ve [moderation.spec.ts](../frontend/e2e/moderation.spec.ts) içindeki engellenen fotoğraf. |
+| Arşiv ve kapatma | [test_archive.py](../backend/tests/test_archive.py) yarışları iki sırada, [test_cards.py](../backend/tests/test_cards.py) erişim tablosunu rol rol sınar. Tarayıcı, korunan notu, kaybolan deneme yanıtını ve açık fotoğraf adresini sınar. |
+| Tam akış | `moderation.spec.ts` üç hesapla ret, düzeltme, onay, yayın ve arşivi yürütür. Kart yayımladığı için diğer Playwright dosyalarından sonra çalışır. |
+
+**Manuel ekran okuyucu kontrolü · Bekliyor**
+
+Kontrolü kullanıcı yapacak. [İzole web ortamında](../README.md#web) inceleyen daveti için `docker exec elseform-e2e-api-1 python -m tests.seed --reviewer` kullan. Tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni kaydet.
+
+| Durum | Beklenen davranış | Gözlenen sonuç |
+|---|---|---|
+| Kuyruk | Karardan ve atlamadan sonra sonuç duyurulur, odak sıradaki kartın başlığına geçer. Boş kuyrukta “İncelenecek kart yok” okunur. | Yapılmadı |
+| Kapalı onay düğmesi | Fotoğraf yüklenmezse “Onayla” kapalı olarak, nedeniyle birlikte okunur. | Yapılmadı |
+| Ret gerekçesi | “Gerekçe” alanı zorunlu olarak ve ipucuyla okunur. Boş gönderimde hata duyulur, odak alana döner. Yazar gerekçeyi Kartlarım’da duyar. | Yapılmadı |
+| Arşiv diyaloğu | Başlık ve sonuçları okunur, ilk seçenek “Vazgeç” olur. Kapanınca odak kaybolmaz. | Yapılmadı |
+| Kapatma diyaloğu | Uyarı ve zorunlu gerekçe okunur. Başarıda “Kart kapatıldı” başlığı odak alır. | Yapılmadı |
+
 ## Pilot sayımı
 
 Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıcı, 10 farklı bağımsız deneyen ve 5 farklı kart birlikte yeterlidir. Her eşiğin bir altını ayrı test et. Yazarın kendi denemesi, test hesapları ve bitiş anındaki kayıtlar sayılmaz.

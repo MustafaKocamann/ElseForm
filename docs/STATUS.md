@@ -1,5 +1,19 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
+
+4C’nin kodu ve belgeleri tamamlandı. Aşama henüz kapanmadı. Ekran okuyucu kontrolü yapılmadı, Pillow bulgusu birleştirmeyi engelliyor ve Chromium paketinin tamamı bu adımda tek koşuda geçmedi.
+
+- **Bulunan hata** · Düzeltmenin ilk gönderimi kaydolup yanıtı kaybolur, sonraki deneme 403, 413 veya 422 alırsa formdan çıkınca Kartlarım eski “Reddedildi” satırını gösteriyordu. Kod incelemesi buldu, üç testle yeniden üretildi. Belirsizlik işaretini erken silen iki satır kaldırıldı (`85d83c0`). Artık başarısız her gönderimden sonra formdan çıkınca liste bir kez daha okunuyor.
+- **Geçen kontroller** · pytest 120/120 (Linux fotoğraf testi dahil), Vitest 191/191, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, CI birim testleri 5/5, `npm audit`, iki imajın derlemesi ve boş veritabanında `0004` geçişi. Gitleaks 47 commit’te sızıntı, Trivy iki imajda HIGH veya CRITICAL bulgu görmedi.
+- **Chromium** · Dört tam koşunun hiçbiri 78/78 olmadı. Son kodla sıfırlanmış ortamda 70 test geçti, `responsive.spec.ts` içindeki bir kuyruk senaryosu 30 saniyeyi aştı, ona bağlı 7 yayın senaryosu çalışmadı. Bu 8 senaryo ardından ayrı çalıştırılınca geçti. Böylece 78 senaryonun hepsi son kodla en az bir kez geçti, ama tek koşuda değil.
+- **Süre aşımları** · Her koşuda başka testler kaldı. Kodu değişmeyen bir oturum testi 4,4 ile 28,8 saniye arasında oynadı. 7,4 GB belleğin yaklaşık 0,8 GB’ı boştu, sunucu günlüğünde hata yoktu. En olası neden bellek darlığı, kesin kanıtı CI koşusu verecek. Süre sınırı değiştirilmedi.
+- **Test hızı** · `openInQueue` bekleyen kartları tek tek tarayıcı isteğiyle atlıyordu. Artık sayfa içinde atlıyor. 72 bekleyen kartla ana senaryo 17,5 saniyeden 11 saniyeye indi. Kontroller aynı kaldı. README 8 GB bellekte iki işçi öneriyor.
+- **Pillow** · 13.0.0 hâlâ son sürüm ve GHSA-rr9w-vmjp-9cg9 için düzeltme yok. Açık yalnız `ImageMath` bölme ve mod işlemlerinde ve özel hazırlanmış TIFF ile tetikleniyor. ElseForm `ImageMath` kullanmıyor ve yalnız JPEG, PNG ve WebP kabul ediyor. `uv audit` yine de CI’da başarısız olur. İstisna kararı proje sahibinin.
+- **Belgeler** · README inceleyen komutlarını, yayına almayı ve geri dönüşü anlatıyor. SPEC, veri, istemci, tasarım, güvenlik ve plan belgeleri bitmiş koda göre eşitlendi. GA-09 kanıtı tamamlandı.
+- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`. Ekran okuyucu `Not Verified`. Pillow `Decision Required`.
+- **Sırada** · [Ekran okuyucu kontrolü](TESTING.md#i̇nceleme-ve-arşiv--4c), Pillow kararı, ardından push ve PR’da CI. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **27 Aralık 2026 · 4C · 6/7 · İnceleme ekranı, kapatma ve arşiv görünümü**
 
 İnceleyen `/review` ekranında bekleyen kartları onaylıyor, gerekçeyle reddediyor veya atlıyor, kart detayından kartı güvenlik nedeniyle kapatıyor. Arşivlenen kart, erişimi olanlara salt okunur açılıyor. Sırada tam doğrulama ve belgeler (7. adım) var.

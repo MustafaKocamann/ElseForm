@@ -4,11 +4,27 @@ Davetli katılımcılar Keşfet’te kart bulabilir, özel listelerine kaydedebi
 
 ## Kart paylaşımı ve taslaklar
 
-**Paylaş** (`/cards/new`) ile tek fotoğraflı bir kart gönderin. Fotoğraftaki bilgiler metinde yoksa en fazla 350 karakterle açıklayın. **Kartlarım** (`/mine`) gönderilerinizi en yeniden başlayarak gösterir. İncelemedeki kartı ve fotoğrafını yalnız siz görebilirsiniz. Kart yayımlanana kadar Keşfet’te veya genel detay sayfasında görünmez. İnsan incelemesi ve yayın akışı [4C kapsamındadır](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv).
+**Paylaş** (`/cards/new`) ile tek fotoğraflı bir kart gönderin. Fotoğraftaki bilgiler metinde yoksa en fazla 350 karakterle açıklayın. **Kartlarım** (`/mine`) gönderilerinizi en yeniden başlayarak gösterir. İncelemedeki kartı ve fotoğrafını siz ve [inceleyenler](#i̇nceleme-arşiv-ve-güvenlik-kapatması) görebilir. Kart onaylanana kadar Keşfet’te veya genel detay sayfasında görünmez. Reddedilen kartın gerekçesi **Kartlarım**’da yer alır. Kartı oradan düzeltip yeniden gönderebilir, yayındaki kartınızı arşivleyebilirsiniz.
 
 Tarayıcı izin verirse aynı sekmede ve aynı oturumda bir kartın metnini, kategorisini ve süresini geri getirir. Sayfayı yeniden açtığınızda fotoğrafı seçip açıklama sorusunu tekrar yanıtlayın. Gönderilmemiş deneme notu taslak olarak saklanmaz. Depolama engelliyse formdan ayrılınca son değişiklikleri kaybedebilirsiniz. Silme başarısızsa önceki metin aynı oturumda geri gelebilir.
 
 Gönderim yanıtı kaybolursa açık formdaki bilgileri değiştirmeden tekrar deneyin. Sayfa yeniden açılmışsa tekrar göndermeden önce **Kartlarım**’ı kontrol edin. Taslak eski gönderimin kimliğini veya dosyasını saklamaz.
+
+## İnceleme, arşiv ve güvenlik kapatması
+
+İnceleyen, **İnceleme** (`/review`) ekranında başkalarının bekleyen kartlarını onaylar veya gerekçeyle reddeder. Kendi kartına karar veremez. Bu yüzden **en az iki inceleyen** atayın, tek inceleyenin kendi kartları yayımlanamaz. Arşivlenen kartı yazarı, arşivden önce deneyenler ve inceleyenler salt okunur açabilir. Risk görülürse inceleyen, kart detayındaki **Güvenlik nedeniyle kapat** ile kartı, denemelerini ve fotoğraflarını yazarı dahil herkese kapatır. Kapatma uygulamadan geri alınamaz.
+
+Rolleri yalnız sunucuya erişen işletmen değiştirir. Kişinin önce daveti kabul etmiş olması gerekir. `list` tüm kullanıcıların kimliğini, rolünü ve adını yazar. Değişiklik kişinin sonraki isteğinde geçerli olur, sürmekte olan bir karar tamamlanabilir.
+
+```sh
+docker compose exec -T api python -m app.reviewers list
+docker compose exec -T api python -m app.reviewers grant <kullanıcı-kimliği>
+docker compose exec -T api python -m app.reviewers revoke <kullanıcı-kimliği>
+```
+
+**Yayına alma** · Veritabanını yedekleyin. Önce `0004` geçişini uygulayın, ardından API ile web uygulamasını birlikte güncelleyin ve inceleyenleri atayın. Geçiş, `participant` ve `reviewer` dışında bir rol bulursa hiçbir şeyi değiştirmeden durur. Eski yayındaki kartlara onay kaydı eklenmez. Pilottan önce onay kaydı olmayan yayındaki kartları kapatın.
+
+**Geri dönüş** · Yazmayı durdurun ve 4B.4 uygulamasına dönün. Yeni tabloyu ve sütunları koruyun. `0004` geri alınmayı reddeder, çünkü `closed` durumunun kalkması tehlikeli içeriği yeniden açabilir. Arşivlenen, reddedilen ve kapatılan kartlar eski uygulamada gizli kalır.
 
 ## Yerel kurulum
 
@@ -76,7 +92,7 @@ docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml exec -T api a
 
 Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca geçici veritabanı silinir. Yüklenen dosyalar API konteyneri kaldırılana kadar kalabilir. Yeniden başlatınca migration’ı tekrar çalıştırın.
 
-Tam Playwright koşusunu tek başına çalıştırın. Aynı anda süren imaj taraması veya derleme, Docker üzerinden davet üretimini bir dakikadan uzun bekletip testlerin süresini aşabilir.
+Tam Playwright koşusunu tek başına çalıştırın. Aynı anda süren imaj taraması veya derleme, Docker üzerinden davet üretimini bir dakikadan uzun bekletip testlerin süresini aşabilir. Playwright işçi sayısını çekirdek sayısına göre seçer. 8 GB bellekli bir makinede `npm run test:e2e -- --workers=2` kullanın. Bellek darken daha çok işçi 30 saniyelik sınırı aşabiliyor. İnceleme kuyruğu her koşuda uzadığı için yeni koşudan önce test ortamını sıfırlayın.
 
 `frontend/` dizininde Node.js 24 ve npm kullanın. Font aktarımını ölçmek için üretim derlemesini kullanın.
 

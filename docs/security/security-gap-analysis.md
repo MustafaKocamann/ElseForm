@@ -141,7 +141,7 @@ Kod ve test tabanı `9e49b63`. [SECURITY.md](../../SECURITY.md) için inceleme b
 | Current State | Yayın ve sahiplik süzülüyor. Fotoğraf yolu çözümlenip dizin, uzantı ve dosya denetiminden geçiyor. Mevcut test ikinci hesabın boş listesini görüyor, bu hesapla kaldırma sonrası ilk hesabın kaydını kontrol etmiyor. |
 | Expected State | Her erişim yolunda nesne ve hesap sınırı korunmalı. Bir üyenin işlemi diğerinin özel listesini etkilememeli. |
 | Evidence | [Kart sorguları](../../backend/app/services/cards.py#L49), [detay ve fotoğraf](../../backend/app/routers/cards.py#L26), [kaldırma](../../backend/app/services/bookmarks.py#L18). [Kart testi](../../backend/tests/test_cards.py#L48) bekleyen kartın üç alt yolunu, [kayıt testi](../../backend/tests/test_bookmarks.py#L27) hesap ayrımını kapsıyor. |
-| Status | **Kısmi kanıt** · yayın dışı durumların tamamı, geçersiz fotoğraf anahtarları ve hesaplar arası yazma etkisi doğrulanmadı. |
+| Status | **Kısmi kanıt** · yayın dışı durumların tamamı, geçersiz fotoğraf anahtarları ve hesaplar arası yazma etkisi doğrulanmadı. 27 Aralık 2026’da 4C, beş durumu beş kişi rolüyle detay, geçmiş ve iki fotoğraf yolunda [sınadı](../../backend/tests/test_cards.py). Kapatma rotasından sonra [aynı adresler](../../backend/tests/test_archive.py) 404 veriyor. |
 | Severity | Yüksek · katılımcılar ve içerik sahipleri |
 | Recommendation | **High** · Mevcut uçlar için oturumsuz, A ve B hesaplı parametrik erişim testleri ekle. |
 | Acceptance Criteria | Oturumsuz korumalı istekler 401 dönmeli. Mevcut modelde yayın dışı kart listelerden çıkmalı, sıradan üyeye detay, geçmiş ve fotoğraf 404 vermeli. İzinli dizin veya dosya koşulunu sağlamayan fotoğraf sunulmamalı. B’nin ekleme/kaldırması A’nın kaydını ve kişisel işaretlerini değiştirmemeli. |
@@ -173,7 +173,7 @@ Kod ve test tabanı `9e49b63`. [SECURITY.md](../../SECURITY.md) için inceleme b
 | Current State | Tekillik ve işlem içi yayın denetimi var. Üç paralel deneme aynı kaydı döndürdü. Kaydetme tekrarı ve arşiv sonrası ret testleri sıralı. |
 | Expected State | Eşzamanlı kaydetmeler de tek satır üretmeli. Yayın değişikliğiyle çakışan işlemlerde tamamlanma sırası korunmalı. |
 | Evidence | [Yayın kilidi](../../backend/app/services/cards.py#L27), [deneme](../../backend/app/services/trials.py#L11), [kaydetme](../../backend/app/services/bookmarks.py#L9), [migration](../../backend/migrations/versions/0001_core.py#L121). [Tekillik](../../backend/tests/test_migrations.py#L17), [deneme ve 409](../../backend/tests/test_trials.py#L48), [kaydetme](../../backend/tests/test_bookmarks.py#L20) ve [kayıp yanıt](../../frontend/e2e/session.spec.ts#L37) geçti. |
-| Status | **Kısmi kanıt** · eşzamanlı kaydetme doğrulanmadı. Arşiv işlemi Faz 4C kapsamı. |
+| Status | **4C’de doğrulandı** · 27 Aralık 2026, yerel PostgreSQL 17. [Paralel kaydetme](../../backend/tests/test_archive.py) tek ilişki bıraktı. Arşiv ile kaydetme ve deneme iki bağlantıyla her iki sırada sınandı. Yukarıdaki durum ve kanıt satırları ilk incelemeye aittir. |
 | Severity | Orta · kayıt bütünlüğü |
 | Recommendation | **High** · PostgreSQL’de iki bağımsız işlemle yarış testleri ekle. Arşiv yazımını veri modeli incelemesine dahil et. |
 | Acceptance Criteria | Paralel kaydetmede tek ilişki kalmalı. Aynı hesap ve UUID ile değişen içerik 409 vermeli, yeni UUID ayrı deneme oluşturmalı. Arşiv önce tamamlanırsa yeni ilişki veya deneme oluşmamalı, önceki kayıtlar korunmalı. |
@@ -237,7 +237,7 @@ Aşağıdakiler [planın](../PLAN.md) kabul noktalarıdır. Mevcut açık sayıs
 | --- | --- |
 | 4A | Davet teslimi ve cihaz iptali için GA-04–05. |
 | 4B | [Taslak izolasyonu](../client/client_architecture_spec.md#L63) ve [görsel yaşam döngüsü](../data/architecture_spec.md#L49). [SPEC §4](../SPEC.md#L105) yükleme sınırları öneri düzeyinde. Mevcut fotoğraf okuma testi yükleme kanıtı sağlamaz. |
-| 4C | [R3–R4 ve K4](../design/PRODUCT_DESIGN_SPEC.md#L184) için rol ayrımı, karar ve yayın işlemi, arşiv ile güvenlik nedeniyle kapatmanın ayrı sınanması. [Açık kararlar](../design/PRODUCT_DESIGN_SPEC.md#L202) kapsamında erişim, saklama, silme ve bildirim sorumluları belirlenmeli. |
+| 4C | Uygulandı. Rol ayrımı, karar ve yayın işlemi, arşiv ve güvenlik kapatması [kabul kanıtlarıyla](../TESTING.md#i̇nceleme-ve-arşiv--4c) sınandı. Kalıcı silme ve bildirim sorumluları pilot öncesi [açık kararlardır](../design/PRODUCT_DESIGN_SPEC.md). |
 | 4D | [Pilot sayımı](../SPEC.md#L111) ve [CardView](../data/architecture_spec.md#L54) için sabit zaman, üyelik, tekillik ve hariç tutma testleri. [Ajan belleği](../agent/memory_architecture_spec.md#L9) PoC dışında. |
 
 **Kapanış.** [Test politikasına](../TESTING.md) göre düzeltmeyi önce başarısız olan regresyonla gösterin. İlgili ID’ye sürümü, ortamı, beklenen ve gözlenen sonucu ve doğrulayan kişiyi ekleyin. [Faz 5](../PLAN.md) için eksik zorunlu kabul kanıtı veya kritik bulgu varken pilot açılmaz.

@@ -394,10 +394,11 @@ Gönderimde zorunlu metinleri kırparak denetle. İlk hatalı alana odaklan. `ar
 
 | Durum | Görünüm ve izinli işlem |
 |---|---|
-| İncelemede | Yanıt sonrası `status-pending` ve Kartlarım bağlantısı. Yetkili tam içeriği ve yazarı görür. “Onayla” veya gerekçeli “Reddet”. Belirsizlikte beklet. Kendi kartını onaylama yok. |
-| Reddedildi | Gerekçe ve “Düzeltip yeniden gönder”. Tekrar incelemeye döner. |
+| İncelemede | Yanıt sonrası `status-pending` ve Kartlarım bağlantısı. Yetkili tam içeriği ve yazarı görür. “Onayla”, gerekçeli “Reddet” veya kartı bekleten “Sonraki kart”. Kendi kartı kuyruğa gelmez. |
+| Reddedildi | Gerekçe ve “Düzeltip yeniden gönder”. Form satırın yerinde açılır. Kayıtlı fotoğraf “Fotoğrafı değiştir” ile gösterilir. Tekrar incelemeye döner. |
 | Yayında | Yerinde düzenleme yok. Arşivlemeden önce listelerden kalkacağını, geçmişin korunacağını ve yeni sonuç alınmayacağını açıkla. Önce iptal seçeneği. |
-| Arşivlendi | Akıştan ve özel listeden çıkar. Yeni kayıt ve deneme yok. Geçmiş yalnız sunucu izin verirse salt okunur. Arşiv önce tamamlandıysa “Kart arşivlendi. Notun paylaşılmadı.” Kendi gönderilmemiş notunu aynı oturumda seçilebilir tut. |
+| Arşivlendi | Akıştan ve özel listeden çıkar. Yeni kayıt ve deneme yok. Erişimi olanlara detay “Arşivlendi” etiketiyle, Kaydet ve Denedim olmadan salt okunur açılır. Arşiv önce tamamlandıysa “Kart arşivlendi. Notun paylaşılmadı.” Kendi gönderilmemiş notunu aynı oturumda seçilebilir tut. |
+| Kapatıldı | İnceleyen detayda “Güvenlik nedeniyle kapat”ı seçer, zorunlu gerekçeyi yazar ve geri alınamayacağını görür. Ardından detayın yerinde “Kart kapatıldı” başlığı odak alır. |
 
 İncelemede yinelenen kararı kilitle, başarıda sıradaki karta geç. Boş kuyrukta “İncelenecek kart yok”. Güvenlik nedeniyle kapatılan içeriği katılımcılara gösterme. Denemelerin ön incelemeden geçtiğini söyleme.
 
@@ -419,6 +420,6 @@ Next.js ilk HTML ve TanStack Query için aynı sonucu kullanır. Form React Hook
 
 - **Fikirle başla.** İlk kart önüne tur veya tanıtım koyma. Kaydı özel tut. Toplu kayıt sayısı, sohbet, hafıza, kişiselleştirme ve PoC dışı işlemler için yer ayırma.
 - **Görsel anlamı koru.** Yakındaki metin aynı bilgiyi eksiksiz veriyorsa tekrarlanan fotoğrafta `alt=""` kullan. Farklılık, adım veya notta görsele özgü bilgiyi anlatmaya yönlendir. Dosya adı veya “kart fotoğrafı” eşdeğer değildir.
-- **Karar sınırını koru.** [4B fotoğraf politikası](docs/PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar mevcut metni yetersiz bulursa en fazla 350 karakterlik boş olmayan alternatif metin gerekir. 4B.1 form veya API alanı eklemez. Arşiv okuma ve saklama politikası, güvenlik nedeniyle kapatma yolu ve bildirim süreci [ürün tasarımı §D4](docs/design/PRODUCT_DESIGN_SPEC.md) kapsamında açıktır. Yeni alan, izin veya API varsayma. Metin sınırları ve sayfalama için [SPEC §2](docs/SPEC.md) geçerlidir. Taslak depolama yöntemi öneridir.
+- **Karar sınırını koru.** [4B fotoğraf politikası](docs/PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar mevcut metni yetersiz bulursa en fazla 350 karakterlik boş olmayan alternatif metin gerekir. 4B.1 form veya API alanı eklemez. Arşiv okuma, saklama ve güvenlik kapatması [4C kararlarını](docs/PLAN.md#4c-author-decisions) izler. Denemeleri bildirme süreci [ürün tasarımı §D4](docs/design/PRODUCT_DESIGN_SPEC.md) kapsamında açıktır. Yeni alan, izin veya API varsayma. Metin sınırları ve sayfalama için [SPEC §2](docs/SPEC.md) geçerlidir. Taslak depolama yöntemi öneridir.
 - **İki temayı birlikte sına.** [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) hedefine göre klavye, ekran okuyucu, yüksek kontrast ve azaltılmış hareketi K6–K7 ile kontrol et. 320, 390, 768, 1024, 1440 CSS px ve her eşiğin iki yanında, %200 metin ve 1280 px'te %400 yakınlaştırma ile kayıp veya yatay sayfa taşması olmamalı. Renk hesabı tek başına uygunluk kanıtı sağlamaz.
 - **Kabul ölçütünü izle.** K1–K5 akış ve oturumu, K8 istek bütçesini, K9–K10 hız ve anlaşılabilirliği sınar. Pilot görüntülemesini yalnız uygun detay etkin sekmede gerçekten görünürken kaydet. Ölçüm yanıtı paylaşımı bekletmez.

@@ -135,11 +135,12 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 | Durum | Yazarın gördüğü | Diğer roller ve geçiş |
 |---|---|---|
 | İncelemede · `pending` | “Kartın incelemede. Onaylanınca Keşfet’te görünecek.” Kartlarım’a bağlantı. | Yalnız yetkili kuyruğunda incelenir. Belirsizlikte bekler. Yazar kendini onaylayamaz. |
-| Reddedildi · `rejected` | Gerekçe ve “Düzeltip yeniden gönder”. | Yeniden gönderim incelemeye döner. Akışta görünmez. |
+| Reddedildi · `rejected` | Gerekçe ve “Düzeltip yeniden gönder”. Form yerinde, kayıtlı fotoğrafla dolu açılır. | Yeniden gönderim incelemeye döner. Akışta görünmez. |
 | Yayında · `published` | Yerinde düzenleme yok. “Arşivle” öncesi listelerden kalkacağını, yeni sonuç alamayacağını ve geçmişin korunacağını açıkla. İptal önceliklidir. | İnsan onayıyla yayın zamanına göre akışa girer. |
-| Arşivlendi | Akış ve özel listeden çıkar. Yeni kayıt ve deneme yok. | Yalnız sunucu izin verirse salt okunur geçmiş. Güvenlik nedeniyle kapatma tüm katılımcı erişimini keser. |
+| Arşivlendi · `archived` | Akış ve özel listeden çıkar, Kartlarım’da kalır. Yeni kayıt ve deneme yok. | Yazar, önceki deneyenler ve inceleyenler salt okunur açar. Diğerleri erişemez. |
+| Kapatıldı · `closed` | Kart Kartlarım’dan da kalkar. | Kart, denemeleri ve fotoğrafları herkese kapanır. İnceleyen “Güvenlik nedeniyle kapat” ile gerekçe yazar ve geri alınamayacağını görür. |
 
-**İnceleme** kuyruğunda tam içerik ve yazar görünür. İnceleyen riskli gıda uygulamalarını, tehlikeli ev işlemlerini ve yanıltıcı sağlık iddialarını kontrol eder. “Onayla” veya gerekçe isteyen “Reddet” sunulur. Karar sırasında yinelenen işlemi kilitle. Başarıda sıradaki karta geç. Boşsa “İncelenecek kart yok”. Çakışmada yalnız ilgili kartı doğrula. Deneme notları ve fotoğrafları için ön inceleme güvencesi verme.
+**İnceleme** kuyruğunda tam içerik ve yazar görünür. İnceleyen riskli gıda uygulamalarını, tehlikeli ev işlemlerini ve yanıltıcı sağlık iddialarını kontrol eder. “Onayla”, gerekçe isteyen “Reddet” ve belirsiz kartı incelemede bırakan “Sonraki kart” sunulur. Fotoğraf yüklenene kadar “Onayla” kapalıdır ve nedeni yazılır. Karar sırasında yinelenen işlemi kilitle. Başarıda sıradaki karta geç. Boşsa “İncelenecek kart yok”. Çakışmada yalnız ilgili kartı doğrula. Deneme notları ve fotoğrafları için ön inceleme güvencesi verme.
 
 ### C5 · Ortak durumlar ve veri sınırları
 
@@ -199,5 +200,5 @@ Bu satırlar uygulama için test hedefidir. [Test politikası](../TESTING.md) ve
 | Görsel referanslar | [Format belgesi](design-spec.md) dosya yapısını, [DESIGN.md](../../DESIGN.md) onaylı Deneme Defteri kimliğini tanımlar. | Font dosyaları ve cihaz performansı doğrulanmadı. |
 | Dil ve gezinti | Türkçe arayüz, mevcut Food ve Life Hacks etiketleri. SPEC’teki “Kaydettiklerim” ve istemcideki “Kaydedilenler” aynı özel listedir. | Arayüzde “Kaydedilenler” kullanılır. Bu listeden açılan kart da diyalogda gösterilir. |
 | Fotoğrafa özgü bilgi | Veri sözleşmesinde ayrı alternatif metin alanı yok. Kart açıklaması veya deneme notu her görseli kendiliğinden karşılamaz. | [4B kararı](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar eşdeğerin eksik olduğunu bildirirse boş olmayan, en fazla 350 karakterlik alternatif metin zorunludur. Form ve API 4B.1 sonrasına aittir. Eşdeğer sağlanmadan ilgili içerik için AA beyanı yapılamaz. |
-| Arşiv ve güvenlik | Geçmişi kimin okuyacağını istemci belirlemez. İnceleyenin sonradan kapatma yetkisi SPEC’te var, istemci tablosunda bu işleme özel çağrı tanımlı değil. | Pilot öncesi okuma ve saklama politikası, kapatma yolu, inceleme sorumlusu ve denemeleri bildirme kanalı netleşmeli. Yeni uç nokta varsayılmadı. |
+| Arşiv ve güvenlik | Geçmişi kimin okuyacağını istemci belirlemez. Okuma, saklama ve kapatma yolu [4C’de kararlaştırıldı](../PLAN.md#4c-author-decisions) ve uygulandı. | Pilot öncesi inceleme sorumlusu ve yedeği, denemeleri bildirme kanalı ve kalıcı silme yöntemi netleşmeli. |
 | Pilot ve kalite | Hedef segment dağılımı, deneme motivasyonu ve gerçek cihaz sonuçları bilinmiyor. | K9–K10 bütçelerini ilk uygulamada sınayıp gözden geçir. Yeni analitik, izleme SDK’sı veya Lighthouse CI kurma. |

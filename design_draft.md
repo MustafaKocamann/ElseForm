@@ -287,7 +287,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. Progress is recorded in STATUS.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check and the Pillow advisory remain open in STATUS.
 
 ## 4C Overview
 
@@ -429,7 +429,7 @@ The API returns the same photo address for every submission. On `/review`, `/min
 
 Choosing a new file clears the declaration and description. Removing that file restores the stored photo with its saved declaration and description. The stored photo itself has no remove button.
 
-After 409 or 404, the correction stays visible but cannot be sent. Explain that the card may already be in review, and read the list again when the author leaves the form. After 503 or no response, the same request can be sent again.
+After 409 or 404, the correction stays visible but cannot be sent. Explain that the card may already be in review. After 503 or no response, the same request can be sent again. When the author leaves the form after any failed send, read the list again, because an earlier send may have been saved.
 
 A published card offers **Arşivle**. The dialog says that the card leaves the lists, accepts no new results and keeps its history. Cancel comes first. Archived cards that were published keep a link to their read-only detail.
 
@@ -533,7 +533,7 @@ Merge one lane at a time and record its results in `docs/STATUS.md` after the me
 
    <a id="cross-lane-tests"></a>**Cross-lane tests.** After merging lanes A and B, add approve against an old number after resubmission, a repeated decision after resubmission, the previous reason in the queue, archive against trial in both orders and a trial retry after archiving. Then repeat every access table cell for a card closed through the route.
 
-5. **Finish Kartlarım.** In `lib/queries.ts` extract the list part of `removeInaccessible` and reuse it for an `["archived", id]` marker. `visiblePage`, `syncSaved` and `refreshDetail` respect the marker, so late responses cannot restore an archived card. Closing uses the full existing cleanup. Move the shared inputs of `components/cards/CardForm.tsx` into **new** `components/cards/CardFields.tsx`. Give `components/ui/PhotoInput.tsx` a `stored` prop with the address, declaration and description, and let `lib/photo-schema.ts` require a declaration without a file. In `lib/card-schema.ts` add `correctionSchema` and the snapshot that repeats an unchanged request. In `lib/api.ts` omit `photo` when there is no file. Update the confirmation in `CardForm.tsx` so a replayed rejected or archived card shows its real status.
+5. **Finish Kartlarım.** In `lib/queries.ts` extract the list part of `removeInaccessible` and reuse it for an `["archived", id]` marker. `visiblePage`, `syncSaved` and `refreshDetail` respect the marker, so late responses cannot restore an archived card. Closing uses the full existing cleanup. Move the shared inputs of `components/cards/CardForm.tsx` into **new** `components/cards/CardFields.tsx`. Give `components/ui/PhotoInput.tsx` a `stored` prop with the address, declaration and description, and let `lib/photo-schema.ts` require a declaration without a file. In `lib/card-schema.ts` add `correctionSchema`. The submission number identifies a retry, so the form keeps no separate copy of the request. In `lib/api.ts` omit `photo` when there is no file. Update the confirmation in `CardForm.tsx` so a replayed rejected or archived card shows its real status.
 
    Add **new** `components/cards/CorrectionForm.tsx` with its own exit warning and request snapshot, and no tab draft. Extend `components/cards/MyCards.tsx` for four statuses, the reason, correction and archive, which uses the existing `Dialog` directly. Before updating a row, cancel running `["mine"]` reads, because a late page would restore the old row. Extend `tests/my-cards.test.tsx` for focus, announcements, 409, 404 and a late page. Add **new** `tests/correction-form.test.tsx` for kept, replaced and restored photos, a new photo address after resubmission, a lost response followed by approval or a second rejection, 409, 404, 503, a second row and cancelled exit.
 
