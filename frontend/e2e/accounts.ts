@@ -97,11 +97,15 @@ export async function createCard(page: Page, title: string) {
 /** Skips the pending cards that other tests left before this one. */
 export async function openInQueue(page: Page, title: string) {
   await page.goto("/review");
-  const card = page.getByRole("heading", { name: title, exact: true });
-  const skip = page.getByRole("button", { name: "Sonraki kart" });
-  while (true) {
-    await expect(skip).toBeVisible();
-    if (await card.isVisible()) return;
-    await skip.click();
-  }
+  // The queue can hold dozens of cards, so skip inside the page, one per frame.
+  await page.waitForFunction((wanted) => {
+    if (document.querySelector("article h2")?.textContent === wanted)
+      return true;
+    for (const button of document.querySelectorAll("button"))
+      if (button.textContent === "Sonraki kart") button.click();
+    return false;
+  }, title);
+  await expect(
+    page.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
 }
