@@ -177,6 +177,35 @@ def test_trial_form_limits_and_declaration():
         assert invalid.value.errors()[0]["loc"] == ("body", "photo")
 
 
+def test_multipart_line_breaks_count_once():
+    # Browsers encode each line break in a multipart text field as CRLF.
+    photo = picture()
+    for prepare, fields, limits in (
+        (
+            card_form.prepare_trial_form,
+            trial_fields(),
+            {"note": 500, "photo_alt": 350},
+        ),
+        (
+            card_form.prepare_form,
+            {
+                "request_id": str(uuid4()),
+                "category": "food",
+                "title": "t",
+                "photo_equivalent": "true",
+            },
+            {"steps": 800, "difference": 240, "materials": 300, "photo_alt": 350},
+        ),
+    ):
+        text = {key: "a\n" * (limit // 2 - 1) + "ab" for key, limit in limits.items()}
+        wire = {key: value.replace("\n", "\r\n") for key, value in text.items()}
+        form, _ = prepare(*multipart(fields | wire, photo))
+        assert {key: getattr(form, key) for key in text} == text
+        for key, value in wire.items():
+            with pytest.raises(RequestValidationError):
+                prepare(*multipart(fields | wire | {key: value + "a"}, photo))
+
+
 def test_trial_upload_access_and_limits(client, db, monkeypatch):
     seed_cards(db)
     card_id = db.scalars(select(Card.id)).first()

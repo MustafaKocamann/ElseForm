@@ -130,7 +130,8 @@ def parse(
         else:
             if name not in allowed or name in fields:
                 raise ValueError
-            fields[name] = data.decode("utf8")
+            # Browsers send line breaks as CRLF. Count each one once, as in JSON.
+            fields[name] = data.decode("utf8").replace("\r\n", "\n")
         if options:
             raise ValueError
         data.clear()
