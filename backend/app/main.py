@@ -9,7 +9,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
 from app.routers import bookmarks, cards, invites, reviews, trials
-from app.schemas import CardInput, DecisionInput, TrialPhotoInput, ValidationResponse
+from app.schemas import (
+    CardInput,
+    DecisionInput,
+    ResubmissionInput,
+    TrialPhotoInput,
+    ValidationResponse,
+)
 
 
 @asynccontextmanager
@@ -32,6 +38,10 @@ app.include_router(reviews.router)
 
 VALIDATION_FIELDS = {
     cards.create: {("body", name): name for name in (*CardInput.model_fields, "photo")},
+    cards.resubmit: {
+        ("body", name): name for name in (*ResubmissionInput.model_fields, "photo")
+    }
+    | {("path", "card_id"): "card_id"},
     trials.create: {
         ("body", "note"): "note",
         ("body", "outcome"): "outcome",

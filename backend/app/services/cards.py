@@ -1,6 +1,6 @@
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime
 
 from fastapi import HTTPException
@@ -10,7 +10,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, aliased
 
 from app.models import Bookmark, Card, Review, Trial, User
-from app.schemas import AuthorCard, CardInput, Page, Preview, TrialView
+from app.schemas import (
+    AuthorCard,
+    CardInput,
+    Page,
+    Preview,
+    ResubmissionInput,
+    TrialView,
+)
 from app.services import images
 
 
@@ -222,6 +229,63 @@ def create_card(
         if winner := replay():
             return winner, 200
         raise images.StorageError
+    except (SQLAlchemyError, images.StorageError):
+        raise HTTPException(503, "unavailable") from None
+
+
+def resubmit_card(
+    db: Session,
+    actor: int,
+    card_id: int,
+    form: ResubmissionInput,
+    photo: images.Prepared | None,
+    authenticate: Callable[[], int],
+) -> AuthorCard:
+    values = form.model_dump(exclude={"submission"}) | {
+        "submission": form.submission + 1,
+        "resubmit_photo": photo is not None,
+    }
+    if photo:
+        values["photo_sha256"] = photo.digest
+    try:
+        if authenticate() != actor:
+            raise HTTPException(401)
+        card = db.scalar(
+            select(Card)
+            .where(Card.id == card_id, Card.author_id == actor)
+            .with_for_update()
+        )
+        if card is None or card.status == "closed":
+            raise HTTPException(404)
+        if all(getattr(card, key) == value for key, value in values.items()):
+            # Read the reason after the lock, because a review may have just finished.
+            reason = db.scalar(
+                select(Review.reason).where(
+                    Review.card_id == card_id,
+                    Review.submission == card.submission,
+                    Review.decision == "rejected",
+                )
+            )
+            return author_view(card, reason)
+        if card.status != "rejected" or card.submission != form.submission:
+            raise HTTPException(409)
+        with closing(images.store(db, photo)) if photo else nullcontext() as created:
+            try:
+                if created:
+                    # Maintenance removes the replaced file after the commit.
+                    values["photo_key"] = created.key_for(db)
+                for key, value in values.items():
+                    setattr(card, key, value)
+                card.status = "pending"
+                db.flush()
+                result = author_view(card)
+            except (SQLAlchemyError, images.StorageError):
+                if created:
+                    rollback_photo(db, created)
+                raise
+            # An uncertain commit must leave the file for reconciliation.
+            db.commit()
+            return result
     except (SQLAlchemyError, images.StorageError):
         raise HTTPException(503, "unavailable") from None
 

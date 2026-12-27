@@ -8,12 +8,12 @@ from threading import BoundedSemaphore
 from anyio import CancelScope
 from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from python_multipart import MultipartParser
 from python_multipart.exceptions import MultipartParseError
 from starlette.concurrency import run_in_threadpool
 
-from app.schemas import CardInput, TrialPhotoInput
+from app.schemas import CardInput, ResubmissionInput, TrialPhotoInput
 from app.services import images
 
 MAX_BODY = 5_100_000
@@ -77,7 +77,7 @@ def parameters(header: str, expected: str | None = None) -> dict[str, str]:
 
 def parse(
     content_types: list[str], body: bytes, allowed: Collection[str]
-) -> tuple[dict[str, str], bytes]:
+) -> tuple[dict[str, str], bytes | None]:
     (content_type,) = content_types
     params = parameters(content_type, "multipart/form-data")
     boundary = params["boundary"]
@@ -158,8 +158,6 @@ def parse(
     parser.finalize()
     if not complete:
         raise ValueError
-    if photo is None:
-        raise invalid("photo", "missing")
     return fields, photo
 
 
@@ -175,13 +173,33 @@ def prepare_trial_form(
     return _prepare(TrialPhotoInput, content_types, body)
 
 
+def prepare_resubmission(
+    content_types: list[str], body: bytes
+) -> tuple[ResubmissionInput, images.Prepared | None]:
+    fields, photo = _read(ResubmissionInput, content_types, body)
+    form = _validate(ResubmissionInput, fields)
+    return form, _decode(photo) if photo is not None else None
+
+
 def _prepare[T: (CardInput, TrialPhotoInput)](
     model: type[T], content_types: list[str], body: bytes
 ) -> tuple[T, images.Prepared]:
+    fields, photo = _read(model, content_types, body)
+    if photo is None:
+        raise invalid("photo", "missing")
+    return _validate(model, fields), _decode(photo)
+
+
+def _read(
+    model: type[BaseModel], content_types: list[str], body: bytes
+) -> tuple[dict[str, str], bytes | None]:
     try:
-        fields, photo = parse(content_types, body, model.model_fields.keys())
+        return parse(content_types, body, model.model_fields.keys())
     except (ValueError, KeyError, MultipartParseError):
         raise invalid() from None
+
+
+def _validate[T: BaseModel](model: type[T], fields: dict[str, str]) -> T:
     for key, value in list(fields.items()):
         if "\x00" in value:
             raise invalid(key)
@@ -194,13 +212,14 @@ def _prepare[T: (CardInput, TrialPhotoInput)](
         raise invalid("photo_equivalent")
     if fields.get("photo_equivalent") == "false" and "photo_alt" not in fields:
         raise invalid("photo_alt", "missing")
-    if "minutes" in fields:
-        digits = fields["minutes"].strip()
-        if not re.fullmatch("[0-9]+", digits):
-            raise invalid("minutes")
-        fields["minutes"] = digits.lstrip("0") or "0"
+    for key in ("minutes", "submission"):
+        if key in fields:
+            digits = fields[key].strip()
+            if not re.fullmatch("[0-9]+", digits):
+                raise invalid(key)
+            fields[key] = digits.lstrip("0") or "0"
     try:
-        form = model.model_validate(fields)
+        return model.model_validate(fields)
     except ValidationError as exc:
         raise RequestValidationError(
             [
@@ -208,8 +227,11 @@ def _prepare[T: (CardInput, TrialPhotoInput)](
                 for e in exc.errors(include_input=False)
             ]
         ) from None
+
+
+def _decode(photo: bytes) -> images.Prepared:
     try:
-        return form, images.prepare(io.BytesIO(photo))
+        return images.prepare(io.BytesIO(photo))
     except images.InvalidImage:
         raise invalid("photo") from None
     except images.TooLarge:

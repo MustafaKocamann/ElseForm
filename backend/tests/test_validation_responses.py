@@ -461,3 +461,77 @@ def test_review_openapi(client):
             )
         else:
             assert "requestBody" not in operation
+
+
+def test_resubmission_never_echoes_input(client, db, caplog):
+    login(client, db)
+    marker, filename, payload = (uuid4().hex for _ in range(3))
+    markers = (
+        marker,
+        filename,
+        payload,
+        client.headers["X-CSRF-Token"],
+        *client.cookies.values(),
+    )
+    form = {
+        "submission": "1",
+        "category": "food",
+        "title": marker,
+        "difference": marker,
+        "steps": marker,
+        "photo_equivalent": "true",
+    }
+    files = {"photo": (filename, payload.encode(), "image/webp")}
+    url = "/api/cards/1/resubmit"
+    for changes, expected in (
+        ({}, {"photo": "invalid"}),
+        ({"title": marker.ljust(81, "a")}, {"title": "too_long"}),
+        ({"submission": marker}, {"submission": "invalid"}),
+        ({"photo_equivalent": marker}, {"photo_equivalent": "invalid"}),
+        ({"photo_equivalent": "false"}, {"photo_alt": "required"}),
+        ({marker: marker}, {"request": "invalid"}),
+    ):
+        check_error(
+            client.post(url, data=form | changes, files=files), expected, *markers
+        )
+    check_error(client.post(url, json=form), {"request": "invalid"}, *markers)
+    check_error(
+        client.post(f"/api/cards/{marker}/resubmit", data=form, files=files),
+        {"card_id": "invalid"},
+        *markers,
+    )
+    for secret in markers:
+        assert secret not in caplog.text
+
+
+def test_resubmission_openapi(client):
+    schema = client.get("/openapi.json").json()["paths"]
+    operation = schema["/api/cards/{card_id}/resubmit"]["post"]
+    create = schema["/api/cards"]["post"]
+    body, original = (
+        item["requestBody"]["content"]["multipart/form-data"]["schema"]
+        for item in (operation, create)
+    )
+    # Only the identity of the request and the optional photo differ.
+    assert set(body["required"]) == set(original["required"]) - {
+        "photo",
+        "request_id",
+    } | {"submission"}
+    assert set(body["properties"]) == set(original["properties"]) - {"request_id"} | {
+        "submission"
+    }
+    assert body["properties"]["photo"]["format"] == "binary"
+    assert body["then"]["required"] == ["photo_alt"]
+    required = {(p["in"], p["name"]) for p in operation["parameters"] if p["required"]}
+    assert required == {
+        ("cookie", "elseform"),
+        ("header", "Origin"),
+        ("header", "X-CSRF-Token"),
+        ("path", "card_id"),
+    }
+    responses = operation["responses"]
+    assert set(responses) == set(create["responses"]) - {"201"}
+    for status, model in (("200", "AuthorCard"), ("422", "ValidationResponse")):
+        assert responses[status]["content"]["application/json"]["schema"] == {
+            "$ref": "#/components/schemas/" + model
+        }

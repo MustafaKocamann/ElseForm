@@ -3,12 +3,13 @@ from typing import BinaryIO
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
 from app.auth import Actor, Database, authenticated
 from app.models import Bookmark, Trial, User
-from app.routers.card_form import prepare_form, upload
+from app.routers.card_form import prepare_form, prepare_resubmission, upload
 from app.schemas import (
     AuthorCard,
     CardInput,
@@ -16,6 +17,7 @@ from app.schemas import (
     Detail,
     Page,
     Preview,
+    ResubmissionInput,
     TrialPhotoInput,
     TrialView,
     ValidationResponse,
@@ -29,6 +31,7 @@ from app.services.cards import (
     photo_readable,
     preview,
     readable,
+    resubmit_card,
     trials,
 )
 
@@ -150,7 +153,11 @@ def auth_parameters(*, write: bool):
     ]
 
 
-def upload_schema(model: type[CardInput] | type[TrialPhotoInput]):
+def upload_schema(
+    model: type[CardInput] | type[TrialPhotoInput] | type[ResubmissionInput],
+    *,
+    photo_required: bool = True,
+):
     fields = model.model_json_schema()
     fields["properties"]["photo"] = {
         "type": "string",
@@ -161,7 +168,8 @@ def upload_schema(model: type[CardInput] | type[TrialPhotoInput]):
         "type": "string",
         "enum": ["true", "false"],
     }
-    fields["required"].append("photo")
+    if photo_required:
+        fields["required"].append("photo")
     fields["if"] = {"properties": {"photo_equivalent": {"const": "false"}}}
     fields["then"] = {
         "required": ["photo_alt"],
@@ -217,3 +225,30 @@ async def create(
 
     view, response.status_code = await upload(request, submit)
     return view
+
+
+@router.post(
+    "/{card_id}/resubmit",
+    openapi_extra=upload_schema(ResubmissionInput, photo_required=False),
+    responses=upload_responses(),
+)
+async def resubmit(
+    card_id: int, request: Request, response: Response, db: Database, actor: Actor
+) -> AuthorCard:
+    try:
+        await run_in_threadpool(db.rollback)
+    except SQLAlchemyError:
+        raise HTTPException(503, "unavailable") from None
+
+    def submit(content_types: list[str], body: bytes):
+        form, photo = prepare_resubmission(content_types, body)
+        return resubmit_card(
+            db,
+            actor,
+            card_id,
+            form,
+            photo,
+            lambda: authenticated(request, response, db),
+        )
+
+    return await upload(request, submit)

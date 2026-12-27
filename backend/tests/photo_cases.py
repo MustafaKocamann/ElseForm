@@ -175,6 +175,129 @@ class Storage(unittest.TestCase):
             with im.open_photo(self.db.get_one(Card, view.id).photo_key) as photo:
                 self.assertEqual(photo.read(), self.photo.data)
 
+    def rejected_card(self):
+        with closing(im.store(self.db, self.photo)) as created:
+            card = self.card(created.key_for(self.db))
+            card.status = "rejected"
+            card.photo_sha256 = self.photo.digest
+            card.photo_equivalent = True
+            self.db.add(card)
+            self.db.commit()
+        return card
+
+    def resubmit(self, db, card_id, photo, title="new"):
+        from app.schemas import ResubmissionInput
+        from app.services.cards import resubmit_card
+
+        db.execute(text("SET LOCAL statement_timeout='15s'"))
+        form = ResubmissionInput(
+            submission=1,
+            category="food",
+            title=title,
+            difference="b",
+            steps="c",
+            photo_equivalent=False,
+            photo_alt="new photo",
+        )
+        return resubmit_card(db, self.author, card_id, form, photo, lambda: self.author)
+
+    def assert_resubmitted(self, card, old, photo):
+        self.db.refresh(card)
+        self.assertEqual((card.status, card.submission), ("pending", 2))
+        self.assertTrue(card.resubmit_photo)
+        self.assertEqual(card.photo_sha256, photo.digest)
+        self.assertNotEqual(card.photo_key, old)
+        with im.open_photo(card.photo_key) as opened:
+            self.assertEqual(opened.read(), photo.data)
+
+    def test_resubmission_replaces_the_photo(self):
+        card, red = self.rejected_card(), prepare("red")
+        old = card.photo_key
+        with Session(engine) as db:
+            view = self.resubmit(db, card.id, red)
+        self.assertEqual((view.status, view.submission), ("pending", 2))
+        self.assert_resubmitted(card, old, red)
+        with Session(engine) as db:
+            self.assertEqual(self.resubmit(db, card.id, red), view)
+        for photo in (self.photo, None):
+            with Session(engine) as db, self.assertRaises(HTTPException) as error:
+                self.resubmit(db, card.id, photo)
+            self.assertEqual(error.exception.status_code, 409)
+        # The replaced file stays until maintenance removes it.
+        self.assertTrue((self.root / old).exists())
+        self.assertEqual(self.sweep(), (1, 0))
+        self.assertFalse((self.root / old).exists())
+        self.assert_resubmitted(card, old, red)
+        self.assertEqual(self.sweep(), (0, 0))
+
+    def test_resubmission_races(self):
+        for conflict in (False, True):
+            card, red = self.rejected_card(), prepare("red")
+            old = card.photo_key
+            ready = threading.Barrier(2, timeout=10)
+
+            def submit(photo, ready=ready, card_id=card.id):
+                with Session(engine) as db:
+                    ready.wait()
+                    try:
+                        return self.resubmit(db, card_id, photo).submission
+                    except HTTPException as exc:
+                        return exc.status_code
+
+            other = prepare("green") if conflict else red
+            with ThreadPoolExecutor(2) as pool:
+                results = list(pool.map(submit, (red, other)))
+            self.assertCountEqual(results, [2, 409 if conflict else 2])
+            winner = other if results[0] == 409 else red
+            self.assert_resubmitted(card, old, winner)
+            # The waiting request never writes a file, so only the old one is left.
+            self.assertEqual(self.sweep(), (1, 0))
+
+    def test_resubmission_failure_outcomes(self):
+        for failure in ("store", "write", "discard", "before_commit", "after_commit"):
+            card, red = self.rejected_card(), prepare("red")
+            old = card.photo_key
+            with Session(engine) as db, ExitStack() as faults:
+                if failure == "store":
+                    faults.enter_context(
+                        patch.object(im, "_publish", side_effect=OSError)
+                    )
+                elif failure in ("write", "discard"):
+
+                    @event.listens_for(db.connection(), "before_cursor_execute")
+                    def fail(conn, cursor, statement, params, context, many):
+                        if context.isupdate:
+                            raise SQLAlchemyError()
+
+                else:
+                    commit = db.commit
+
+                    def uncertain(failure=failure, commit=commit):
+                        if failure == "after_commit":
+                            commit()
+                        raise SQLAlchemyError()
+
+                    faults.enter_context(patch.object(db, "commit", uncertain))
+                if failure == "discard":
+                    faults.enter_context(
+                        patch.object(im, "discard_unbound", return_value=False)
+                    )
+                with self.assertRaises(HTTPException) as error:
+                    self.resubmit(db, card.id, red)
+                self.assertEqual(error.exception.status_code, 503)
+            self.db.refresh(card)
+            if failure == "after_commit":
+                self.assert_resubmitted(card, old, red)
+            else:
+                self.assertEqual((card.status, card.submission), ("rejected", 1))
+                self.assertEqual((card.photo_key, card.title), (old, "t"))
+                self.assertTrue((self.root / old).exists())
+            with Session(engine) as db:
+                self.resubmit(db, card.id, red)
+            self.assert_resubmitted(card, old, red)
+            orphans = int(failure in ("discard", "before_commit"))
+            self.assertEqual(self.sweep(), (1 + orphans, 0))
+
     def published_card(self):
         card = self.card("legacy.webp")
         card.status = "published"
