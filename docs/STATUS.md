@@ -1,20 +1,32 @@
 # ElseForm — Proje durumu
 
-**23 Aral?k 2026 ? 4B.4 ? 4/5**
+**27 Aralık 2026 · 4B.4 · 5/5 · Yerel uygulama tamamlandı**
 
-/cards/new ve /mine a??ld?. CardForm, card-schema, MyCards, gezinme ve DESIGN.md oturuma ba?l? kurtarmay? ve bekleyen kart? destekliyor. ?nceleme sonras? ilk okumaya dek alanlar kapal?, bo? formda kay?p uyar?s? yok. 15 hedefli test, tip ve bi?im kontrol? ge?ti. Chromium?da 9 kart senaryosu ve 19 eri?ilebilirlik ve d?zen testi ge?ti. S?rada toplu do?rulama ve belgeler var. Pillow engeli s?r?yor.
+[4B.4 planının](PLAN.md#4b4--forms-and-my-cards) beş adımı `phase-4b2/card-creation` dalında uygulandı. README, SECURITY, PLAN, taslak, istemci ve [test belgesi](TESTING.md#formlar-ve-kartlarım--4b4) koda göre eşitlendi. Bu dosyadaki 1/5–4/5 kayıtlarının bozulan Türkçe karakterleri onarıldı.
 
-**23 Aral?k 2026 ? 4B.4 ? 3/5**
+- **İnceleme** · Bağımsız inceleme Blocker veya hesaplar arası sızıntı bulmadı. 3 Major ve 3 Nit giderildi, ikinci incelemede kapandı. Her davranış hatası önce başarısız testle üretildi.
+- **Backend düzeltmesi · `8b51065`** · Tarayıcı multipart metindeki satır sonunu CRLF yapıyor, API bunu iki karakter sayıp sınırdaki çok satırlı metni 422 ile reddediyordu. `card_form.py` artık doğrulamadan önce LF’ye çeviriyor. Plan backend değişikliği öngörmüyordu. Şema, sınır ve rota değişmedi.
+- **Form düzeltmeleri · `624eb62`, `a777abb`** · Deneme formu düzenleme sırasında odağı ilk hataya taşımıyor. Fotoğraflı denemede belirsiz sonuç çıkış uyarısında yazıyor. Kart onayı odağı koruyor ve inceleme sürecini açıklıyor. `/cards/new` yeniden deneme bağlantısındaki lint hatası giderildi.
+- **Test ortamı · `635bfa3`** · Yalnız `compose.e2e.yaml` içinde Python önbelleği açıldı. Davet üretimi 6–8 saniyeden ortanca 2,5 saniyeye indi. Süre sınırları ve üretim imajı değişmedi.
+- **Doğrulama** · Vitest 107/107, pytest 46/46, CI testleri 5/5, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, imaj derlemeleri ve Alembic geçti. npm audit ve Gitleaks temiz. Trivy iki imajda HIGH veya CRITICAL bulmadı.
+- **Chromium** · İlk tam koşu 65/65. Düzeltmelerden sonra iki koşu 64/65 ve 62/65 kaldı. Kalan testler farklıydı ve hepsi 30 saniyeyi aştı. API günlüğünde davet üretimi sırasında 72–96 saniyelik duraklamalar görüldü. Bunlar aynı anda süren Trivy işlemleriyle çakışıyor. Başka iş yokken aynı sınırlarla son tam koşu **65/65, 2,4 dakikada** geçti.
+- **Açık** · Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor, yamalı sürüm yok. Gerçek ekran okuyucu kontrolleri yapılmadı. Kalıcı veritabanı değişmedi, push yapılmadı. Sırada ekran okuyucu kontrolleri ve [4C](PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) için ayrı High EGM planı var.
 
-PhotoInput, photo-schema, TrialForm, TrialList ve kart g?rselleri eri?ilebilir foto?raf ve ayn? istekle tekrar denemeyi destekliyor. compose.e2e.yaml yaln?z ?rnekleri salt okunur ba?layarak test y?klemelerine izin veriyor. Ba??ms?z inceleme sonras? ??k?? ve g?rsel hata durumu d?zeltildi. 31 test, hedefli lint, tip kontrol? ve iki ta??ma i?in Chromium tekrar senaryolar? ge?ti. S?rada Payla? ve Kartlar?m var. Pillow engeli s?r?yor.
+**23 Aralık 2026 · 4B.4 · 4/5**
 
-**23 Aral?k 2026 ? 4B.4 ? 2/5**
+/cards/new ve /mine açıldı. CardForm, card-schema, MyCards, gezinme ve DESIGN.md oturuma bağlı kurtarmayı ve bekleyen kartı destekliyor. İnceleme sonrası ilk okumaya dek alanlar kapalı, boş formda kayıp uyarısı yok. 15 hedefli test, tip ve biçim kontrolü geçti. Chromium’da 9 kart senaryosu ve 19 erişilebilirlik ve düzen testi geçti. Sırada toplu doğrulama ve belgeler var. Pillow engeli sürüyor.
 
-frontend/lib/card-draft.ts, session.ts, query-client.ts, Providers ve InviteGate oturuma ba?l? metin saklama, ge?mi? d?n??? ve temizleme denetimi sa?l?yor. Ba??ms?z incelemede bulunan ge? davet yan?t? ve do?rulama sorunlar? giderildi. 28 test, kapsam lint ve bi?im ge?ti. Chromium toplu ko?uda. S?rada foto?rafl? deneme var.
+**23 Aralık 2026 · 4B.4 · 3/5**
 
-**23 Aral?k 2026 ? 4B.4 ? 1/5**
+PhotoInput, photo-schema, TrialForm, TrialList ve kart görselleri erişilebilir fotoğraf ve aynı istekle tekrar denemeyi destekliyor. compose.e2e.yaml yalnız örnekleri salt okunur bağlayarak test yüklemelerine izin veriyor. Bağımsız inceleme sonrası çıkış ve görsel hata durumu düzeltildi. 31 test, hedefli lint, tip kontrolü ve iki taşıma için Chromium tekrar senaryoları geçti. Sırada Paylaş ve Kartlarım var. Pillow engeli sürüyor.
 
-Kullan?c? g?ncel plan? onaylad?. frontend/lib/api.ts, types.ts ve queries.ts ?zel kartlar? ve foto?raf alanlar?n? ay?r?yor. TrialForm metin tipleri ve test ?rnekleri uyarland?. 40 test, ba??ms?z inceleme sonras? lint d?zeltmesi, 11 API testi ve index TypeScript denetimi ge?ti. S?rada oturum ve taslak var. Pillow denetimi son a?amada tekrarlanacak.
+**23 Aralık 2026 · 4B.4 · 2/5**
+
+frontend/lib/card-draft.ts, session.ts, query-client.ts, Providers ve InviteGate oturuma bağlı metin saklama, geçmiş dönüşü ve temizleme denetimi sağlıyor. Bağımsız incelemede bulunan geç davet yanıtı ve doğrulama sorunları giderildi. 28 test, kapsam lint ve biçim geçti. Chromium toplu koşuda. Sırada fotoğraflı deneme var.
+
+**23 Aralık 2026 · 4B.4 · 1/5**
+
+Kullanıcı güncel planı onayladı. frontend/lib/api.ts, types.ts ve queries.ts özel kartları ve fotoğraf alanlarını ayırıyor. TrialForm metin tipleri ve test örnekleri uyarlandı. 40 test, bağımsız inceleme sonrası lint düzeltmesi, 11 API testi ve index TypeScript denetimi geçti. Sırada oturum ve taslak var. Pillow denetimi son aşamada tekrarlanacak.
 
 **23 Aralık 2026 · 4B.4 Resolve tamamlandı**
 

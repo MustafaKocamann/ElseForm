@@ -163,7 +163,7 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-22
-- **Status** Goldfish review complete. The author approved the [Resolve edits](docs/reviews/4b4/goldfish_review_report.md) on 2026-12-23. Implementation awaits final approval.
+- **Status** The author approved the [Resolve edits](docs/reviews/4b4/goldfish_review_report.md) and the final technical plan on 2026-12-23. [Phase 4C](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) retains human review, rejection, resubmission, publication and archiving. See [verification status](docs/STATUS.md) and [screen reader checks](docs/TESTING.md#formlar-ve-kartlarım--4b4).
 
 ## Overview
 
@@ -277,4 +277,6 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 5. **Verify and document.** Run frontend lint, format, type checks, Vitest, build and Chromium using [package.json](frontend/package.json). Run the remaining [CI checks](.github/workflows/ci.yml) including the dependency audit. Record actual screen reader results for equivalent, unique and missing images separately in `docs/TESTING.md` alongside the automated coverage. Mark unperformed checks explicitly. In `README.md` describe the two routes and recovery limits. Update `docs/client/client_architecture_spec.md` with implemented storage and retry behavior and `SECURITY.md` with the login boundary and cleanup limitations. In `docs/PLAN.md` record the approved design and remaining 4C scope. Keep `./design_draft.md` at the repository root aligned with review decisions.
 
-No backend, database, agent, package, configuration or deletion changes are planned.
+**Test environment adjustment.** The previous [E2E configuration](compose.e2e.yaml) pointed uploads at a read-only fixture directory. The test API now mounts the two seed photos individually as read-only files and writes uploads under `/app/photos/v1` in its own container. This keeps the development photo volume separate. Production configuration, dependencies, database and agent behavior are unchanged.
+
+**Review correction, 2026-12-27.** Browsers encode each line break in a multipart text field as CRLF. The API counted two characters, so multi-line text at the approved limit was rejected with 422. The shared form parser now converts CRLF to LF before validation, as the JSON route already receives it. This is the only backend change in 4B.4. Limits, schema and routes are unchanged.

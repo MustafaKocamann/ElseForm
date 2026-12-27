@@ -33,6 +33,26 @@ Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kol
 | Gizlilik ve okuma | `test_validation_responses.py` güvenli hata alanlarını ve OpenAPI’yi, `test_cards.py` iki sayfayı, yanlış kartı, eski fotoğrafı, yayın kaybını ve akışın kapanmasını sınar. |
 | Yarış ve kalıcılık | `test_photo_persistence.py` Docker içinde `photo_cases.py` çalıştırır. Eşzamanlı yazma, arşivleme kilidi, belirsiz işlem ve bakım sonrasında dosya ve satırları karşılaştırır. Gerçek HTTP isteklerinde rota değişikliği, farklı hesap, üst veri ve API yeniden oluşturulduktan sonra aynı URL ile tekrar doğrulanır. |
 
+### Formlar ve Kartlarım · 4B.4
+
+[4B.4 planındaki](PLAN.md#4b4--forms-and-my-cards) K4 ve K5 senaryoları için [izole web ortamını](../README.md#web) kullan. Test kapsamı ve gerçekleşen koşu sonuçları ayrı tutulur. Son koşular [proje durumunda](STATUS.md) yer alır.
+
+| Kontrol | Otomatik kapsam |
+|---|---|
+| Kart ve deneme gönderimi | Vitest ile alan sınırları, dosya seçimi, önizleme temizliği ve tekrar kimliği. Playwright ile [kartın özel görünürlüğü](../frontend/e2e/card-creation.spec.ts), [denemelerde JSON ve multipart tekrarı](../frontend/e2e/trials.spec.ts) ve odak dönüşü. |
+| Taslak ve hesap değişimi | [Depolama testleri](../frontend/tests/card-draft.test.ts) ile bozuk kayıt, eski sahip ve erişim hataları. [Oturum testleri](../frontend/e2e/session.spec.ts) ile davet, geçmişe dönüş ve geciken yanıtlar. |
+| Erişilebilirlik | [Fotoğraf testleri](../frontend/tests/photo-input.test.tsx) ile alternatif metin ve yükleme hatası. [Klavye ve axe](../frontend/e2e/accessibility.spec.ts) ile form alanları, [dar ekran](../frontend/e2e/responsive.spec.ts) ile yerleşim. |
+
+**Manuel ekran okuyucu kontrolü · 23 Aralık 2026**
+
+Aşağıdaki kontroller için gerçek ekran okuyucu oturumu yapılmadı. DOM ve axe kontrolleri seslendirilen içeriği doğrulamaz. Uygularken tarayıcı, ekran okuyucu, sürüm, commit ve duyulan metni her satıra kaydet.
+
+| Durum | Beklenen davranış | Gözlenen sonuç |
+|---|---|---|
+| Bilgiyi tekrarlayan fotoğraf | Görsel atlanır. Kart başlığı bağlantıda bir kez okunur. | Çalıştırılmadı |
+| Yalnız fotoğrafta bulunan bilgi | Açıklama kartta ve denemede duyulur. Kart bağlantısı tek odak durağıdır. | Çalıştırılmadı |
+| Yüklenemeyen fotoğraf | Hata metni ve varsa benzersiz açıklama okunur. Başlık ve eylemler erişilebilir kalır. | Çalıştırılmadı |
+
 ## Pilot sayımı
 
 Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıcı, 10 farklı bağımsız deneyen ve 5 farklı kart birlikte yeterlidir. Her eşiğin bir altını ayrı test et. Yazarın kendi denemesi, test hesapları ve bitiş anındaki kayıtlar sayılmaz.

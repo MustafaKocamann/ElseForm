@@ -1,6 +1,6 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 10 · 22 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
+**Revizyon 11 · 27 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
 PoC’nin ana akışında katılımcı kendi kartını oluşturmadan başkasının fikrini bulur ve daha sonra aynı kartta deneyimini paylaşır. Her yeni aşamada bu akışı koru.
 
@@ -553,7 +553,7 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-22
-- **Status** Goldfish review complete. The author approved the [Resolve edits](reviews/4b4/goldfish_review_report.md) on 2026-12-23. Implementation awaits final approval.
+- **Status** The author approved the [Resolve edits](reviews/4b4/goldfish_review_report.md) and the final technical plan on 2026-12-23. [Phase 4C](PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) retains human review, rejection, resubmission, publication and archiving. See [verification status](STATUS.md) and [screen reader checks](TESTING.md#formlar-ve-kartlarım--4b4).
 
 ##### Overview
 
@@ -667,7 +667,9 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 5. **Verify and document.** Run frontend lint, format, type checks, Vitest, build and Chromium using [package.json](../frontend/package.json). Run the remaining [CI checks](../.github/workflows/ci.yml) including the dependency audit. Record actual screen reader results for equivalent, unique and missing images separately in `docs/TESTING.md` alongside the automated coverage. Mark unperformed checks explicitly. In `README.md` describe the two routes and recovery limits. Update `docs/client/client_architecture_spec.md` with implemented storage and retry behavior and `SECURITY.md` with the login boundary and cleanup limitations. In `docs/PLAN.md` record the approved design and remaining 4C scope. Keep `./design_draft.md` at the repository root aligned with review decisions.
 
-No backend, database, agent, package, configuration or deletion changes are planned.
+**Test environment adjustment.** The previous [E2E configuration](../compose.e2e.yaml) pointed uploads at a read-only fixture directory. The test API now mounts the two seed photos individually as read-only files and writes uploads under `/app/photos/v1` in its own container. This keeps the development photo volume separate. Production configuration, dependencies, database and agent behavior are unchanged.
+
+**Review correction, 2026-12-27.** Browsers encode each line break in a multipart text field as CRLF. The API counted two characters, so multi-line text at the approved limit was rejected with 422. The shared form parser now converts CRLF to LF before validation, as the JSON route already receives it. This is the only backend change in 4B.4. Limits, schema and routes are unchanged.
 
 #### 4B genel dosya ve bitiş kapsamı
 
@@ -679,8 +681,8 @@ No backend, database, agent, package, configuration or deletion changes are plan
 | Değiştir · 4B.1 | `backend/app/config.py`, `backend/app/routers/cards.py`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/tests/test_cards.py`, `compose.yaml`, `compose.e2e.yaml`, `backend/Dockerfile` |
 | Oluştur · 4B.1 | `backend/app/services/images.py`, `backend/tests/test_images.py`, `backend/tests/photo_cases.py`, `backend/tests/test_photo_persistence.py` |
 | Oluştur · Form ve liste | `frontend/app/cards/new/page.tsx`, `frontend/app/mine/page.tsx`, `frontend/components/cards/CardForm.tsx`, `frontend/components/cards/MyCards.tsx`, `frontend/components/ui/PhotoInput.tsx` |
-| Oluştur · Doğrulama ve taslak | `frontend/lib/card-schema.ts`, `frontend/lib/card-draft.ts` |
-| Oluştur · Testler | `frontend/tests/card-form.test.tsx`, `frontend/tests/card-draft.test.tsx`, `frontend/e2e/card-creation.spec.ts` |
+| Oluştur · Doğrulama ve taslak | `frontend/lib/card-schema.ts`, `frontend/lib/card-draft.ts`, `frontend/lib/photo-schema.ts` |
+| Oluştur · Testler | `frontend/tests/card-form.test.tsx`, `frontend/tests/card-draft.test.ts`, `frontend/tests/photo-input.test.tsx`, `frontend/tests/my-cards.test.tsx`, `frontend/e2e/card-creation.spec.ts` |
 
 **Bitiş ve test.** K4–K5 için kartta tek zorunlu, denemede tek isteğe bağlı fotoğrafı sına. Sunucu dosyanın gerçek türünü ve boyutunu kontrol etmeli, konum bilgisini silmeli ve sahipsiz nesneleri temizlemeli. Hatalı yüklemede metin korunmalı. Yenilemede aynı oturumun taslak metni geri gelmeli ve fotoğraf yeniden istenmeli. Kart gönderimi inceleme durumuyla bitmeli.
 

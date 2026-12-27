@@ -1,6 +1,14 @@
 # ElseForm
 
-[Faz 3](docs/PLAN.md) ile davetli katılımcı Keşfet’te kart bulabilir, özel listesine kaydedebilir ve aynı kartta deneme paylaşabilir. 4B.2 ile API tek fotoğraflı kart gönderimini destekler. Form ekranı ve inceleme sonraki paketlerdedir. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+Davetli katılımcılar Keşfet’te kart bulabilir, özel listelerine kaydedebilir ve bir sonucu kısa notla paylaşabilir. Denemeye fotoğraf eklemek isteğe bağlıdır. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+
+## Kart paylaşımı ve taslaklar
+
+**Paylaş** (`/cards/new`) ile tek fotoğraflı bir kart gönderin. Fotoğraftaki bilgiler metinde yoksa en fazla 350 karakterle açıklayın. **Kartlarım** (`/mine`) gönderilerinizi en yeniden başlayarak gösterir. İncelemedeki kartı ve fotoğrafını yalnız siz görebilirsiniz. Kart yayımlanana kadar Keşfet’te veya genel detay sayfasında görünmez. İnsan incelemesi ve yayın akışı [4C kapsamındadır](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv).
+
+Tarayıcı izin verirse aynı sekmede ve aynı oturumda bir kartın metnini, kategorisini ve süresini geri getirir. Sayfayı yeniden açtığınızda fotoğrafı seçip açıklama sorusunu tekrar yanıtlayın. Gönderilmemiş deneme notu taslak olarak saklanmaz. Depolama engelliyse formdan ayrılınca son değişiklikleri kaybedebilirsiniz. Silme başarısızsa önceki metin aynı oturumda geri gelebilir.
+
+Gönderim yanıtı kaybolursa açık formdaki bilgileri değiştirmeden tekrar deneyin. Sayfa yeniden açılmışsa tekrar göndermeden önce **Kartlarım**’ı kontrol edin. Taslak eski gönderimin kimliğini veya dosyasını saklamaz.
 
 ## Yerel kurulum
 
@@ -57,7 +65,7 @@ Windows’ta pytest ortak geçici dizini için `WinError 5` alırsanız PowerShe
 
 ### Web
 
-Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Testler normal kurulumdaki veritabanına bağlanmaz. Yalnız test API’si sentetik kartları ve görselleri salt okunur bağlar.
+Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Test API’si iki örnek WebP dosyasını salt okunur bağlar. Gerçek yüklemeleri sınamak için `/app/photos/v1` test konteynerinin yazılabilir katmanında kalır. Normal kurulumun veritabanı ve fotoğraf volume’u kullanılmaz.
 
 Farklı bir Compose proje adı kullanırsanız Playwright’ı çalıştırdığınız kabukta `ELSEFORM_E2E_API_CONTAINER` değerini aynı test ortamının API konteyner adına ayarlayın. Davet üretimi varsayılan olarak `elseform-e2e-api-1` içinde çalışır.
 
@@ -66,7 +74,9 @@ docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml up --build -d
 docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml exec -T api alembic upgrade head
 ```
 
-Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca test verileri silinir. Yeniden başlatınca migration’ı tekrar çalıştırın.
+Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca geçici veritabanı silinir. Yüklenen dosyalar API konteyneri kaldırılana kadar kalabilir. Yeniden başlatınca migration’ı tekrar çalıştırın.
+
+Tam Playwright koşusunu tek başına çalıştırın. Aynı anda süren imaj taraması veya derleme, Docker üzerinden davet üretimini bir dakikadan uzun bekletip testlerin süresini aşabilir.
 
 `frontend/` dizininde Node.js 24 ve npm kullanın. Font aktarımını ölçmek için üretim derlemesini kullanın.
 
