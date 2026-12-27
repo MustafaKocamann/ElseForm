@@ -2,7 +2,7 @@
 
 **27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
-4C’nin kodu ve belgeleri tamamlandı. Aşama henüz kapanmadı. Ekran okuyucu kontrolü yapılmadı ve Chromium paketinin tamamı bu adımda tek koşuda geçmedi.
+4C’nin kodu ve belgeleri tamamlandı. Aşama henüz kapanmadı. Ekran okuyucu kontrolünün iki yazar adımı doğrulanmadı ve Chromium paketinin tamamı bu adımda tek koşuda geçmedi.
 
 - **Bulunan hata** · Düzeltmenin ilk gönderimi kaydolup yanıtı kaybolur, sonraki deneme 403, 413 veya 422 alırsa formdan çıkınca Kartlarım eski “Reddedildi” satırını gösteriyordu. Kod incelemesi buldu, üç testle yeniden üretildi. Belirsizlik işaretini erken silen iki satır kaldırıldı (`85d83c0`). Artık başarısız her gönderimden sonra formdan çıkınca liste bir kez daha okunuyor.
 - **Geçen kontroller** · pytest 120/120 (Linux fotoğraf testi dahil), Vitest 191/191, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, CI birim testleri 5/5, `npm audit`, iki imajın derlemesi ve boş veritabanında `0004` geçişi. Gitleaks 47 commit’te sızıntı, Trivy iki imajda HIGH veya CRITICAL bulgu görmedi.
@@ -11,8 +11,9 @@
 - **Test hızı** · `openInQueue` bekleyen kartları tek tek tarayıcı isteğiyle atlıyordu. Artık sayfa içinde atlıyor. 72 bekleyen kartla ana senaryo 17,5 saniyeden 11 saniyeye indi. Kontroller aynı kaldı. README 8 GB bellekte iki işçi öneriyor.
 - **Pillow** · 13.0.0 hâlâ son sürüm ve GHSA-rr9w-vmjp-9cg9 için düzeltme yok. Açık yalnız `ImageMath` bölme ve mod işlemlerinde ve özel hazırlanmış TIFF ile tetikleniyor. ElseForm `ImageMath` kullanmıyor ve yalnız JPEG, PNG ve WebP kabul ediyor. Proje sahibi yalnız bu bulgu için istisnayı onayladı. CI `--ignore-until-fixed` kullanıyor, düzeltme çıkınca denetim yeniden başarısız olur. Kayıt [güvenlik politikasında](../SECURITY.md#i̇stisnalar).
 - **Belgeler** · README inceleyen komutlarını, yayına almayı ve geri dönüşü anlatıyor. SPEC, veri, istemci, tasarım, güvenlik ve plan belgeleri bitmiş koda göre eşitlendi. GA-09 kanıtı tamamlandı.
-- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`. Ekran okuyucu `Not Verified`.
-- **Sırada** · [Ekran okuyucu kontrolü](TESTING.md#i̇nceleme-ve-arşiv--4c), ardından push ve PR’da CI. Kalıcı veritabanı değişmedi, push yapılmadı.
+- **Ekran okuyucu** · Kullanıcı kuyruğu, kapalı onay düğmesini, ret gerekçesini ve kapatma diyaloğunu denedi, hepsi geçti. Yazarın gördüğü gerekçe ve arşiv diyaloğu da geçti olarak bildirildi, ama ortamda yazar hesabına giriş kaydı yok. Sürümler bildirilmedi. Sonuçlar [TESTING](TESTING.md#i̇nceleme-ve-arşiv--4c) içinde.
+- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`. Ekran okuyucunun yazar adımları `Not Verified`.
+- **Sırada** · Ekran okuyucuda iki yazar adımı, ardından push ve PR’da CI. Kalıcı veritabanı değişmedi, push yapılmadı.
 
 **27 Aralık 2026 · 4C · 6/7 · İnceleme ekranı, kapatma ve arşiv görünümü**
 
