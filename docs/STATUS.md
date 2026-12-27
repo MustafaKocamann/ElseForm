@@ -1,5 +1,15 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C High EGM planı · Tasarım onaylandı**
+
+Kullanıcı [4C planının](PLAN.md#4c--human-review-publication-and-archive) hedeflerini, teknik planını, alternatiflerini ve yedi uygulama adımını onayladı. Metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da var. Uygulama kodu değişmedi.
+
+- **Kararlar** · Arşivi yazar ve önceki deneyenler okur. İnceleyen riskli kartı uygulamadan, gerekçeyle ve geri dönüşsüz kapatır. Yeniden gönderim aynı kartın üzerine yazar ve numara alır. Yeni dosya seçilmezse fotoğraf kalır. Kayıtlar pilot sonuna kadar saklanır, silme yöntemi Faz 5’te belirlenir.
+- **Tasarımın kapattığı riskler** · İnceleyenin görmediği yeni içeriği onaylaması ve arşiv sonrası kaydedilmiş denemenin paylaşılmamış görünmesi. Migration numaraları 4C için `0004`, 4D için `0005` olarak düzeltildi.
+- **Test etkisi** · Onaylı hedefler [dört mevcut test beklentisini](PLAN.md#existing-tests-that-must-change) değiştiriyor. Yalnız bu satırlar güncellenecek.
+- **Doğrulama** · İki belgede bağlantılar, dosya yolları ve metin eşliği kontrol edildi. Durum kısıtının adı geçici PostgreSQL 17’de doğrulandı. Uygulama testleri çalıştırılmadı.
+- **Açık** · Pilotta en az iki inceleyen gerekir. SPEC, veri, istemci ve güvenlik belgelerindeki açık karar notları uygulamanın son adımında eşitlenecek. Pillow birleştirme engeli sürüyor. Sırada Goldfish, Resolve ve son insan onayı var.
+
 **27 Aralık 2026 · 4B.4 · 5/5 · Yerel uygulama tamamlandı**
 
 [4B.4 planının](PLAN.md#4b4--forms-and-my-cards) beş adımı `phase-4b2/card-creation` dalında uygulandı. README, SECURITY, PLAN, taslak, istemci ve [test belgesi](TESTING.md#formlar-ve-kartlarım--4b4) koda göre eşitlendi. Bu dosyadaki 1/5–4/5 kayıtlarının bozulan Türkçe karakterleri onarıldı.

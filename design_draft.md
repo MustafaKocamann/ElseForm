@@ -287,7 +287,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. Goldfish review, Resolve and final implementation approval are pending. The code is unchanged.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. Independent Goldfish review, Resolve and final implementation approval are pending. The code is unchanged.
 
 ## 4C Overview
 
@@ -302,7 +302,7 @@ Four details of the existing code can turn a simple status update into a safety 
 1. A reviewer may decide on text they never saw. Reviewer A opens a card. Reviewer B rejects it and the author sends new text. A's open screen still shows the old text, and approving there would publish the new one.
 2. [Trial submission](backend/app/services/trials.py) returns 404 for any unpublished card before it looks for an earlier result. If a trial is saved, its response is lost and the card is then archived, a retry tells the person their saved trial was not shared.
 3. Every read outside **Kartlarım** requires `published`. Archiving would therefore hide a card's history from the author and from people who tried it.
-4. The [phase plan](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) names the migration `0003_reviews.py`. Revision `0003` already belongs to trial photos.
+4. The [phase plan](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) had reserved migration `0003` for reviews. That revision already belongs to trial photos, so 4C uses `0004`.
 
 ## 4C Author Decisions
 
@@ -466,3 +466,58 @@ Not chosen in the approved plan: The rejected card would remain beside its repla
 Trials do this to keep their original JSON route unchanged.
 
 Not chosen in the approved plan: Resubmission has no existing client to protect. One multipart route with an optional photo has one retry identity and one set of errors. Text-only corrections therefore use one of the two upload slots and can receive 503 with `Retry-After` when both are busy.
+
+## 4C Detailed Implementation
+
+Backend and frontend paths start at `backend/` and `frontend/`. Other paths start at the repository root. Create only files marked **new**. Put each step and its tests in a separate local commit after review, and record results in `docs/STATUS.md`. No new dependency is needed. Keep the review link and new buttons hidden until step 6 passes.
+
+1. **Store decisions and assign reviewers.** In `app/models.py` add `Review`, the three `Card` columns, the `closed` status and the role check. Add **new** `migrations/versions/0004_reviews.py` after `0003`. Give `submission` a server default of 1 so the 4B.4 application can still insert cards after a rollback. Replace the status constraint, which PostgreSQL named `cards_status_check`. Name every new constraint. Before adding the role check, stop with a clear error if any other role exists. Downgrade raises. Add **new** `app/reviewers.py` with `list`, `grant` and `revoke`. An unknown user ID exits with an error and changes nothing. `list` prints ID, name and role only.
+
+   Extend `tests/test_migrations.py` for an empty database, a `0003` database with rows in all four old statuses, both partial unique indexes, reason limits and the refused downgrade. Add **new** `tests/test_reviewers.py` for the three commands.
+
+2. **Apply one read rule.** In `app/services/cards.py` add the shared read condition from [Who can read what](#who-can-read-what) and use it for detail, history and card photo in `app/routers/cards.py` and for trial photos in `app/routers/trials.py`. Keep `published` for the feed, bookmarks and new trials. Return `rejected` and `archived` rows from `own_cards`, and load the latest rejection reasons for one page in a single query. In `app/schemas.py` extend `AuthorCard` with `submission`, `reason` and the new statuses, and `Detail` with `status` and `can_close`. In `app/auth.py` load the role with the session, set `X-Reviewer` and add a `Reviewer` dependency that returns 403.
+
+   In `app/services/trials.py` look for the saved trial before refusing an archived card, following [Transactions and retries](#transactions-and-retries). Extend `tests/test_cards.py` with every cell of the access table on detail, history, card photo and trial photo. Include a bookmark-only user, a wrong card and trial pair, and an anonymous caller.
+
+3. **Decide, archive and close.** Add **new** `app/services/reviews.py` and **new** `app/routers/reviews.py` with the queue, decision, archive and close operations. Register the router in `app/main.py`, and add its fields to the validation list there and to `FieldIssue`. Use strict JSON models that reject unknown fields, NUL characters, a missing rejection reason and a reason sent with an approval.
+
+   Add **new** `tests/test_reviews.py` for roles, own cards, queue order and paging, reason limits of 0, 1, 500 and 501, stale numbers, repeated decisions, equal decision and publication times, and a role revoked between two requests. Add **new** `tests/test_archive.py` for repeated archive and close, wrong states, and closure after archiving. With two database connections test approve against reject, approve against an old number after resubmission, archive against trial and bookmark in both orders, and close against archive. Add parallel bookmarks here to finish [GA-09](docs/security/security-gap-analysis.md#ga-09--data-integrity).
+
+4. **Accept corrected cards.** In `app/routers/card_form.py` let the caller mark the photo as optional. Card creation and trials keep requiring it. Without a file, still validate the declaration and description. Add the resubmission form to `app/schemas.py`, the route to `app/routers/cards.py` and the write to `app/services/cards.py`. Reuse `upload`, `store`, `rollback_photo` and the OpenAPI helpers.
+
+   Add **new** `tests/test_resubmission.py` for a kept photo, a new photo, field limits, another user's card, each wrong status, and repeats that differ in one field, in file bytes or in having a file. Extend `tests/photo_cases.py` on Linux for two simultaneous resubmissions, a failed write, an uncertain commit, and maintenance that removes the replaced file but keeps the current one. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs across all new routes.
+
+5. **Finish Kartlarım.** In `lib/types.ts` and `lib/api.ts` add the new statuses, fields and calls. In `lib/session.ts` and `lib/query-client.ts` carry the reviewer flag. In `lib/queries.ts` add one function that removes a card from cached lists and blocks late list responses from restoring it. Move the shared inputs of `components/cards/CardForm.tsx` into **new** `components/cards/CardFields.tsx`. Let `components/ui/PhotoInput.tsx` show a stored photo, and let `lib/photo-schema.ts` require a declaration without a file. Update the confirmation in `CardForm.tsx` so a replayed rejected or archived card shows its real status.
+
+   Add **new** `components/cards/CorrectionForm.tsx` with its own exit warning and request snapshot, and no tab draft. Add **new** `components/cards/ArchiveDialog.tsx`. Extend `components/cards/MyCards.tsx` for four statuses, the reason, correction and archive. After each action update that row in place and restore focus. Extend `tests/my-cards.test.tsx` and `tests/api.test.ts`, and add **new** `tests/correction-form.test.tsx` for kept and replaced photos, a lost response, 409, 503 and cancelled exit.
+
+6. **Open the review screen.** Add **new** `app/review/page.tsx` and **new** `components/reviews/ReviewQueue.tsx`. Pass load results out of `Photo` in `components/cards/CardPreview.tsx`. Add **new** `components/reviews/CloseDialog.tsx` and use it in `components/cards/CardDetail.tsx`. Show the archived state there and hide its two write actions. In `components/trials/TrialForm.tsx` read the detail once after a 404 and choose the archived or unavailable message. Compute the navigation list in one helper used by `app/page.tsx`, `app/saved/page.tsx`, `app/mine/page.tsx`, `app/cards/new/page.tsx`, `app/cards/[id]/page.tsx` and the review page.
+
+   Add **new** `tests/review-queue.test.tsx` for the approve button before load, after load, after a failed photo and after moving to the next card, plus conflict, repeat, skip and empty states. Extend `tests/card-access.test.tsx` for both messages after 404. Extend `backend/tests/seed.py` and `e2e/accounts.ts` to create a reviewer invitation inside the isolated environment only. Add **new** `e2e/moderation.spec.ts` with an author, two reviewers and a participant for reject, correct, approve and publish. Add **new** `e2e/archive.spec.ts` for archive during an open trial, access by each role and closure on a previously opened photo URL. Extend `e2e/accessibility.spec.ts` and `e2e/responsive.spec.ts` for the new screens and dialogs in both themes.
+
+7. **Verify and document.** Run the backend, frontend, Compose, migration, Chromium, image scan and dependency checks listed in [CI](.github/workflows/ci.yml). Run Chromium alone, because parallel Docker work caused timeouts in 4B.4. Ask for a manual screen reader check of the queue, the disabled approve button, the rejection reason and both dialogs, and record it separately in `docs/TESTING.md`. Update `README.md` with reviewer commands, rollout and rollback. Align `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `DESIGN.md`, `SECURITY.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md` and `docs/PLAN.md` with the implemented behavior.
+
+### Existing tests that must change
+
+The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make code pass. The assertions below describe rules that the approved 4C goals replace. Change only these, in the same commit as the behavior, and keep the rest of each test.
+
+| Test | Today | After 4C |
+|---|---|---|
+| `test_trials.py`, saved trial repeated after archiving | 404 | 200 with the saved trial. A new UUID still gets 404. |
+| `test_trials.py`, trial without a stored digest repeated on an archived card | 404 | 409 for its owner, because the content cannot be verified. |
+| `test_card_creation.py`, the author's rejected and archived cards | Absent from the list, photo 404, creation retry 404 | Listed, photo 200, creation retry 409 because these rows have no digest. |
+| `test_migrations.py`, refused downgrade from the latest revision | Message from `0003` | Message from `0004`, because the downgrade now stops there. Add a separate case that upgrades only to `0003` and still expects the original message. |
+
+### Acceptance evidence
+
+| Goal | Evidence required before 4C is complete |
+|---|---|
+| 1 and 2 | API tests for each role and the two-connection races. Exactly one decision row, one status and one publication time remain. |
+| 3 | API and Linux photo tests, and the browser journey from rejection to publication. |
+| 4 | Component test and a browser test with a blocked photo request. |
+| 5 | Both orders of archive against trial, a lost trial response, and the note still visible in the browser. |
+| 6 | Each role gets 404 on detail, history, card photo and trial photo after closure, including URLs opened earlier. |
+
+**Known merge blocker.** `uv audit --locked` reports `GHSA-rr9w-vmjp-9cg9` for Pillow 13.0.0 and no fixed version was listed on 2026-12-27. It does not block local work on 4C. It blocks merging.
+
+*Drafted with EGM*
