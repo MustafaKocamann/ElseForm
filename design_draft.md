@@ -287,7 +287,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. Independent Goldfish review, Resolve and final implementation approval are pending. The code is unchanged.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. Final implementation approval is pending. The code is unchanged.
 
 ## 4C Overview
 
@@ -321,7 +321,7 @@ The author made these choices on 2026-12-27. They close the "before 4C" row in t
 These outcomes complete [R3 and R4](docs/SPEC.md#1-requirements) and the remaining [K4](docs/design/PRODUCT_DESIGN_SPEC.md) cases.
 
 1. Only a reviewer can list pending cards and decide on them. A participant who calls those routes gets 403 and changes nothing. A reviewer cannot approve or reject their own card and does not see it in the queue.
-2. Every approval or rejection applies to the submission the reviewer saw. A decision on an older submission returns 409. The decision record, card status and publication time are saved together or not at all. Two simultaneous decisions leave exactly one.
+2. Every approval or rejection applies to the submission the reviewer saw. A decision on an older submission returns 409, unless it repeats a decision this reviewer already saved. The decision record, card status and publication time are saved together or not at all. Two simultaneous decisions leave exactly one.
 3. A rejection requires a reason of 1–500 characters after trimming. The author reads it in **Kartlarım**, corrects the card and sends it again with the stored photo or a new one. Repeating the same resubmission after a lost response creates no second submission. No route changes the content of a pending, published, archived or closed card.
 4. The approve button stays disabled until the card photo has loaded in the reviewer's browser. If the photo fails, the reviewer can reject or skip the card but not approve it.
 5. After archiving, the card leaves **Keşfet** and **Kaydedilenler** and accepts no new bookmark or trial. Saved trials stay. The author and earlier triers can still read the card. If archiving finishes before a trial, the trial is refused and its note stays on screen. If the trial was already saved, repeating it returns the saved result.
@@ -332,7 +332,7 @@ These outcomes complete [R3 and R4](docs/SPEC.md#1-requirements) and the remaini
 - Reopening a closed card, editing published content, card versions and permanent deletion.
 - Closing one trial by itself. A dangerous trial can only be hidden by closing the whole card.
 - A channel for reporting trials, and naming the pilot's reviewer and backup. [Phase 5](docs/PLAN.md#faz-5--pilot-hazırlığı) must settle both before the pilot opens.
-- Notifications, automatic moderation, review statistics, and a screen for assigning roles. An operator assigns reviewers on the server.
+- Notifications, automatic moderation, review statistics, a list of archived cards for reviewers, and a screen for assigning roles. An operator assigns reviewers on the server. A reviewer opens an archived card through its direct link.
 - Pilot counting. [Phase 4D](docs/PLAN.md#4d--pilot-ölçümleri) follows with migration `0005`.
 
 ## 4C Technical Plan
@@ -353,17 +353,22 @@ Migration `0004` follows `0003` and changes three things.
 
 | Table | Change |
 |---|---|
-| `cards` | `submission` integer, not null, default 1, at least 1. `resubmit_id` UUID and `resubmit_photo` boolean, both null until the first resubmission. The status check also accepts `closed`. |
+| `cards` | `submission` integer, not null, default 1, at least 1. `resubmit_photo` boolean, null until the first resubmission. It records whether the latest resubmission sent a file. The status check also accepts `closed`. |
 | `reviews` | New. `card_id`, `reviewer_id`, `submission`, `decision` (`approved`, `rejected`, `closed`), `reason` and `created_at`. Reason is null for an approval and 1–500 trimmed characters otherwise. At most one approval or rejection per card and submission, and at most one closure per card, through partial unique indexes. |
 | `users` | A check limits `role` to `participant` and `reviewer`. |
 
-Leave existing published cards without a review row. Nobody reviewed them, and the migration must not invent a decision. Downgrade raises an error, as in `0003`, because removing `closed` could reopen dangerous content.
+Leave existing published cards without a review row. Nobody reviewed them, and the migration must not invent a decision. [Before the pilot](docs/PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma) no published card may lack an approval. Downgrade raises an error, as in `0003`, because removing `closed` could reopen dangerous content.
 
 `Card.request_id` keeps the identity of the original submission. Overwriting it on resubmission would let a delayed retry of the first request create a second card.
 
 ### Who can read what
 
-Replace the scattered `published` checks for reads with one SQL condition in [services/cards.py](backend/app/services/cards.py). Detail, trial history, card photo and trial photo all use it. Keep `published` for the feed, bookmarks and new trials.
+Replace the scattered `published` checks for reads with two SQL conditions in [services/cards.py](backend/app/services/cards.py). Keep `published` for the feed, bookmarks and new trials.
+
+- **Readable card** covers detail, trial history and trial photo. It accepts `published`, and `archived` with a publication time for the author, an earlier trier or a reviewer.
+- **Readable card photo** accepts every readable card, `pending` for the author or a reviewer, and `rejected` or any `archived` card for the author.
+
+Every other combination returns 404, including the detail of a pending or rejected card. The database allows an archived row without a publication time, which the detail response cannot represent.
 
 | Status | Author | Earlier trier | Reviewer | Other participant |
 |---|---|---|---|---|
@@ -373,55 +378,76 @@ Replace the scattered `published` checks for reads with one SQL condition in [se
 | `archived` | Yes | Yes | Yes, because closing it requires reading it | 404 |
 | `closed` | 404, and absent from Kartlarım | 404 | 404 | 404 |
 
-An earlier trier is a user with a saved trial on that card. Bookmarking alone gives no archive access. The server evaluates access on every request, and responses keep `private, no-store`.
+An earlier trier is a user with a saved trial on that card. Bookmarking alone gives no archive access, and removing a bookmark from an archived card returns 404 as today. The server evaluates access on every request, and responses keep `private, no-store`.
 
 Detail gains `status` (`published` or `archived`) and `can_close`. The client hides **Denedim** and **Kaydet** on an archived card. The server refuses both writes anyway.
 
 ### Reviewer role
 
-An operator runs `python -m app.reviewers` in the API container with `list`, `grant <user_id>` or `revoke <user_id>`. No HTTP route changes a role. Read the role from the database on every reviewer request, inside the transaction that writes the decision, so revoking takes effect on the next request.
+An operator runs `python -m app.reviewers` in the API container with `list`, `grant <user_id>` or `revoke <user_id>`. `list` prints every user, because `grant` needs the ID of someone who is not a reviewer yet. No HTTP route changes a role. The `Reviewer` dependency reads the role from the database once per request, in the transaction that writes the decision. Revoking therefore takes effect on the next request, and a decision already in progress may finish.
 
 [authenticated](backend/app/auth.py) also returns the caller's own reviewer flag in an `X-Reviewer: 1` response header. [initialQuery](frontend/lib/session.ts) already reads headers from the first private request, so the **İnceleme** link needs no extra call. The header only controls the link. A participant who opens `/review` directly gets 403 from the API and sees “İçerik artık erişilebilir değil”.
 
 ### Routes
 
-All writes require the session, Origin and CSRF checks used today. Validation errors use the existing field and code list, extended with `submission`, `decision` and `reason`.
+All writes require the session, Origin and CSRF checks used today. Validation errors use the existing field and code list, extended with `submission`, `decision` and `reason`. A rejection or closure without a reason returns `reason/required`, a blank one `reason/too_short` and a long one `reason/too_long`. A reason sent with an approval returns `reason/invalid`.
 
 | Route | Body | Result |
 |---|---|---|
-| `GET /api/reviews/pending?cursor=` | – | Reviewer only. Oldest first by creation time and ID, 12 per page, own cards excluded. Each row has the full card, author name, `submission` and the previous rejection reason if any. |
-| `POST /api/cards/{id}/reviews` | JSON `submission`, `decision` (`approved` or `rejected`), `reason` | 200 with the stored decision. 403 for a participant or for one's own card. 409 if that submission is no longer pending. |
-| `POST /api/cards/{id}/resubmit` | The card form plus `submission`. `photo` is optional. | Author only, otherwise 404. 200 with the author's card, now `pending` with the next number. 409 unless the card is `rejected` at that number. |
-| `POST /api/cards/{id}/archive` | none | Author only, otherwise 404. 200 for `published` and for a repeat on `archived`. 409 for `pending` or `rejected`. |
-| `POST /api/cards/{id}/close` | JSON `reason` | Reviewer only, otherwise 403. Works on `published` and `archived`, including the reviewer's own card, because it only reduces access. Repeating it returns 200 and keeps the first reason. 409 for `pending` or `rejected`. |
+| `GET /api/reviews/pending?cursor=` | – | Reviewer only. Oldest first by creation time and ID, 12 per page, own cards excluded. Each row is a `PendingCard`, which is `AuthorCard` plus `author` and `previous_reason`. |
+| `POST /api/cards/{id}/reviews` | JSON `submission`, `decision` (`approved` or `rejected`), `reason` | 200 with a `ReviewView` of `card_id`, `submission`, `decision`, `reason` and `created_at`. 403 for a participant or for one's own card. 409 if that submission is no longer pending, unless the request repeats this reviewer's saved decision. |
+| `POST /api/cards/{id}/resubmit` | The card form without `request_id`, plus the rejected `submission` number. `photo` is optional. | Author only, otherwise 404. 200 with `AuthorCard`, now `pending` with the next number. A repeat of the saved resubmission returns 200 with the card's current status. 409 in every other case. |
+| `POST /api/cards/{id}/archive` | none | Author only, otherwise 404. 200 with `AuthorCard` for `published` and for a repeat on `archived`. 409 for `pending` or `rejected`. |
+| `POST /api/cards/{id}/close` | JSON `reason` | Reviewer only, otherwise 403. Works on `published` and `archived`, including the reviewer's own card, because it only reduces access. 200 with `ReviewView`. Repeating it returns 200 with the first closure and its reason. 409 for `pending` or `rejected`. |
 
-`GET /api/me/cards` adds `rejected` and `archived` rows with `submission` and, for a rejected card, the latest reason. It never returns `closed` rows.
+`GET /api/me/cards` adds `rejected` and `archived` rows with `submission` and, for a rejected card, the latest rejection in `reason`. It never returns `closed` rows.
+
+On a `closed` card, decide, resubmit and archive return 404, including repeats. A 409 would tell the author that the card still exists. Only close answers with 200.
 
 ### Transactions and retries
 
-Every status change locks the card row with `FOR UPDATE` under READ COMMITTED and checks status and number after obtaining the lock. Trials and bookmarks already take `FOR SHARE` on the same row, so either the archive or the trial finishes first and the other sees the result.
+Every status change locks the card row with `FOR UPDATE` under READ COMMITTED and checks status and number after obtaining the lock. The locking query is the first read of that `Card` in its transaction, or it uses `populate_existing`, because SQLAlchemy does not refresh a row it already holds. Trials and bookmarks already take `FOR SHARE` on the same row, so either the archive or the trial finishes first and the other sees the result.
 
-- **Decide.** Lock, check that the actor is a reviewer and not the author, then compare `submission`. Insert the review and update the card in one commit. Take one database timestamp after the lock and use it for both `reviews.created_at` and `published_at`. If this reviewer already saved the same decision and reason for that number, return it with 200. Any other mismatch is 409.
-- **Resubmit.** Read, prepare and reauthenticate as card creation does, sharing its two upload slots. Lock the card before storing a new file, which is the order trials use. Replace all form fields, raise `submission`, save the new `resubmit_id` and set `resubmit_photo` to whether a file was sent. Without a file, keep the photo key and digest but save the new declaration and description. If the same UUID arrives again, compare every field, the presence of a file and its digest. Return 200 on a match and 409 otherwise.
+After the lock, decide, resubmit and archive check in this order. Missing card or wrong author, then `closed`, then the reviewer's own card, then an identical saved request, then status and number.
+
+- **Decide.** If this reviewer already saved the same decision and reason for that number, return it with 200, even when the card has moved on. Otherwise the card must be `pending` at that number, or the result is 409. Insert the review and update the card in one commit. Take one `clock_timestamp()` after the lock and use it for both `reviews.created_at` and `published_at`. `now()` would return the time before the wait.
+- **Resubmit.** Read, prepare and reauthenticate as card creation does, sharing its two upload slots. Lock the card before storing a new file, which is the order trials use. A request for number N is accepted when the card is `rejected` at N. Replace all form fields, raise `submission` to N+1 and set `resubmit_photo` to whether a file was sent. Without a file, keep the photo key and digest but save the new declaration and description. If the card is already at N+1, compare every field, the presence of a file with `resubmit_photo` and the digest of a sent file. Return 200 on a match and 409 otherwise. Only the author can resubmit and the lock admits one writer, so the number is enough to recognize a retry.
 - **Replaced photo.** The old file loses its reference on commit. Existing [maintenance](README.md#özel-fotoğraf-deposu) removes it. Do not delete it in the request, because an uncertain commit could leave the card pointing at a missing file. A new file follows the current rollback and uncertain-commit rules.
+- **Archive and close.** Archive sets `archived_at`. Close inserts a `closed` review with the card's current `submission` and leaves `archived_at` unchanged. Each updates the card in the same commit.
 - **Trial retry after archiving.** Lock a `published` or `archived` card, then look for the saved trial. On an archived card, return the saved trial only when it belongs to this user and this card, with the usual 409 for changed content. In every other archived case return 404, so a stranger cannot tell an archived card from a missing one.
 - **Creation retry.** The original UUID on a `rejected` or `archived` card returns the current card if the content still matches, and 409 after a resubmission changed it. A `closed` card returns 404.
 
 ### Screens
 
-**İnceleme (`/review`)** shows one card at a time with the author, all fields, the photo and any previous reason. **Onayla** is disabled until the photo's load event fires for this card and submission, with a visible explanation. **Reddet** opens a required reason field. **Sonraki kart** skips an uncertain card and leaves it pending. After a decision, announce the result, move to the next card and focus its title. On 409, remove the card from the local queue and explain that its status changed. On an unclear response, keep the reason and let the reviewer send the same decision again. An empty queue shows “İncelenecek kart yok”. The photo check runs in the browser. The server cannot prove that a person looked at it.
+**İnceleme (`/review`)** shows one card at a time with the author, all fields, the photo and any previous reason. **Onayla** is disabled until the photo's load event fires for this card and submission, with a visible explanation. The review card is keyed by ID and submission. **Reddet** opens a required reason field. **Sonraki kart** skips an uncertain card and leaves it pending. After a decision, announce the result, move to the next card and focus its title. On 409 or 404, remove the card from the local queue and explain that its status changed. On 403, clear the queue and show the unavailable message. On an unclear response, keep the reason and let the reviewer send the same decision again.
 
-**Kartlarım (`/mine`)** labels the four visible states in text. A rejected card shows its reason and **Düzeltip yeniden gönder**, which opens the card form in place, filled from that row. The stored photo is shown with **Fotoğrafı değiştir**, and its declaration and description stay editable. These edits are not written to the tab draft, because that single record belongs to a new card. Reloading returns to the last submitted text, so leaving with changes asks for confirmation.
+When the local queue empties, load the next page. After the last page, read once more from the start, because a resubmitted card keeps its creation time and can sort before the current position. Show “İncelenecek kart yok” only when the server returns no card. If only skipped cards remain, say how many and offer them again.
 
-A published card offers **Arşivle**. The dialog says that the card leaves the lists, accepts no new results and keeps its history. Cancel comes first. Archived cards keep a link to their read-only detail.
+The API returns the same photo address for every submission. On `/review`, `/mine` and the correction form the client adds `?v=<submission>` to it, so a replaced photo is loaded again. The photo check runs in the browser. The server cannot prove that a person looked at it.
 
-**Card detail** shows “Arşivlendi” on an archived card. Reviewers see **Güvenlik nedeniyle kapat** with a required reason and a warning that this cannot be undone in the app. If a trial gets 404, read the detail once. If it returns an archived card, show it read-only with the unsent note and “Kart arşivlendi. Notun paylaşılmadı.” If it returns 404, use the existing unavailable screen and keep the note. Someone without archive access therefore never learns that the card was archived.
+**Kartlarım (`/mine`)** labels the four visible states in text. A rejected card shows its reason and **Düzeltip yeniden gönder**, which opens the card form in place, filled from that row. The stored photo is shown with **Fotoğrafı değiştir**, and its declaration and description stay editable. These edits are not written to the tab draft, because that single record belongs to a new card. Reloading returns to the last submitted text, so leaving with changes asks for confirmation. Only one correction is open at a time. **Vazgeç** and opening another row use the same confirmation. A session that ends closes the form without a warning, as on the card form.
 
-After archiving or closing, remove the card from cached lists and stop late responses from restoring it. Other open screens learn about the change from their next server response, as [the threat model](docs/security/threat-model.md) already states.
+Choosing a new file clears the declaration and description. Removing that file restores the stored photo with its saved declaration and description. The stored photo itself has no remove button.
+
+After 409 or 404, the correction stays visible but cannot be sent. Explain that the card may already be in review, and read the list again when the author leaves the form. After 503 or no response, the same request can be sent again.
+
+A published card offers **Arşivle**. The dialog says that the card leaves the lists, accepts no new results and keeps its history. Cancel comes first. Archived cards that were published keep a link to their read-only detail.
+
+After archiving or resubmitting, update the row, focus its heading and announce “Kart arşivlendi” or “Kart yeniden incelemede”. A repeated resubmission can return a card that was already decided. In that case announce the returned status and show any new reason. If archiving gets 409, read the list again once. If it gets 404, remove the row.
+
+**Card detail** shows “Arşivlendi” on an archived card. Reviewers see **Güvenlik nedeniyle kapat** with a required reason and a warning that this cannot be undone in the app. After closing, the unavailable view says “Kart kapatıldı” and its heading, or the dialog title, receives focus.
+
+If a trial or a bookmark in an open detail gets 404, read the detail once before marking the card unavailable. Only an archived card is shown read-only, with an unsent note and “Kart arşivlendi. Notun paylaşılmadı.” Every other result uses the existing unavailable screen and keeps the note. Someone without archive access therefore never learns that the card was archived. The same read-only view appears whenever a detail read returns an archived card, and the card then leaves the open lists. The dialog keeps the title of the card that was opened.
+
+If a trial was sent and its result is still unknown when the card turns out to be archived, keep its form and request so the person can send it again. A saved result then appears in the history and focus moves to the **Denemeler** heading. A 404 shows the message above. Do not say that the note was not shared before the server answers.
+
+The archive and close dialogs stay open after 403, 409, 503 or no response. They keep the reason and show an error. Cancelling returns focus to the button that opened the dialog.
+
+An archived card leaves **Keşfet** and **Kaydedilenler** but stays in **Kartlarım**. A closed card leaves all three, and its open detail becomes unavailable. Late responses must not undo either change. Other open screens learn about the change from their next server response, as [the threat model](docs/security/threat-model.md) already states.
 
 ### Rollout and rollback
 
-Deploy `0004` before the new API, then assign at least two reviewers. With one reviewer, that person's own cards can never be published. To roll back, stop writes, return to the 4B.4 application and keep the new columns and tables. Archived, rejected and closed cards stay hidden there. A resubmitted card stays `pending`.
+Do not deploy before step 6 passes, because the current web app would label a rejected card “Yayında”. Deploy `0004` first, then the API and web app together, and then assign at least two reviewers. With one reviewer, that person's own cards can never be published. To roll back, stop writes, return to the 4B.4 application and keep the new columns and tables. Archived, rejected and closed cards stay hidden there. A resubmitted card stays `pending`.
 
 ## 4C Alternatives Considered
 
@@ -461,6 +487,12 @@ Card creation already handles files, retries and lost responses, so a correction
 
 Not chosen in the approved plan: The rejected card would remain beside its replacement, and the reason would belong to a different card. The [data contract](docs/data/architecture_spec.md#yazma-ve-okuma) moves the same card from `rejected` back to `pending`.
 
+### Give each resubmission its own request UUID
+
+Card creation and trials recognize a retry by a UUID, and the [data contract](docs/data/architecture_spec.md#yazma-ve-okuma) says that a corrected card takes a new key.
+
+Not chosen in the approved plan: The submission number already identifies the request, so a UUID would add a column, a form field and client code. Without it, two tabs that send identical corrections both report success. Step 7 updates the contract.
+
 ### Use separate JSON and multipart routes for resubmission
 
 Trials do this to keep their original JSON route unchanged.
@@ -469,37 +501,53 @@ Not chosen in the approved plan: Resubmission has no existing client to protect.
 
 ## 4C Detailed Implementation
 
-Backend and frontend paths start at `backend/` and `frontend/`. Other paths start at the repository root. Create only files marked **new**. Put each step and its tests in a separate local commit after review, and record results in `docs/STATUS.md`. No new dependency is needed. Keep the review link and new buttons hidden until step 6 passes.
+Backend and frontend paths start at `backend/` and `frontend/`. Other paths start at the repository root. Create only files marked **new**. Put each step and its tests in a separate local commit after review, and record results in `docs/STATUS.md`. No new dependency is needed. Each button appears in the commit that tests it, and the **İnceleme** link appears in step 6.
 
-1. **Store decisions and assign reviewers.** In `app/models.py` add `Review`, the three `Card` columns, the `closed` status and the role check. Add **new** `migrations/versions/0004_reviews.py` after `0003`. Give `submission` a server default of 1 so the 4B.4 application can still insert cards after a rollback. Replace the status constraint, which PostgreSQL named `cards_status_check`. Name every new constraint. Before adding the role check, stop with a clear error if any other role exists. Downgrade raises. Add **new** `app/reviewers.py` with `list`, `grant` and `revoke`. An unknown user ID exits with an error and changes nothing. `list` prints ID, name and role only.
+After step 1, three lanes can run at the same time in separate local worktrees.
 
-   Extend `tests/test_migrations.py` for an empty database, a `0003` database with rows in all four old statuses, both partial unique indexes, reason limits and the refused downgrade. Add **new** `tests/test_reviewers.py` for the three commands.
+| Lane | Work | Shared files |
+|---|---|---|
+| A | Step 2, then step 4 | `app/main.py` registration and `tests/test_validation_responses.py` |
+| B | Step 3 | The same two files |
+| C | Steps 5 and 6 with component tests | None |
 
-2. **Apply one read rule.** In `app/services/cards.py` add the shared read condition from [Who can read what](#who-can-read-what) and use it for detail, history and card photo in `app/routers/cards.py` and for trial photos in `app/routers/trials.py`. Keep `published` for the feed, bookmarks and new trials. Return `rejected` and `archived` rows from `own_cards`, and load the latest rejection reasons for one page in a single query. In `app/schemas.py` extend `AuthorCard` with `submission`, `reason` and the new statuses, and `Detail` with `status` and `can_close`. In `app/auth.py` load the role with the session, set `X-Reviewer` and add a `Reviewer` dependency that returns 403.
+Merge one lane at a time and record its results in `docs/STATUS.md` after the merge, not inside the lane. The [cross-lane tests](#cross-lane-tests) follow the merge of A and B. Browser tests follow the merge of all three. Docker image builds, Chromium and image scans run alone. In steps 1–6 run the tests for the changed behavior. Step 7 runs the full suites once.
 
-   In `app/services/trials.py` look for the saved trial before refusing an archived card, following [Transactions and retries](#transactions-and-retries). Extend `tests/test_cards.py` with every cell of the access table on detail, history, card photo and trial photo. Include a bookmark-only user, a wrong card and trial pair, and an anonymous caller.
+1. **Store decisions, assign reviewers and fix the contract.** In `app/models.py` add `Review`, the two `Card` columns, the `closed` status and the role check. Add **new** `migrations/versions/0004_reviews.py` after `0003`. Give `submission` a server default of 1 so the 4B.4 application can still insert cards after a rollback. Replace the status constraint, which PostgreSQL named `cards_status_check`. Name every new constraint. Before adding the role check, stop with a clear error if any other role exists. Downgrade raises. Add **new** `app/reviewers.py` with `list`, `grant` and `revoke`. An unknown user ID exits with an error and changes nothing. `list` prints ID, name and role only, for every user.
 
-3. **Decide, archive and close.** Add **new** `app/services/reviews.py` and **new** `app/routers/reviews.py` with the queue, decision, archive and close operations. Register the router in `app/main.py`, and add its fields to the validation list there and to `FieldIssue`. Use strict JSON models that reject unknown fields, NUL characters, a missing rejection reason and a reason sent with an approval.
+   In `app/schemas.py` add `ReviewView`, `PendingCard`, the decision, close and resubmission inputs and the three names in `FieldIssue`. Extend `AuthorCard` with `submission`, `reason` and the new statuses, and `Detail` with `status` and `can_close`, and fill them in the existing responses. In `app/auth.py` load the role with the session, set `X-Reviewer` and add the `Reviewer` dependency that returns 403. In `frontend/lib/types.ts` and `frontend/lib/api.ts` add the same types and calls, and the three field names in the `issue` list of `api.ts`, which drops unknown names. Add an optional `reviewer?: true` to `InitialQuery` in `frontend/lib/query-client.ts` and set it in `frontend/lib/session.ts`. Omit it for participants, so exact session assertions stay valid. In `frontend/tests/fixtures/demo.ts` add the new fields and a stub for each new call, because tests use it as the full API type.
 
-   Add **new** `tests/test_reviews.py` for roles, own cards, queue order and paging, reason limits of 0, 1, 500 and 501, stale numbers, repeated decisions, equal decision and publication times, and a role revoked between two requests. Add **new** `tests/test_archive.py` for repeated archive and close, wrong states, and closure after archiving. With two database connections test approve against reject, approve against an old number after resubmission, archive against trial and bookmark in both orders, and close against archive. Add parallel bookmarks here to finish [GA-09](docs/security/security-gap-analysis.md#ga-09--data-integrity).
+   Extend `tests/test_migrations.py` for an empty database, a `0003` database with rows in all four old statuses, both partial unique indexes, reason limits, the stop on an unknown role, an insert that relies on the `submission` default and the refused downgrade. Add **new** `tests/test_reviewers.py` for the three commands, a revoked role, and `X-Reviewer` for a reviewer and a participant. Extend `frontend/tests/api.test.ts` for the new calls. Extend `tests/seed.py` with `--reviewer`, which creates a reviewer and an invitation for that user inside the isolated environment only.
 
-4. **Accept corrected cards.** In `app/routers/card_form.py` let the caller mark the photo as optional. Card creation and trials keep requiring it. Without a file, still validate the declaration and description. Add the resubmission form to `app/schemas.py`, the route to `app/routers/cards.py` and the write to `app/services/cards.py`. Reuse `upload`, `store`, `rollback_photo` and the OpenAPI helpers.
+2. **Apply the read rules.** In `app/services/cards.py` add the two conditions from [Who can read what](#who-can-read-what). Use the first for detail and history in `app/routers/cards.py` and for trial photos in `app/routers/trials.py`, and the second for card photos. Keep `published` for the feed, bookmarks and new trials. Return `rejected` and `archived` rows from `own_cards`, and load the latest rejection reasons for one page in a single query. Let `create_card` replay `rejected` and `archived` cards, and keep 404 for `closed`.
 
-   Add **new** `tests/test_resubmission.py` for a kept photo, a new photo, field limits, another user's card, each wrong status, and repeats that differ in one field, in file bytes or in having a file. Extend `tests/photo_cases.py` on Linux for two simultaneous resubmissions, a failed write, an uncertain commit, and maintenance that removes the replaced file but keeps the current one. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs across all new routes.
+   In `app/services/trials.py` look for the saved trial before refusing an archived card, following [Transactions and retries](#transactions-and-retries). Extend `tests/test_cards.py` with every cell of the access table on detail, history, card photo and trial photo. Include a bookmark-only user, a wrong card and trial pair, an anonymous caller, and an archived row without a publication time. Test `status`, `can_close`, the latest reason and the absence of closed rows in **Kartlarım**. Extend `tests/test_card_creation.py` for a matching creation retry on a rejected, an archived and a closed card.
 
-5. **Finish Kartlarım.** In `lib/types.ts` and `lib/api.ts` add the new statuses, fields and calls. In `lib/session.ts` and `lib/query-client.ts` carry the reviewer flag. In `lib/queries.ts` add one function that removes a card from cached lists and blocks late list responses from restoring it. Move the shared inputs of `components/cards/CardForm.tsx` into **new** `components/cards/CardFields.tsx`. Let `components/ui/PhotoInput.tsx` show a stored photo, and let `lib/photo-schema.ts` require a declaration without a file. Update the confirmation in `CardForm.tsx` so a replayed rejected or archived card shows its real status.
+3. **Decide, archive and close.** Add **new** `app/services/reviews.py` and **new** `app/routers/reviews.py` with the queue, decision, archive and close operations. Register the router in `app/main.py` and every new route in `VALIDATION_FIELDS`. An unregistered route would echo the input in its error. The JSON models reject unknown fields and NUL characters. Reason errors must carry the location of `reason`, because `validation_error` matches exact locations.
 
-   Add **new** `components/cards/CorrectionForm.tsx` with its own exit warning and request snapshot, and no tab draft. Add **new** `components/cards/ArchiveDialog.tsx`. Extend `components/cards/MyCards.tsx` for four statuses, the reason, correction and archive. After each action update that row in place and restore focus. Extend `tests/my-cards.test.tsx` and `tests/api.test.ts`, and add **new** `tests/correction-form.test.tsx` for kept and replaced photos, a lost response, 409, 503 and cancelled exit.
+   Add **new** `tests/test_reviews.py` for roles, own cards, queue order and paging, reason limits of 0, 1, 500 and 501, stale numbers, repeated decisions, equal decision and publication times, and a role revoked between two requests. Add **new** `tests/test_archive.py` for repeated archive and close, wrong states including `closed`, and closure after archiving. With two database connections test approve against reject, archive against bookmark in both orders, and close against archive. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs of these routes. Add parallel bookmarks here to finish [GA-09](docs/security/security-gap-analysis.md#ga-09--data-integrity).
 
-6. **Open the review screen.** Add **new** `app/review/page.tsx` and **new** `components/reviews/ReviewQueue.tsx`. Pass load results out of `Photo` in `components/cards/CardPreview.tsx`. Add **new** `components/reviews/CloseDialog.tsx` and use it in `components/cards/CardDetail.tsx`. Show the archived state there and hide its two write actions. In `components/trials/TrialForm.tsx` read the detail once after a 404 and choose the archived or unavailable message. Compute the navigation list in one helper used by `app/page.tsx`, `app/saved/page.tsx`, `app/mine/page.tsx`, `app/cards/new/page.tsx`, `app/cards/[id]/page.tsx` and the review page.
+4. **Accept corrected cards.** In `app/routers/card_form.py` let the caller mark the photo as optional. Card creation and trials keep requiring it. Without a file, still validate the declaration and description. Give `_prepare` and `upload_schema` a mode for the optional photo. Add the route to `app/routers/cards.py` and to `VALIDATION_FIELDS`, and the write to `app/services/cards.py`. Reuse `upload`, `store`, `rollback_photo` and the OpenAPI helpers.
 
-   Add **new** `tests/review-queue.test.tsx` for the approve button before load, after load, after a failed photo and after moving to the next card, plus conflict, repeat, skip and empty states. Extend `tests/card-access.test.tsx` for both messages after 404. Extend `backend/tests/seed.py` and `e2e/accounts.ts` to create a reviewer invitation inside the isolated environment only. Add **new** `e2e/moderation.spec.ts` with an author, two reviewers and a participant for reject, correct, approve and publish. Add **new** `e2e/archive.spec.ts` for archive during an open trial, access by each role and closure on a previously opened photo URL. Extend `e2e/accessibility.spec.ts` and `e2e/responsive.spec.ts` for the new screens and dialogs in both themes.
+   Add **new** `tests/test_resubmission.py` for a kept photo, field limits, another user's card, each wrong status, the original creation UUID after a changed resubmission, and repeats that differ in one field, in file bytes or in having a file. Rows with a preset digest cover the repeats, because storing a file works only on Linux. Extend `tests/photo_cases.py` on Linux for a new photo, two simultaneous resubmissions, a failed write, an uncertain commit, and maintenance that removes the replaced file but keeps the current one. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs of the resubmission route.
 
-7. **Verify and document.** Run the backend, frontend, Compose, migration, Chromium, image scan and dependency checks listed in [CI](.github/workflows/ci.yml). Run Chromium alone, because parallel Docker work caused timeouts in 4B.4. Ask for a manual screen reader check of the queue, the disabled approve button, the rejection reason and both dialogs, and record it separately in `docs/TESTING.md`. Update `README.md` with reviewer commands, rollout and rollback. Align `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `DESIGN.md`, `SECURITY.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md` and `docs/PLAN.md` with the implemented behavior.
+   <a id="cross-lane-tests"></a>**Cross-lane tests.** After merging lanes A and B, add approve against an old number after resubmission, a repeated decision after resubmission, the previous reason in the queue, archive against trial in both orders and a trial retry after archiving. Then repeat every access table cell for a card closed through the route.
+
+5. **Finish Kartlarım.** In `lib/queries.ts` extract the list part of `removeInaccessible` and reuse it for an `["archived", id]` marker. `visiblePage`, `syncSaved` and `refreshDetail` respect the marker, so late responses cannot restore an archived card. Closing uses the full existing cleanup. Move the shared inputs of `components/cards/CardForm.tsx` into **new** `components/cards/CardFields.tsx`. Give `components/ui/PhotoInput.tsx` a `stored` prop with the address, declaration and description, and let `lib/photo-schema.ts` require a declaration without a file. In `lib/card-schema.ts` add `correctionSchema` and the snapshot that repeats an unchanged request. In `lib/api.ts` omit `photo` when there is no file. Update the confirmation in `CardForm.tsx` so a replayed rejected or archived card shows its real status.
+
+   Add **new** `components/cards/CorrectionForm.tsx` with its own exit warning and request snapshot, and no tab draft. Extend `components/cards/MyCards.tsx` for four statuses, the reason, correction and archive, which uses the existing `Dialog` directly. Before updating a row, cancel running `["mine"]` reads, because a late page would restore the old row. Extend `tests/my-cards.test.tsx` for focus, announcements, 409, 404 and a late page. Add **new** `tests/correction-form.test.tsx` for kept, replaced and restored photos, a new photo address after resubmission, a lost response followed by approval or a second rejection, 409, 404, 503, a second row and cancelled exit.
+
+6. **Open the review screen.** Add **new** `app/review/page.tsx` and **new** `components/reviews/ReviewQueue.tsx`. Pass load results out of `Photo` in `components/cards/CardPreview.tsx`. Add **new** `components/reviews/ReasonForm.tsx` for the required reason, and use it for rejection in the queue and inside the close dialog in `components/cards/CardDetail.tsx`. Keep the closure result there outside `AvailableDetail`, because the cleanup unmounts that component with its heading and message. Show the archived state and hide **Kaydet**. In `components/cards/CardDetailDialog.tsx` keep the opened card's title after the card leaves the list. Hide **Denedim** in `components/trials/TrialList.tsx`. Every detail read that returns `archived` sets the marker from step 5 and removes the card from both lists. Add one helper to `lib/queries.ts` that reads the detail after a write returns 404, and use it in `components/trials/TrialForm.tsx` and `components/cards/BookmarkButton.tsx`. Compute the navigation list in **new** `lib/navigation.ts`, which accepts a missing session so the detail page keeps its current links. Use it in `app/page.tsx`, `app/saved/page.tsx`, `app/mine/page.tsx`, `app/cards/new/page.tsx`, `app/cards/[id]/page.tsx` and the review page.
+
+   Add **new** `tests/review-queue.test.tsx` for the approve button before load, after load, after a failed photo, after moving to the next card and after the same card returns with a new photo. Also test conflict, repeat, skipped cards, the restart from the first page, a revoked role and the empty state. Extend `tests/card-access.test.tsx` for a trial and a bookmark that get 404 with an archived, published or missing detail, and for an unconfirmed trial on an archived card, including focus after it succeeds. Test that opening an archived card from the feed removes it there and keeps the dialog title. Test closing with success, 403, 409 and no response, and check the message and focus on the page and in the dialog. Use the reviewer invitation from step 1 in `e2e/accounts.ts`.
+
+   After merging the lanes, add **new** `e2e/moderation.spec.ts`. One journey with an author, a reviewer and a participant covers reject, correct with a new photo, approve, publish and archive. Short cases cover a blocked photo request, archive during an open trial, a lost trial response before archiving, and closure on a previously opened photo URL. The API tests cover each role after closure. The spec ignores pending cards left by other tests. Extend `e2e/accessibility.spec.ts` and `e2e/responsive.spec.ts` for the new screens and dialogs in both themes.
+
+7. **Verify and document.** Run the backend, frontend, Compose, migration, Chromium, image scan and dependency checks listed in [CI](.github/workflows/ci.yml). Run Chromium alone, because parallel Docker work caused timeouts in 4B.4. Ask for a manual screen reader check of the queue, the disabled approve button, the rejection reason and both dialogs, and record it separately in `docs/TESTING.md`. Update `README.md` with reviewer commands, rollout and rollback. Drafts of these documents can start with the lanes, but check them against the finished code. In the data contract, replace the new key for a corrected card with the submission number. Align `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `DESIGN.md`, `SECURITY.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md` and `docs/PLAN.md` with the implemented behavior.
 
 ### Existing tests that must change
 
-The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make code pass. The assertions below describe rules that the approved 4C goals replace. Change only these, in the same commit as the behavior, and keep the rest of each test.
+The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make code pass. The assertions below describe rules that the approved 4C goals replace. Change only these, in the same commit as the behavior, and keep the rest of each test. No frontend assertion needs to change. New fields in the fixture `frontend/tests/fixtures/demo.ts` are data, and its new methods are stubs.
 
 | Test | Today | After 4C |
 |---|---|---|
@@ -514,9 +562,9 @@ The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make 
 |---|---|
 | 1 and 2 | API tests for each role and the two-connection races. Exactly one decision row, one status and one publication time remain. |
 | 3 | API and Linux photo tests, and the browser journey from rejection to publication. |
-| 4 | Component test and a browser test with a blocked photo request. |
+| 4 | Component tests, including a replaced photo in the same session, and a browser test with a blocked photo request. |
 | 5 | Both orders of archive against trial, a lost trial response, and the note still visible in the browser. |
-| 6 | Each role gets 404 on detail, history, card photo and trial photo after closure, including URLs opened earlier. |
+| 6 | Each role gets 404 on detail, history, card photo and trial photo after closure, including URLs opened earlier. The API tests cover all roles, and one browser case covers an open photo URL. |
 
 **Known merge blocker.** `uv audit --locked` reports `GHSA-rr9w-vmjp-9cg9` for Pillow 13.0.0 and no fixed version was listed on 2026-12-27. It does not block local work on 4C. It blocks merging.
 

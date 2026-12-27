@@ -1,8 +1,8 @@
-Status: awaiting author approval
+Status: resolved
 
 # Goldfish Annotated Review Report
 
-**Target** [docs/PLAN.md](../../PLAN.md#4c--human-review-publication-and-archive) at `0b89571`, lines 695–932. Feature design is 695–877 and implementation is 879–932. Line numbers below refer to that commit. The plan and the code are unchanged.
+**Target** [docs/PLAN.md](../../PLAN.md#4c--human-review-publication-and-archive) at `0b89571`, lines 695–932. Feature design is 695–877 and implementation is 879–932. Line numbers below refer to that commit. On 2026-12-27 the author approved R1–R15 and P1–P3, and the plan includes them. The code is unchanged. Implementation awaits final approval.
 
 **Result** No Blocker. Five independent reviewers reported 36 Major and 20 Nit findings, 56 in total with repeats. They reduce to 15 plan edits (R1–R15). Three optional simplifications (P1–P3) need a separate decision.
 
@@ -28,7 +28,7 @@ The author asked for a faster review. Five fresh, read-only reviewers ran at the
 
 **Measured time** The five reviews finished in 243 s. Run one after another they would have taken 1,028 s, so running them in parallel was 4.2 times faster. The whole run, including checks and this report, took about 6 minutes. The 4B.4 commits are also 6 minutes apart (`a5f2ed8` to `dd9200c`), so the total is not faster than that review.
 
-The separate style persona and the intermediate zoom out did not run. A fresh reviewer should perform the latter on the corrected plan after Resolve.
+The separate style persona did not run. The intermediate zoom out ran on the corrected plan after Resolve. See the [final check](#final-check).
 
 The parent session checked the code behind the main findings. No application test ran. One point is unverified, and R1 marks it.
 
@@ -202,6 +202,22 @@ These keep user-visible behavior, access rules and required evidence. P1 changes
 - **Source** O2, O4, O5, O7
 - **Change** Extract the list part of `removeInaccessible` instead of writing a second mechanism. Reject and close share one reason form. One browser journey covers reject, correct, approve and archive. The API tests cover each role after closure, and the browser keeps one previously opened photo URL. Steps 1–6 run the tests for the changed behavior, and step 7 runs the full suites once. Repeat affected checks after any later change.
 - **Recommendation** Accept.
+
+## Final check
+
+While merging R4 the parent session found a missing case. If a trial was sent, its response was lost and the card was then archived, the read-only view would have removed the retry and called a saved note unshared. The plan now keeps the form until the server answers.
+
+One fresh reviewer then read the corrected plan, this report and the code in 248 s. It found no Blocker, 3 Major and 4 Nit issues. It confirmed that all edits were present, with R9 only partly applied, and that the submission number gives a safe server result after a lost response in every case it traced. The parent session confirmed each issue in the code and corrected the plan. No third review ran after these corrections.
+
+| ID | Severity | Issue | Correction in the plan |
+|---|---|---|---|
+| V1 | Major | A repeated resubmission could announce a decided card as back in review. | Announce the returned status and any new reason. |
+| V2 | Major | Closing a card removed its message and heading in the same update. | Keep the closure result outside `AvailableDetail`. |
+| V3 | Major | Opening an archived card from **Keşfet** left it in the list. | Every archived detail read removes the card from both lists. |
+| V4 | Nit | The dialog would lose the card title. | Step 6 names `CardDetailDialog.tsx`. |
+| V5 | Nit | Lanes would conflict in `docs/STATUS.md` and `seed.py`. | Record status after each merge. Move `--reviewer` to step 1. |
+| V6 | Nit | Focus was lost after a retried trial on an archived card. | Focus the **Denemeler** heading. |
+| V7 | Nit | Step 1 omitted API stubs, the session type and client field names. | Step 1 names all three. |
 
 ## Checked without findings
 

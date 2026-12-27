@@ -1,6 +1,16 @@
 # ElseForm — Proje durumu
 
-**27 Aralık 2026 · 4C Goldfish incelemesi · Düzeltme onayı bekliyor**
+**27 Aralık 2026 · 4C Resolve tamamlandı · Son uygulama onayı bekliyor**
+
+Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. Hepsi [plana](PLAN.md#4c--human-review-publication-and-archive) (Revizyon 13) ve [taslağa](../design_draft.md#4c--human-review-publication-and-archive) işlendi. Uygulama kodu değişmedi.
+
+- **Sadeleştirme** · Yeniden gönderimi ayrı UUID yerine gönderim numarası tanır, `resubmit_id` kalktı. Birinci adımdan sonra iş üç paralel kolda yürüyebilir. Tarayıcı senaryoları tek dosyada, tam testler son adımda bir kez çalışır.
+- **Ek karar** · Yanıtı kaybolan bir denemenin kartı arşivlenirse form, sunucu yanıt verene kadar ekranda kalır. İlk raporda bu durum eksikti.
+- **Son kontrol** · Yeni bir bağımsız inceleme düzeltilmiş planda Blocker bulmadı. 3 Major ve 4 Nit [raporda](reviews/4c/goldfish_review_report.md#final-check) kayıtlı, kodda doğrulandı ve plana işlendi. Bu son düzeltmelerden sonra yeni inceleme yapılmadı.
+- **Doğrulama** · İki metnin eşliği ve bağlantılar geçti. Uygulama testi çalıştırılmadı.
+- **Açık** · Uygulama için son insan onayı gerekiyor. Pillow birleştirme engeli sürüyor. İlk adım veri modeli, `0004` geçişi, roller ve ortak sözleşme.
+
+**27 Aralık 2026 · 4C Goldfish incelemesi · Düzeltmeler onaylandı**
 
 `0b89571` planını beş bağımsız ve salt okunur inceleme aynı anda değerlendirdi. [Rapor](reviews/4c/goldfish_review_report.md) tekrarlar dahil 36 Major ve 20 Nit içeriyor. Blocker yok. Bulgular 15 plan düzeltmesine indi. Plan ve uygulama kodu değişmedi.
 
@@ -8,7 +18,7 @@
 - **Süre** · İncelemeler 243 saniyede bitti, art arda 1.028 saniye sürerdi. Kontrol ve raporla toplam yaklaşık 6 dakika, 4B.4 ile aynı.
 - **Öne çıkanlar** · Değişen fotoğraf aynı adreste kalıyor ve inceleyen eskisini görebilir. Kapatılmış kart gecikmiş bir tekrar isteğiyle yazara dönebilir. Kaydetme sırasında gelen 404, arşive erişimi süren kişinin ekranını kapatıyor.
 - **Doğrulama** · Ana bulgular kodla karşılaştırıldı. Uygulama testi çalıştırılmadı. Chromium’un aynı adresteki eski görseli yeniden kullanması doğrulanmadı.
-- **Açık** · R1–R15 düzeltmeleri ve isteğe bağlı P1–P3 sadeleştirmeleri kullanıcı kararını bekliyor. Ardından plan güncellenecek, son bağımsız kontrol ve uygulama onayı alınacak. Pillow birleştirme engeli sürüyor.
+- **Açık** · R1–R15 ve P1–P3 aynı gün onaylandı, sonuç yukarıdaki kayıtta. Pillow birleştirme engeli sürüyor.
 
 **27 Aralık 2026 · 4C High EGM planı · Tasarım onaylandı**
 
