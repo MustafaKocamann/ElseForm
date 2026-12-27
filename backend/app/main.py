@@ -8,8 +8,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
-from app.routers import bookmarks, cards, invites, trials
-from app.schemas import CardInput, TrialPhotoInput, ValidationResponse
+from app.routers import bookmarks, cards, invites, reviews, trials
+from app.schemas import CardInput, DecisionInput, TrialPhotoInput, ValidationResponse
 
 
 @asynccontextmanager
@@ -27,6 +27,7 @@ app.include_router(cards.router)
 app.include_router(cards.mine)
 app.include_router(bookmarks.router)
 app.include_router(trials.router)
+app.include_router(reviews.router)
 
 
 VALIDATION_FIELDS = {
@@ -42,6 +43,11 @@ VALIDATION_FIELDS = {
     }
     | {("path", "card_id"): "card_id"},
     trials.photo: {("path", "card_id"): "card_id"},
+    reviews.pending: {},
+    reviews.decide: {("body", name): name for name in DecisionInput.model_fields}
+    | {("path", "card_id"): "card_id"},
+    reviews.archive: {("path", "card_id"): "card_id"},
+    reviews.close: {("body", "reason"): "reason", ("path", "card_id"): "card_id"},
     invites.accept: {("body", "token"): "token", ("body", "name"): "name"},
 }
 VALIDATION_CODES = {

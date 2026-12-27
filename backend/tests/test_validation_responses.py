@@ -6,7 +6,7 @@ from seed import issue, login, seed_cards
 from sqlalchemy import func, select
 
 from app.main import VALIDATION_CODES
-from app.models import Login, Trial, User
+from app.models import Login, Review, Trial, User
 from app.schemas import CloseInput, DecisionInput, ResubmissionInput
 
 
@@ -340,3 +340,124 @@ def test_resubmission_replaces_the_request_id_with_the_submission():
             )
         (error,) = failure.value.errors()
         assert error["loc"] == ("submission",)
+
+
+def test_review_routes_never_echo_input(client, db, caplog):
+    user = User(name="İnceleyen", role="reviewer")
+    db.add(user)
+    db.flush()
+    login(client, db, user.id)
+    marker = uuid4().hex
+    markers = (marker, client.headers["X-CSRF-Token"], *client.cookies.values())
+    decision = {"submission": 1, "decision": "rejected", "reason": marker}
+    long_reason = marker.ljust(501, "a")
+    for path, valid, cases in (
+        (
+            "reviews",
+            decision,
+            [
+                ({"reason": None}, {"reason": "required"}),
+                ({"reason": " "}, {"reason": "too_short"}),
+                ({"reason": long_reason}, {"reason": "too_long"}),
+                ({"reason": marker + "\0"}, {"reason": "invalid"}),
+                ({"decision": "approved"}, {"reason": "invalid"}),
+                ({"decision": "closed"}, {"decision": "invalid"}),
+                ({"decision": marker}, {"decision": "invalid"}),
+                ({"submission": 0}, {"submission": "invalid"}),
+                ({"submission": marker}, {"submission": "invalid"}),
+                ({marker: marker}, {"request": "invalid"}),
+            ],
+        ),
+        (
+            "close",
+            {"reason": marker},
+            [
+                ({"reason": " "}, {"reason": "too_short"}),
+                ({"reason": long_reason}, {"reason": "too_long"}),
+                ({"reason": marker + "\0"}, {"reason": "invalid"}),
+                ({marker: marker}, {"request": "invalid"}),
+            ],
+        ),
+    ):
+        url = f"/api/cards/1/{path}"
+        for change, expected in cases:
+            check_error(client.post(url, json=valid | change), expected, *markers)
+        for field in valid:
+            body = {key: value for key, value in valid.items() if key != field}
+            check_error(client.post(url, json=body), {field: "required"}, *markers)
+        malformed = client.post(
+            url,
+            content='{"reason":"' + marker,
+            headers={"Content-Type": "application/json"},
+        )
+        check_error(malformed, {"request": "invalid"}, *markers)
+        check_error(
+            client.post(f"/api/cards/{marker}/{path}", json=valid),
+            {"card_id": "invalid"},
+            *markers,
+        )
+    check_error(
+        client.post(f"/api/cards/{marker}/archive"), {"card_id": "invalid"}, *markers
+    )
+    assert count(db, Review) == 0
+    for secret in markers:
+        assert secret not in caplog.text
+
+
+def test_review_openapi(client):
+    schema = client.get("/openapi.json").json()
+    for path, method, model, statuses, body in (
+        ("reviews/pending", "get", "Page_PendingCard_", {"401", "403", "422"}, None),
+        (
+            "cards/{card_id}/reviews",
+            "post",
+            "ReviewView",
+            {"401", "403", "404", "409", "422", "503"},
+            "DecisionInput",
+        ),
+        (
+            "cards/{card_id}/archive",
+            "post",
+            "AuthorCard",
+            {"401", "403", "404", "409", "422", "503"},
+            None,
+        ),
+        (
+            "cards/{card_id}/close",
+            "post",
+            "ReviewView",
+            {"401", "403", "404", "409", "422", "503"},
+            "CloseInput",
+        ),
+    ):
+        operation = schema["paths"]["/api/" + path][method]
+        responses = operation["responses"]
+        assert set(responses) == statuses | {"200"}
+        ref = "#/components/schemas/"
+        assert responses["200"]["content"]["application/json"]["schema"] == {
+            "$ref": ref + model
+        }
+        required = {
+            (p["in"], p["name"]) for p in operation["parameters"] if p["required"]
+        }
+        expected = {("cookie", "elseform")}
+        if method == "post":
+            expected |= {
+                ("header", "Origin"),
+                ("header", "X-CSRF-Token"),
+                ("path", "card_id"),
+            }
+            assert responses["422"]["content"]["application/json"]["schema"] == {
+                "$ref": ref + "ValidationResponse"
+            }
+        assert required == expected
+        if body:
+            assert operation["requestBody"]["required"]
+            assert operation["requestBody"]["content"]["application/json"][
+                "schema"
+            ] == {"$ref": ref + body}
+            assert (
+                schema["components"]["schemas"][body]["additionalProperties"] is False
+            )
+        else:
+            assert "requestBody" not in operation

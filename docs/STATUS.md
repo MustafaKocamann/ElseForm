@@ -1,5 +1,16 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 3/7 · Karar, arşiv ve kapatma**
+
+İnceleme kuyruğu, karar, arşiv ve güvenlik kapatması için [dört sunucu rotası](PLAN.md#routes) açıldı. Ekranları 5. ve 6. adımda gelecek.
+
+- **Karar** · Yalnız inceleyen, başkasının bekleyen kartına ve gördüğü gönderim numarasına karar verebiliyor. Karar kaydı, kart durumu ve yayın zamanı aynı işlemde yazılıyor. Aynı inceleyen aynı kararı tekrar gönderirse kayıtlı sonuç dönüyor, eski numara 409 alıyor.
+- **Arşiv ve kapatma** · Yazar yayındaki kartını arşivliyor. İnceleyen yayındaki veya arşivlenmiş kartı gerekçeyle kapatıyor, kendi kartı dahil. Tekrarlar ilk sonucu değiştirmiyor. Kapatılmış kartta karar ve arşiv 404 dönüyor.
+- **Eşzamanlılık** · Onay ile ret, arşiv ile kaydetme ve kapatma ile arşiv iki veritabanı bağlantısıyla her iki sırada sınandı. Üç paralel kaydetme tek ilişki bırakıyor. Bu, [GA-09](security/security-gap-analysis.md#ga-09--data-integrity) için eksik olan kaydetme kanıtı. Arşiv ile deneme yarışı 4. adımdan sonraki ortak testlerde.
+- **Yollar** · Yeni `services/reviews.py`, `routers/reviews.py`, `test_reviews.py` ve `test_archive.py`. `main.py` doğrulama alanları, `tests/seed.py` sıralı yarış yardımcısı ve `test_validation_responses.py`.
+- **Doğrulama** · Yeni rota testleri önce başarısız görüldü. pytest 105/105 (Linux fotoğraf testi dahil), Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada düzeltilen kartın yeniden gönderimi (4. adım) ve ortak testler var.
+
 **27 Aralık 2026 · 4C · 2/7 · Okuma kuralları**
 
 [Erişim tablosu](PLAN.md#who-can-read-what) sunucuda uygulanıyor. Yeni rota veya ekran açılmadı.
