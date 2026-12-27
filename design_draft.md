@@ -287,7 +287,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check remains open in STATUS.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check passed on the same day.
 
 ## 4C Overview
 

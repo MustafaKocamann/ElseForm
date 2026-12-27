@@ -688,7 +688,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 ### 4C · İnsan incelemesi, yayın ve arşiv
 
-**27 Aralık 2026 · High EGM · Uygulandı.** Ekran okuyucu kontrolü açık. Kullanıcı arşiv erişimi, güvenlik kapatması, ret geçmişi, fotoğrafın korunması ve saklama kararlarını verdi. Ardından aşağıdaki planın dört bölümünü ve [Goldfish incelemesinin](reviews/4c/goldfish_review_report.md) R1–R15 düzeltmeleriyle P1–P3 sadeleştirmelerini onayladı. Hepsi plana işlendi. Aynı gün son uygulama onayını da verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da yer alır.
+**27 Aralık 2026 · High EGM · Uygulandı.** Kullanıcı arşiv erişimi, güvenlik kapatması, ret geçmişi, fotoğrafın korunması ve saklama kararlarını verdi. Ardından aşağıdaki planın dört bölümünü ve [Goldfish incelemesinin](reviews/4c/goldfish_review_report.md) R1–R15 düzeltmeleriyle P1–P3 sadeleştirmelerini onayladı. Hepsi plana işlendi. Aynı gün son uygulama onayını da verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da yer alır.
 
 **Bitiş ve test.** K4’te iki rolle ret → düzeltme → tekrar gönderim → onay → yayın → arşiv akışını sına. Yazar kendi kartını onaylayamamalı. Zorunlu görsel görünmeden onay düğmesi etkinleşmemeli. İnceleme kararı ve kart durumu aynı işlemde yazılmalı. Yayın sonrası yerinde düzenleme engellenmeli. Arşiv önce tamamlanırsa yeni kayıt veya deneme reddedilmeli, not korunmalı. Kart iki listeden kalkmalı, geçmiş sonuçlar saklanmalı. Dosyalar ve ek kanıtlar [uygulama adımlarında](#4c-detailed-implementation).
 
@@ -696,7 +696,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check remains open in STATUS.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check passed on the same day.
 
 ##### 4C Overview
 
