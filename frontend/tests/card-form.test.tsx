@@ -124,6 +124,27 @@ it("guards duplicates and preserves normalized retries and conflicts", async () 
   expect(ids[1]).not.toBe(ids[2]);
   expect(readDraft("login").draft).toBeNull();
 });
+it("explains the review and keeps focus on the confirmation if the exit dialog was open", async () => {
+  const { fetch, send } = setup();
+  const link = document.createElement("a");
+  link.href = "/saved";
+  document.body.append(link);
+  const response = Promise.withResolvers<Response>();
+  fetch.mockReturnValue(response.promise);
+  fireEvent.click(send);
+  await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  fireEvent.click(link);
+  expect(screen.getByRole("dialog")).toBeVisible();
+  response.resolve(Response.json({ status: "pending" }));
+  const heading = await screen.findByRole("heading", { name: "İncelemede" });
+  // The dialog restores focus in a timer after it unmounts.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(heading).toHaveFocus();
+  expect(
+    screen.getByText("Kartın incelemede. Onaylanınca Keşfet’te görünecek."),
+  ).toBeVisible();
+  link.remove();
+});
 it("keeps text and respects Retry-After", async () => {
   const { fetch, send, title } = setup();
   fetch.mockResolvedValue(

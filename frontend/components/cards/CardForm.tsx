@@ -234,7 +234,11 @@ export function CardForm() {
         >
           {status === "pending" ? "İncelemede" : "Yayında"}
         </h1>
-        <p role="status">Kartın alındı.</p>
+        <p role="status">
+          {status === "pending"
+            ? "Kartın incelemede. Onaylanınca Keşfet’te görünecek."
+            : "Kartın alındı."}
+        </p>
         {warning}
         <a className="inline-flex min-h-11 items-center" href="/mine">
           Kartlarım
@@ -367,7 +371,10 @@ export function CardForm() {
         onOpenChange={(open) => {
           if (!open) setExit(null);
         }}
-        onRestore={() => previous.current?.focus()}
+        onRestore={() => {
+          // The confirmation or the next page takes focus after the form closes.
+          if (!leaving.current) previous.current?.focus();
+        }}
       >
         <p>
           {exit === "discard" || textAtRisk

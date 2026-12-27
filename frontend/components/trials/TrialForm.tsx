@@ -117,7 +117,7 @@ export function TrialForm({
     setValue,
     clearErrors,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
     handleSubmit,
     setError,
     getValues,
@@ -173,12 +173,13 @@ export function TrialForm({
   useEffect(() => {
     focusGroup();
   }, []);
+  // Editing also changes errors. Move focus only when a submission finishes.
   useEffect(() => {
-    if (!isSubmitting && !session.aborted)
+    if (submitCount && !session.aborted)
       form.current
         ?.querySelector<HTMLElement>('[aria-invalid="true"]')
         ?.focus();
-  }, [isSubmitting, errors, session]);
+  }, [submitCount, session]);
   return (
     <form
       noValidate
@@ -348,10 +349,12 @@ export function TrialForm({
         }}
         onRestore={() => previous.current?.focus()}
         title={
-          current.photo
-            ? "Çıkarsan fotoğraf ve formdaki bilgiler silinecek."
-            : isSubmitting || errors.root
-              ? "Paylaşım sonucu doğrulanamadı. Çıkarsan formdaki metin silinecek."
+          isSubmitting || errors.root
+            ? current.photo
+              ? "Paylaşım sonucu doğrulanamadı. Çıkarsan fotoğraf ve formdaki bilgiler silinecek."
+              : "Paylaşım sonucu doğrulanamadı. Çıkarsan formdaki metin silinecek."
+            : current.photo
+              ? "Çıkarsan fotoğraf ve formdaki bilgiler silinecek."
               : "Notun paylaşılmadı. Çıkarsan silinecek."
         }
       >

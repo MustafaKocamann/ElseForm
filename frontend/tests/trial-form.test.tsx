@@ -149,6 +149,39 @@ async function photoTrial() {
   return { user, submit, picker, file, send, fill, cancel };
 }
 
+it("moves focus to the first error only after submission", async () => {
+  const { user, picker, file, send } = await photoTrial();
+  const radios = screen.getAllByRole("radio");
+  const note = screen.getByLabelText("Kısa not");
+  await user.upload(picker, file);
+  await user.click(send);
+  expect(radios[0]).toHaveFocus();
+  await user.click(radios[1]);
+  expect(radios[1]).toHaveFocus();
+  const alt = screen.getByLabelText("Fotoğraf açıklaması");
+  await user.type(alt, "Kırmızı");
+  expect(alt).toHaveFocus();
+  expect(alt).toHaveValue("Kırmızı");
+  await user.click(send);
+  expect(note).toHaveFocus();
+});
+
+it("says that the result is uncertain before leaving with a photo", async () => {
+  const { user, submit, picker, file, send, fill } = await photoTrial();
+  await fill();
+  await user.upload(picker, file);
+  await user.click(screen.getByText("Vazgeç"));
+  expect(screen.getByRole("dialog")).not.toHaveTextContent(/doğrulanamadı/);
+  await user.click(screen.getByText("Yazmaya devam et"));
+  await user.click(screen.getByLabelText("Evet"));
+  await user.click(send);
+  expect(submit).toHaveBeenCalledOnce();
+  await user.click(screen.getByText("Vazgeç"));
+  expect(screen.getByRole("dialog")).toHaveAccessibleName(
+    "Paylaşım sonucu doğrulanamadı. Çıkarsan fotoğraf ve formdaki bilgiler silinecek.",
+  );
+});
+
 it("guards photo-only edits and requires explicit removal before text-only sharing", async () => {
   const { user, submit, picker, file, send, fill, cancel } = await photoTrial();
   await user.upload(picker, file);
