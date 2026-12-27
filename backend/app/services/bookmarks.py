@@ -3,11 +3,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import Bookmark
-from app.services.cards import published
+from app.services.cards import lock_published
 
 
 def set_bookmark(db: Session, actor: int, card_id: int, saved: bool):
-    published(db, card_id, lock=True)
+    lock_published(db, card_id)
     if saved:
         db.execute(
             insert(Bookmark)

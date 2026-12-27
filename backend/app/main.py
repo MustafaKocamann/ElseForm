@@ -8,8 +8,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import open_engine
-from app.routers import bookmarks, cards, invites, trials
-from app.schemas import ValidationResponse
+from app.routers import bookmarks, cards, invites, reviews, trials
+from app.schemas import (
+    CardInput,
+    DecisionInput,
+    ResubmissionInput,
+    TrialPhotoInput,
+    ValidationResponse,
+)
 
 
 @asynccontextmanager
@@ -24,17 +30,34 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ElseForm", lifespan=lifespan)
 app.include_router(invites.router)
 app.include_router(cards.router)
+app.include_router(cards.mine)
 app.include_router(bookmarks.router)
 app.include_router(trials.router)
+app.include_router(reviews.router)
 
 
 VALIDATION_FIELDS = {
+    cards.create: {("body", name): name for name in (*CardInput.model_fields, "photo")},
+    cards.resubmit: {
+        ("body", name): name for name in (*ResubmissionInput.model_fields, "photo")
+    }
+    | {("path", "card_id"): "card_id"},
     trials.create: {
         ("body", "note"): "note",
         ("body", "outcome"): "outcome",
         ("body", "request_id"): "request_id",
         ("path", "card_id"): "card_id",
     },
+    trials.create_with_photo: {
+        ("body", name): name for name in (*TrialPhotoInput.model_fields, "photo")
+    }
+    | {("path", "card_id"): "card_id"},
+    trials.photo: {("path", "card_id"): "card_id"},
+    reviews.pending: {},
+    reviews.decide: {("body", name): name for name in DecisionInput.model_fields}
+    | {("path", "card_id"): "card_id"},
+    reviews.archive: {("path", "card_id"): "card_id"},
+    reviews.close: {("body", "reason"): "reason", ("path", "card_id"): "card_id"},
     invites.accept: {("body", "token"): "token", ("body", "name"): "name"},
 }
 VALIDATION_CODES = {

@@ -65,7 +65,8 @@ jobs:
       - run: uv run ruff format --check . ../.github
       - run: uv run ty check
       - run: uv run pytest
-      - run: uv audit --locked
+      # Approved exception, see SECURITY.md. It ends when a fixed version is listed.
+      - run: uv audit --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 
   frontend:
     needs: changes

@@ -7,10 +7,14 @@ services:
   api:
     environment:
       WEB_ORIGIN: http://127.0.0.1:3105
-      CARD_PHOTO_DIR: /app/tests/fixtures
       ELSEFORM_E2E: "1"
+      # Every test invitation starts Python. Reuse bytecode instead of recompiling.
+      PYTHONDONTWRITEBYTECODE: ""
+      PYTHONPYCACHEPREFIX: /tmp/pycache
     volumes: !override
       - ./backend/tests:/app/tests:ro
+      - ./backend/tests/fixtures/food.webp:/app/photos/food.webp:ro
+      - ./backend/tests/fixtures/life-hacks.webp:/app/photos/life-hacks.webp:ro
     ports: !override []
   web:
     ports: !override

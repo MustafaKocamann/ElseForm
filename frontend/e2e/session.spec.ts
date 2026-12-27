@@ -151,3 +151,95 @@ test("switching tabs to a new account clears the draft even with a pending respo
   await expect(second.getByLabel("Kısa not")).toHaveValue("");
   await expect(second.getByText(note)).toHaveCount(0);
 });
+
+const draftKey = "elseform.card-draft.v1";
+
+test("a server redirect removes an expired login's snapshot after a confirmed 401", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/saved");
+  await page.evaluate(
+    (key) => sessionStorage.setItem(key, "old login"),
+    draftKey,
+  );
+  await page.context().clearCookies();
+  const expired = page.waitForResponse("**/api/me/cards");
+  await page.goto("/saved");
+  await expect(page).toHaveURL("/invite");
+  expect((await expired).status()).toBe(401);
+  await expect
+    .poll(() => page.evaluate((key) => sessionStorage.getItem(key), draftKey))
+    .toBeNull();
+});
+
+test("a failed invitation preserves text until acceptance even on re-login to the same account", async ({
+  page,
+}) => {
+  const account = await signIn(page);
+  await page.goto("/saved");
+  await page.evaluate(
+    (key) => sessionStorage.setItem(key, "previous"),
+    draftKey,
+  );
+  const checked = page.waitForResponse("**/api/me/cards");
+  await page.goto("/invite#" + invitation("expired"));
+  expect((await checked).status()).toBe(200);
+  await page.getByLabel("Görünen ad").fill("Aslı");
+  await page.getByRole("button", { name: "Daveti kabul et" }).click();
+  await expect(page.getByText(/yeni bağlantı iste/)).toBeVisible();
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
+  ).toBe("previous");
+  await page.goto("/invite#" + invitation(account));
+  await page.getByLabel("Görünen ad").fill("Aslı");
+  await page.getByRole("button", { name: "Daveti kabul et" }).click();
+  await expect(page).toHaveURL("/");
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
+  ).toBeNull();
+});
+
+test("Back revalidates and an offline cache restore offers retry without exposing private rows", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/");
+  await page.getByRole("article").first().getByRole("button").click();
+  await expect(page.getByRole("status")).toHaveText("Kaydedildi");
+  await page.goto("/saved");
+  await page.evaluate(
+    (key) => sessionStorage.setItem(key, "snapshot"),
+    draftKey,
+  );
+  await page.goto("/");
+  await page.goBack();
+  await expect(page).toHaveURL("/saved");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.context().setOffline(true);
+  try {
+    // Chromium automation may disable the back/forward cache.
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: true }),
+      );
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    await expect(
+      page.getByRole("button", { name: /Oturum doğrulanamadı/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+    expect(
+      await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
+    ).toBe("snapshot");
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await page.getByRole("button", { name: /Oturum doğrulanamadı/ }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
+  ).toBe("snapshot");
+});

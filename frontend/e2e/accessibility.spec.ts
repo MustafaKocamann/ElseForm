@@ -1,4 +1,4 @@
-import { signIn } from "./accounts";
+import { createCard, invitations, openInQueue, signIn } from "./accounts";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -153,6 +153,23 @@ async function checkModalAccessibility(page: Page) {
   }
 }
 
+/** For a confirmation above a page or another dialog, which it covers. */
+async function checkConfirmation(page: Page) {
+  const full = await new AxeBuilder({ page }).analyze();
+  expect(full.violations).toEqual([]);
+  const { incomplete, passes } = await new AxeBuilder({ page })
+    .include('[role="dialog"]:not([aria-hidden="true"])')
+    .analyze();
+  expect(incomplete.map((result) => result.id)).toEqual([]);
+  expect(passes.map((rule) => rule.id)).toContain("color-contrast");
+  const dialog = page.getByRole("dialog");
+  const stops = await dialog.locator("button, textarea").count();
+  for (let i = 0; i <= stops; i++) {
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+  }
+}
+
 async function checkAccessibility(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
@@ -284,6 +301,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.keyboard.press("Space");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByLabel("Fotoğraf", { exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       const note = dialog.getByLabel("Kısa not");
       await expect(note).toHaveAttribute("aria-invalid", "true");
@@ -295,11 +316,165 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(note).toBeInViewport({ ratio: 1 });
       await page.keyboard.type("Limon iyi geldi.");
       await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByLabel("Fotoğraf", { exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(dialog.getByRole("status")).toHaveText("Denemen paylaşıldı");
       await checkModalAccessibility(page);
       await page.keyboard.press("Escape");
       await expect(link).toBeFocused();
+    },
+  );
+}
+
+test("only verified pages enable both private destinations", async ({
+  page,
+}) => {
+  const nav = page.getByRole("navigation");
+  const share = nav.getByRole("link", { name: "Paylaş" });
+  const mine = nav.getByRole("link", { name: "Kartlarım" });
+  await page.goto("/");
+  await expect(nav.getByText("Paylaş")).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  await signIn(page);
+  await page.goto("/cards/bad-id");
+  await expect(page.getByText("İçerik artık erişilebilir değil")).toBeVisible();
+  await expect(share).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  for (const path of ["/", "/saved", "/cards/37", "/cards/new", "/mine"]) {
+    await page.goto(path);
+    await expect(share).toHaveAttribute("href", "/cards/new");
+    await expect(mine).toHaveAttribute("href", "/mine");
+    await expect(nav.getByText("İnceleme")).toHaveCount(0);
+  }
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard order, field errors and author navigation in " + colorScheme,
+    async ({ page }) => {
+      await signIn(page);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/mine");
+      await expect(page.getByText("Henüz kart paylaşmadın.")).toBeVisible();
+      await checkAccessibility(page);
+      await page.getByRole("link", { name: "Paylaş" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL("/cards/new");
+      await expect(page.getByRole("link", { name: "Paylaş" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await checkAccessibility(page);
+      const submit = page.getByRole("button", { name: "İncelemeye gönder" });
+      await submit.focus();
+      await page.keyboard.press("Enter");
+      const food = page.getByLabel("Food", { exact: true });
+      await expect(food).toBeFocused();
+      await expect(food).toHaveAccessibleDescription(/.+/);
+      await expect(food).toHaveAttribute("aria-invalid", "true");
+      await checkAccessibility(page);
+      await page.keyboard.press("Space");
+      for (const label of [
+        "Başlık",
+        "Fotoğraf",
+        "Neyi farklı yaptın?",
+        "Neye ihtiyacın var?",
+        "Nasıl yaptın?",
+        "Tahmini dakika",
+      ]) {
+        await page.keyboard.press("Tab");
+        const control = page.getByLabel(label, { exact: true });
+        await expect(control).toBeFocused();
+        await expect(control).toBeInViewport();
+        if (label === "Fotoğraf") {
+          await expect(control).toHaveAttribute("aria-invalid", "true");
+          await expect(control).toHaveAccessibleDescription(/JPEG/);
+        }
+      }
+      await page.keyboard.press("Tab");
+      await expect(submit).toBeFocused();
+    },
+  );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard and axe cover the review queue in " + colorScheme,
+    async ({ page, browser, baseURL }) => {
+      const [first, second] = invitations("new", "reviewer");
+      const author = await browser.newPage({ baseURL });
+      const title = "İnceleme " + crypto.randomUUID();
+      try {
+        await signIn(author, first);
+        await createCard(author, title);
+      } finally {
+        await author.close();
+      }
+      await signIn(page, second);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openInQueue(page, title);
+      await expect(
+        page.getByRole("link", { name: "İnceleme" }),
+      ).toHaveAttribute("aria-current", "page");
+      const approve = page.getByRole("button", { name: "Onayla" });
+      const refuse = page.getByRole("button", { name: "Reddet" });
+      await expect(approve).toBeEnabled();
+      await checkAccessibility(page);
+      await approve.focus();
+      await page.keyboard.press("Tab");
+      await expect(refuse).toBeFocused();
+      await page.keyboard.press("Enter");
+      const reason = page.getByLabel("Gerekçe");
+      await expect(reason).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(refuse).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(reason).toBeFocused();
+      await expect(reason).toHaveAttribute("aria-invalid", "true");
+      await expect(reason).toHaveAccessibleDescription(/Gerekçeyi yaz/);
+      await checkAccessibility(page);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(refuse).toBeFocused();
+    },
+  );
+  test(
+    "keyboard and axe cover the close and archive dialogs in " + colorScheme,
+    async ({ page }) => {
+      const [reviewer, seededAuthor] = invitations("reviewer", 1);
+      await signIn(page, reviewer);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.getByRole("link", { name: "Limonlu nohut salatası" }).click();
+      const close = page.getByRole("button", {
+        name: "Güvenlik nedeniyle kapat",
+      });
+      await close.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Kart kapatılsın mı?" });
+      await expect(dialog.getByRole("heading")).toBeFocused();
+      await dialog.getByRole("button", { name: "Kartı kapat" }).click();
+      await expect(dialog.getByLabel("Gerekçe")).toBeFocused();
+      await checkConfirmation(page);
+      await page.keyboard.press("Escape");
+      await expect(close).toBeFocused();
+
+      // The first seeded author has published cards. Nothing is archived here.
+      await signIn(page, seededAuthor);
+      await page.goto("/mine");
+      const archive = page.getByRole("button", { name: /^Arşivle/ }).first();
+      await checkAccessibility(page);
+      await archive.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("heading")).toBeFocused();
+      await checkConfirmation(page);
+      await page.keyboard.press("Escape");
+      await expect(archive).toBeFocused();
     },
   );
 }

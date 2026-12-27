@@ -10,7 +10,7 @@ Dayanak — Paylaşılan ürün niyeti ve onaylanan ürün kararları. Teknoloji
 | %30 dönüşüm oranını geçiş koşulu yapalım mı? | Şimdilik yalnızca raporlayalım. 10/30 ile 10/100 aynı sayıda deneyen üretse de katılım düzeyleri farklıdır. |
 | İlk katılımcılar kimler olacak? | Evde yemek hazırlayan ve gündelik pratik çözümler deneyen kişilerden, içerik üretmeyenleri de kapsayan bir grup seçelim. İlk gün iki kategoride toplam en az beş onaylı kart hazır olsun. |
 | Güvenlik incelemesini kim, ne sıklıkla yapacak? | Pilottan önce bir sorumlu ve yedek belirleyelim. Yayın bekleme süresini izleyelim. Gecikmeler deneme fırsatını azaltabilir. |
-| Arşivde kim neyi görebilecek ve veriler ne kadar saklanacak? | Aşağıdaki sınırlı erişim taslağını ve kalıcı silme sürecini pilot öncesinde netleştirelim. Arşivleme veriyi silmez. |
+| Arşivde kim neyi görebilecek ve veriler ne kadar saklanacak? | Erişim [4C’de kararlaştırıldı](PLAN.md#4c-author-decisions) ve §2.3’te tanımlı. İçerik ve kararlar pilot sonuna kadar saklanır. Kalıcı silmenin yöntemi ve tarihi pilot öncesinde belirlenir. Arşivleme veriyi silmez. |
 
 ## 1. Requirements
 
@@ -64,9 +64,9 @@ Deneme notu zorunludur ve 1–500 karakter olmalıdır. “Ne oldu, ikinci sefer
 ### 2.3 Yayın ve arşiv kuralları
 
 - **İnceleme** — Gönderilen kart `pending` olur. İnceleyen kişi riskli gıda uygulamaları, tehlikeli ev işlemleri ve yanıltıcı sağlık iddialarını kontrol eder. Güvenliği belirsiz içerik incelemede kalır. Yazar kendi kartını onaylayamaz.
-- **Karar** — Onayla birlikte `published_at` atanır. Reddedilen kartın gerekçesini yazarı görür. Düzeltilerek tekrar gönderildiğinde yeniden incelemeye girer. Yayımlanan içerik, bağlı sonuçların anlamını korumak için pilotta yerinde değiştirilmez.
-- **Arşiv** — Yazarın arşivlediği kart akıştan ve kaydedilenler listesinden çıkar. Yeni kayıt ve deneme kabul etmez. Önerilen erişim modelinde yazar ve önceki deneyenler geçmişi salt okunur görür. Diğer katılımcılar doğrudan bağlantıyla erişemez.
-- **Güvenlik istisnası** — Sonradan risk tespit edilirse inceleyen kişi kartı ve bağlı içeriği katılımcılara kapatabilir. Deneme notları ve fotoğrafları kartın ön incelemesinden geçmez. Pilot sırasında bunları bildirmek için bir iletişim kanalı belirlenmelidir.
+- **Karar** — Onayla birlikte `published_at` atanır. Ret gerekçesi zorunludur, kırpıldıktan sonra 1–500 karakterdir ve yazarı görür. Düzeltilen kart aynı kaydın üzerine yazılır, gönderim numarası bir artar ve yeniden incelemeye girer. Yeni dosya seçilmezse fotoğraf korunur. Her karar, inceleyenin gördüğü gönderim numarasına bağlıdır. Yayımlanan içerik, bağlı sonuçların anlamını korumak için pilotta yerinde değiştirilmez.
+- **Arşiv** — Yazarın arşivlediği kart akıştan ve kaydedilenler listesinden çıkar. Yeni kayıt ve deneme kabul etmez. Yazar, arşivden önce deneyenler ve inceleyenler kartı ve geçmişi salt okunur görür. Yalnız kaydetmiş olmak erişim vermez. Diğer katılımcılar doğrudan bağlantıyla erişemez.
+- **Güvenlik istisnası** — Sonradan risk tespit edilirse inceleyen kişi yayındaki veya arşivlenmiş kartı, kendi kartı dahil, gerekçeyle kapatır. Kart, denemeleri ve fotoğrafları yazarı dahil herkese kapanır. Kapatma uygulamadan geri alınamaz ve arşiv erişiminden önceliklidir. Deneme notları ve fotoğrafları kartın ön incelemesinden geçmez. Pilot sırasında bunları bildirmek için bir iletişim kanalı belirlenmelidir.
 
 ## 3. Veri modeli ve yaşam döngüsü
 
@@ -89,8 +89,8 @@ erDiagram
 |---|---|
 | `Invite` | Davet oluşturulurken token özeti ve son kullanım tarihi saklanır. Kullanımda `used_at` ve `user_id` atanır. |
 | `User` | İlk katılımda kalıcı `id`, görünen ad ve rol oluşturulur. Pilot listesi başlangıçta sabitlenir. |
-| `Card` | Gönderimde `id`, `author_id`, kategori, form alanları, görsel anahtarı, durum ve oluşturulma zamanı yazılır. Yayın ve arşiv zamanları ilgili işlemde eklenir. |
-| `Review` | Her kararda kart, inceleyen kişi, karar, gerekçe ve zaman kaydedilir. Kart durumu aynı işlemde güncellenir. |
+| `Card` | Gönderimde `id`, `author_id`, kategori, form alanları, görsel anahtarı, durum, gönderim numarası ve oluşturulma zamanı yazılır. Yayın ve arşiv zamanları ilgili işlemde eklenir. |
+| `Review` | Her onay, ret ve kapatmada kart, gönderim numarası, inceleyen kişi, karar, gerekçe ve zaman kaydedilir. Kart durumu aynı işlemde güncellenir. |
 | `Trial` | Gönderimde `id`, `card_id`, `user_id`, `outcome`, not, opsiyonel görsel anahtarı, `request_id` ve zaman kaydedilir. |
 | `Bookmark` | Kaydetmede kullanıcı, kart ve zaman tutulur. Kullanıcı-kart çifti benzersizdir. Kayıttan çıkarmada yalnızca bu ilişki silinir. |
 | `CardView` | Kullanıcı kart detayını açtığında kullanıcı, kart ve zaman kaydedilir. Akış önizlemesi ve otomatik ön yükleme sayılmaz. |

@@ -1,5 +1,37 @@
-import { signIn } from "./accounts";
+import { createCard, invitations, openInQueue, signIn } from "./accounts";
 import { expect, test } from "@playwright/test";
+
+test("the share form, preview and private list fit a narrow viewport", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/cards/new");
+  await page.getByLabel("Food", { exact: true }).check();
+  const title = "Ç".repeat(80);
+  await page.getByLabel("Başlık").fill(title);
+  await page
+    .getByLabel("Fotoğraf", { exact: true })
+    .setInputFiles("../backend/tests/fixtures/food.webp");
+  await page.getByLabel("Evet").check();
+  await page.getByLabel("Neyi farklı yaptın?").fill("Limon ekledim.");
+  await page.getByLabel("Nasıl yaptın?").fill("Nohutla karıştırdım.");
+  const main = page.getByRole("main");
+  const submit = page.getByRole("button", { name: "İncelemeye gönder" });
+  await submit.focus();
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  expect(await main.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await submit.click();
+  await main.getByRole("link", { name: "Kartlarım" }).click();
+  await expect(main.getByRole("heading", { name: title })).toBeVisible();
+  await expect(main.locator("img")).toHaveAttribute("alt", "");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await main.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`navigation changes edges without clipping at layout breakpoints (${colorScheme})`, async ({
@@ -146,6 +178,72 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(
         await dialog.evaluate((n) => n.scrollWidth <= n.clientWidth),
       ).toBeTruthy();
+    },
+  );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "the review queue and closing dialog reflow in " + colorScheme,
+    async ({ page, browser, baseURL }) => {
+      const [first, second] = invitations("new", "reviewer");
+      const author = await browser.newPage({ baseURL });
+      const title = crypto.randomUUID() + "Ç".repeat(44);
+      try {
+        await signIn(author, first);
+        await createCard(author, title);
+      } finally {
+        await author.close();
+      }
+      await signIn(page, second);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openInQueue(page, title);
+      await page.evaluate(() => document.fonts.ready);
+      const nav = page.getByRole("navigation", { name: "Ana gezinme" });
+      const main = page.getByRole("main");
+      for (const width of [320, 390, 671, 672, 768, 1087, 1088, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const label of ["Kartlarım", "İnceleme"]) {
+          const link = nav.getByRole("link", { name: label });
+          await expect(link).toBeInViewport({ ratio: 1 });
+          const box = (await link.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
+        expect(
+          await main.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+      }
+      const enlarged = {
+        content:
+          "html{font-size:200%} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
+      };
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.addStyleTag(enlarged);
+      const refuse = page.getByRole("button", { name: "Reddet" });
+      await refuse.click();
+      await refuse.focus();
+      await expect(refuse).toBeInViewport({ ratio: 1 });
+      expect(
+        await main.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+
+      await page.goto("/");
+      await page.addStyleTag(enlarged);
+      await page.getByRole("link", { name: "Limonlu nohut salatası" }).click();
+      await page
+        .getByRole("button", { name: "Güvenlik nedeniyle kapat" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Kart kapatılsın mı?" });
+      const confirm = dialog.getByRole("button", { name: "Kartı kapat" });
+      await confirm.focus();
+      await expect(confirm).toBeInViewport({ ratio: 1 });
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
     },
   );
 }

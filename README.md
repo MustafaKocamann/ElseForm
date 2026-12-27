@@ -1,6 +1,30 @@
 # ElseForm
 
-[Faz 3](docs/PLAN.md) ile davetli katılımcı Keşfet’te kart bulabilir, özel listesine kaydedebilir ve aynı kartta deneme paylaşabilir. Kart oluşturma, fotoğraf yükleme ve inceleme Faz 4 kapsamındadır. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+Davetli katılımcılar Keşfet’te kart bulabilir, özel listelerine kaydedebilir ve bir sonucu kısa notla paylaşabilir. Denemeye fotoğraf eklemek isteğe bağlıdır. Güncel doğrulama sonuçları [proje durumunda](docs/STATUS.md).
+
+## Kart paylaşımı ve taslaklar
+
+**Paylaş** (`/cards/new`) ile tek fotoğraflı bir kart gönderin. Fotoğraftaki bilgiler metinde yoksa en fazla 350 karakterle açıklayın. **Kartlarım** (`/mine`) gönderilerinizi en yeniden başlayarak gösterir. İncelemedeki kartı ve fotoğrafını siz ve [inceleyenler](#i̇nceleme-arşiv-ve-güvenlik-kapatması) görebilir. Kart onaylanana kadar Keşfet’te veya genel detay sayfasında görünmez. Reddedilen kartın gerekçesi **Kartlarım**’da yer alır. Kartı oradan düzeltip yeniden gönderebilir, yayındaki kartınızı arşivleyebilirsiniz.
+
+Tarayıcı izin verirse aynı sekmede ve aynı oturumda bir kartın metnini, kategorisini ve süresini geri getirir. Sayfayı yeniden açtığınızda fotoğrafı seçip açıklama sorusunu tekrar yanıtlayın. Gönderilmemiş deneme notu taslak olarak saklanmaz. Depolama engelliyse formdan ayrılınca son değişiklikleri kaybedebilirsiniz. Silme başarısızsa önceki metin aynı oturumda geri gelebilir.
+
+Gönderim yanıtı kaybolursa açık formdaki bilgileri değiştirmeden tekrar deneyin. Sayfa yeniden açılmışsa tekrar göndermeden önce **Kartlarım**’ı kontrol edin. Taslak eski gönderimin kimliğini veya dosyasını saklamaz.
+
+## İnceleme, arşiv ve güvenlik kapatması
+
+İnceleyen, **İnceleme** (`/review`) ekranında başkalarının bekleyen kartlarını onaylar veya gerekçeyle reddeder. Kendi kartına karar veremez. Bu yüzden **en az iki inceleyen** atayın, tek inceleyenin kendi kartları yayımlanamaz. Arşivlenen kartı yazarı, arşivden önce deneyenler ve inceleyenler salt okunur açabilir. Risk görülürse inceleyen, kart detayındaki **Güvenlik nedeniyle kapat** ile kartı, denemelerini ve fotoğraflarını yazarı dahil herkese kapatır. Kapatma uygulamadan geri alınamaz.
+
+Rolleri yalnız sunucuya erişen işletmen değiştirir. Kişinin önce daveti kabul etmiş olması gerekir. `list` tüm kullanıcıların kimliğini, rolünü ve adını yazar. Değişiklik kişinin sonraki isteğinde geçerli olur, sürmekte olan bir karar tamamlanabilir.
+
+```sh
+docker compose exec -T api python -m app.reviewers list
+docker compose exec -T api python -m app.reviewers grant <kullanıcı-kimliği>
+docker compose exec -T api python -m app.reviewers revoke <kullanıcı-kimliği>
+```
+
+**Yayına alma** · Veritabanını yedekleyin. Önce `0004` geçişini uygulayın, ardından API ile web uygulamasını birlikte güncelleyin ve inceleyenleri atayın. Geçiş, `participant` ve `reviewer` dışında bir rol bulursa hiçbir şeyi değiştirmeden durur. Eski yayındaki kartlara onay kaydı eklenmez. Pilottan önce onay kaydı olmayan yayındaki kartları kapatın.
+
+**Geri dönüş** · Yazmayı durdurun ve 4B.4 uygulamasına dönün. Yeni tabloyu ve sütunları koruyun. `0004` geri alınmayı reddeder, çünkü `closed` durumunun kalkması tehlikeli içeriği yeniden açabilir. Arşivlenen, reddedilen ve kapatılan kartlar eski uygulamada gizli kalır.
 
 ## Yerel kurulum
 
@@ -25,7 +49,11 @@ Oturum açılmadan ana sayfa bağlantı durumunu gösterir. Davet adresi `/invit
 
 ### Özel fotoğraf deposu
 
-`photos` volume’unu yalnız API, `/app/photos` altında kullanır. Yeni kurulumda imaj UID 10001 için `v1/` oluşturur. Fotoğraf yazma ve bakım yerel Linux dosya sistemi, dizin üzerinde `flock` ve üzerine yazmadan atomik taşıma gerektirir. Aynı depoya erişen tüm yazıcılar aynı PostgreSQL veritabanını ve [servisi](backend/app/services/images.py) kullanmalıdır. Yeni yükleme uçları bu aşamanın dışında.
+`photos` volume’unu yalnız API, `/app/photos` altında kullanır. Yeni kurulumda imaj UID 10001 için `v1/` oluşturur. Fotoğraf yazma ve bakım yerel Linux dosya sistemi, dizin üzerinde `flock` ve üzerine yazmadan atomik taşıma gerektirir. Aynı depoya erişen tüm yazıcılar aynı PostgreSQL veritabanını ve [servisi](backend/app/services/images.py) kullanmalıdır. `0002` geçişinden sonra `POST /api/cards` bir JPEG, PNG veya WebP alır. Özgün dosya en çok 5.000.000, tüm istek 5.100.000 bayttır. Bekleyen kartı `GET /api/me/cards` ile yalnız yazarı görebilir. [İstek örneği](docs/PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için oturum, Origin ve CSRF gerekir.
+
+**Deneme fotoğrafları** için önce hedef veritabanını ve özel depoyu doğrulayın. Yeni yazıcıyı açmadan önce `docker compose exec -T api alembic upgrade head` ile `0003` geçişini uygulayın. `POST /api/cards/{card_id}/trials` fotoğrafsız JSON alır. [Fotoğraflı gönderim](docs/PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) aynı boyut sınırlarıyla `POST /api/cards/{card_id}/trials/with-photo` yolunu kullanır. Kart ve deneme yüklemeleri süreç başına iki yeri paylaşır. Kapasite dolunca 503 ve `Retry-After: 1` döner.
+
+Yanıt kaybolursa aynı UUID, içerik ve özgün dosyayla tekrar gönderin. Belirsiz işlem sonrasında dosyayı elle silmeyin. Fotoğraf kimliğini karşılaştırmayan bir sürüme dönmeden önce **iki deneme yazma yolunu da durdurun**. Sütunları ve dosyaları koruyun. Uyumlu sürümde bağlı görsellerin okunabildiğini ve aynı UUID ile iki rota arasında geçişin her iki yönde 409 verdiğini doğruladıktan sonra yazmayı açın.
 
 **Eski kurulumda ilk bağlamadan önce** yazmayı durdurun. İki tablodaki tüm dolu `photo_key` değerlerini önceki özel dizinin envanteriyle karşılaştırın. Eski kök dosyalarının normal WebP olduğunu ve yedekteki baytlarla eşleştiğini denetleyin. Bağlantı, eksik dosya veya ayrılmış `v1/` alanıyla çakışma varsa geçişi durdurun. Bağlanan volume eski içeriği gizleyebilir. Eski dosyaları aynı adlarla koruyun ve yeni bağlamada baytları tekrar karşılaştırmadan yazmayı açmayın. Geri dönüşte volume’u ve yeni anahtarları okuyabilen sürümü koruyun.
 
@@ -37,7 +65,7 @@ Servisleri durdurmak için `docker compose stop` kullanın. Veriler `postgres_da
 
 ### Backend
 
-`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. Fotoğraf testinde pytest ayrıca rastgele adlı ayrı bir Compose projesi, geçici bir yerel port ve özel test volume’u kullanır. Linux senaryoları API imajında standart girdiden çalışır. Test sonunda yalnız o projenin verileri kaldırılır. FastAPI TestClient, HTTPX 2 kullanır. İlk Alembic migration’ı boş veritabanında uygulanır ve modellerle karşılaştırılır.
+`backend/` dizininde uv 0.11.16 ile çalıştırın. pytest, Testcontainers üzerinden ayrı ve geçici PostgreSQL başlatır. Docker açık olmalıdır. Fotoğraf testinde pytest ayrıca rastgele adlı ayrı bir Compose projesi, geçici bir yerel port ve özel test volume’u kullanır. Linux senaryoları API imajında standart girdiden çalışır. Test sonunda yalnız o projenin verileri kaldırılır. FastAPI TestClient, HTTPX 2 kullanır. Alembic hem boş veritabanında hem eski kart içeren `0001` üzerinde denenir ve sonuç modellerle karşılaştırılır.
 
 ```sh
 uv lock --check
@@ -46,14 +74,16 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run pytest
-uv audit --locked
+uv audit --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 ```
+
+Denetim komutundaki tek istisnanın gerekçesi [güvenlik politikasında](SECURITY.md#i̇stisnalar).
 
 Windows’ta pytest ortak geçici dizini için `WinError 5` alırsanız PowerShell’de `uv run pytest --basetemp (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))` çalıştırın. pytest hedef dizini temizlediği için her koşuda yeni bir yol kullanın.
 
 ### Web
 
-Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Testler normal kurulumdaki veritabanına bağlanmaz. Yalnız test API’si sentetik kartları ve görselleri salt okunur bağlar.
+Playwright için depo kökünde [ayrı test ortamını](compose.e2e.yaml) başlatın. PostgreSQL geçici bellekte çalışır. Test API’si iki örnek WebP dosyasını salt okunur bağlar. Gerçek yüklemeleri sınamak için `/app/photos/v1` test konteynerinin yazılabilir katmanında kalır. Normal kurulumun veritabanı ve fotoğraf volume’u kullanılmaz.
 
 Farklı bir Compose proje adı kullanırsanız Playwright’ı çalıştırdığınız kabukta `ELSEFORM_E2E_API_CONTAINER` değerini aynı test ortamının API konteyner adına ayarlayın. Davet üretimi varsayılan olarak `elseform-e2e-api-1` içinde çalışır.
 
@@ -62,7 +92,9 @@ docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml up --build -d
 docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml exec -T api alembic upgrade head
 ```
 
-Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca test verileri silinir. Yeniden başlatınca migration’ı tekrar çalıştırın.
+Manuel deneme için `docker exec elseform-e2e-api-1 python -m tests.seed` komutunun verdiği tek kullanımlık değeri `http://127.0.0.1:3105/invite#` sonuna ekleyin. Playwright kendi davetlerini oluşturur. Test ortamını `docker compose -p elseform-e2e -f compose.yaml -f compose.e2e.yaml stop` ile durdurunca geçici veritabanı silinir. Yüklenen dosyalar API konteyneri kaldırılana kadar kalabilir. Yeniden başlatınca migration’ı tekrar çalıştırın.
+
+Tam Playwright koşusunu tek başına çalıştırın. Aynı anda süren imaj taraması veya derleme, Docker üzerinden davet üretimini bir dakikadan uzun bekletip testlerin süresini aşabilir. Playwright işçi sayısını çekirdek sayısına göre seçer. 8 GB bellekli bir makinede `npm run test:e2e -- --workers=2` kullanın. Bellek darken daha çok işçi 30 saniyelik sınırı aşabiliyor. İnceleme kuyruğu her koşuda uzadığı için yeni koşudan önce test ortamını sıfırlayın.
 
 `frontend/` dizininde Node.js 24 ve npm kullanın. Font aktarımını ölçmek için üretim derlemesini kullanın.
 

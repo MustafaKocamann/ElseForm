@@ -1,9 +1,13 @@
 import json
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from secrets import token_urlsafe
 from uuid import uuid4
 
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.auth import digest
@@ -31,6 +35,33 @@ def login(client, db, user_id=None):
     identity = response.json()
     client.headers["X-CSRF-Token"] = identity["csrf"]
     return identity["id"]
+
+
+def in_order[T](db: Session, card_id: int, *requests: Callable[[], T]) -> list[T]:
+    """Queue every request on the card lock, then let them run in this order."""
+    engine = db.get_bind()
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    with (
+        ThreadPoolExecutor(len(requests)) as pool,
+        Session(engine) as gate,
+        Session(engine) as observer,
+    ):
+        gate.scalar(select(Card.id).where(Card.id == card_id).with_for_update())
+        jobs = []
+        for request in requests:
+            jobs.append(pool.submit(request))
+            deadline = time.monotonic() + 10
+            while observer.scalar(waiting) != len(jobs):
+                if time.monotonic() > deadline:
+                    raise AssertionError("The request did not wait for the card lock")
+                observer.rollback()
+                time.sleep(0.02)
+            observer.rollback()
+        gate.rollback()
+        return [job.result(20) for job in jobs]
 
 
 def seed_cards(db: Session):
@@ -74,8 +105,6 @@ if __name__ == "__main__":
     import os
     import sys
 
-    from sqlalchemy import select, text
-
     from app.database import open_engine
 
     if os.environ.get("ELSEFORM_E2E") != "1":
@@ -84,7 +113,16 @@ if __name__ == "__main__":
         db.execute(text("LOCK TABLE cards IN SHARE ROW EXCLUSIVE MODE"))
         if db.scalar(select(Card.id).limit(1)) is None:
             seed_cards(db)
-        if sys.argv[1:] == ["--expired"]:
-            print(issue(db, days=-1))
-        else:
-            print(issue(db, int(sys.argv[1]) if len(sys.argv) > 1 else None))
+        # Starting Python is slow, so one run can issue several invitations.
+        for target in sys.argv[1:] or ["--new"]:
+            if target == "--new":
+                print(issue(db))
+            elif target == "--expired":
+                print(issue(db, days=-1))
+            elif target == "--reviewer":
+                reviewer = User(name="İnceleyen", role="reviewer")
+                db.add(reviewer)
+                db.flush()
+                print(issue(db, reviewer.id))
+            else:
+                print(issue(db, int(target)))

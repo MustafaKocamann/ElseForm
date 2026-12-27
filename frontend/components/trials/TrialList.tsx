@@ -1,21 +1,27 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSessionSignal } from "../../app/providers";
+import { Photo } from "../cards/CardPreview";
 import type { Detail, Trial } from "../../lib/types";
 import { useApi, removeInaccessible, unavailable } from "../../lib/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { outcomes } from "../../lib/trial-schema";
 import { Button } from "../ui/Button";
-import { TrialForm } from "./TrialForm";
+import { LostNote, TrialForm } from "./TrialForm";
 
 export function TrialList({
   card,
   announce,
+  note,
   setNote,
 }: {
   card: Detail;
   announce: (message: string) => void;
+  note?: string;
   setNote?: (value: string) => void;
 }) {
   const api = useApi();
+  const session = useSessionSignal();
+  const list = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const [mode, setMode] = useState<"initial" | "writing" | "finished">(
     "initial",
@@ -23,9 +29,20 @@ export function TrialList({
   const [tried, setTried] = useState(card.has_tried);
   const [page, setPage] = useState(card.trials);
   const [loading, setLoading] = useState(false);
+  // A trial sent before archiving may be saved, so it can still be sent again.
+  const [uncertain, setUncertain] = useState(false);
+  const archived = card.status === "archived";
+  const heading = useRef<HTMLHeadingElement>(null);
+  const finished = useRef(false);
+  useEffect(() => {
+    if (!finished.current) return;
+    finished.current = false;
+    // An archived card has no trial button to receive focus.
+    if (archived) heading.current?.focus();
+  });
   const labels = outcomes[card.category];
   function finish(row?: Trial) {
-    if (unavailable(client, card.id)) return;
+    if (session.aborted || unavailable(client, card.id)) return;
     setNote?.("");
     if (row) {
       setPage((prev) => ({
@@ -35,6 +52,8 @@ export function TrialList({
       setTried(true);
       announce("Denemen paylaşıldı");
     }
+    finished.current = true;
+    setUncertain(false);
     setMode("finished");
   }
   async function more() {
@@ -42,7 +61,8 @@ export function TrialList({
     setLoading(true);
     try {
       const next = await api.trials(card.id, page.next_cursor);
-      if (unavailable(client, card.id)) return;
+      if (session.aborted || !list.current || unavailable(client, card.id))
+        return;
       setPage((prev) => ({
         ...next,
         items: [
@@ -53,15 +73,20 @@ export function TrialList({
       }));
       announce("Önceki denemeler yüklendi.");
     } catch (error) {
-      if (removeInaccessible(client, card.id, error)) return;
+      if (
+        session.aborted ||
+        !list.current ||
+        removeInaccessible(client, card.id, error)
+      )
+        return;
       announce("Denemeler yüklenemedi. Tekrar dene.");
     } finally {
-      setLoading(false);
+      if (!session.aborted && list.current) setLoading(false);
     }
   }
   return (
     <>
-      {mode === "writing" ? (
+      {mode === "writing" && (!archived || uncertain) ? (
         <TrialForm
           card={card}
           onCancel={() => finish()}
@@ -71,7 +96,16 @@ export function TrialList({
             setPage(detail.trials);
             setTried(detail.has_tried);
           }}
+          onUncertain={setUncertain}
         />
+      ) : archived ? (
+        mode === "writing" &&
+        note && (
+          <div className="grid min-w-0 gap-4">
+            <p role="alert">Kart arşivlendi. Notun paylaşılmadı.</p>
+            <LostNote note={note} />
+          </div>
+        )
       ) : (
         <Button
           className="justify-self-start"
@@ -84,8 +118,10 @@ export function TrialList({
           {tried ? "Tekrar denedim" : "Denedim"}
         </Button>
       )}
-      <section className="grid min-w-0 gap-4">
-        <h2 className="text-section">Denemeler</h2>
+      <section ref={list} className="grid min-w-0 gap-4">
+        <h2 ref={heading} tabIndex={-1} className="text-section">
+          Denemeler
+        </h2>
         {!page.items.length ? (
           <p>Henüz deneme paylaşılmadı</p>
         ) : (
@@ -99,6 +135,7 @@ export function TrialList({
                   )}
                 </p>
                 <p className="ml-[2px] whitespace-pre-wrap pl-3">{row.note}</p>
+                {row.photo && <Photo src={row.photo} metadata={row} />}
               </li>
             ))}
           </ol>

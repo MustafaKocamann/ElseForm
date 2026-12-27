@@ -32,10 +32,18 @@ export function unavailable(client: QueryClient, id: number) {
   return client.getQueryData(["unavailable", id]) === true;
 }
 
+function archived(client: QueryClient, id: number) {
+  return client.getQueryData(["archived", id]) === true;
+}
+
+function hidden(client: QueryClient, id: number) {
+  return unavailable(client, id) || archived(client, id);
+}
+
 export function visiblePage(client: QueryClient, page: Page<Preview>) {
   return {
     ...page,
-    items: page.items.filter((card) => !unavailable(client, card.id)),
+    items: page.items.filter((card) => !hidden(client, card.id)),
   };
 }
 
@@ -47,6 +55,7 @@ export function syncSaved(client: QueryClient, card: Preview, saved: boolean) {
     saved,
     busy: false,
   });
+  if (hidden(client, card.id)) return;
   client.setQueryData<Pages>(["saved"], (old) => {
     if (!old) return old;
     const present = old.pages.some((page) =>
@@ -81,10 +90,16 @@ export function refreshDetail(
     category,
     author,
     photo,
+    photo_alt: detail.photo_alt,
+    photo_equivalent: detail.photo_equivalent,
     published_at,
     is_saved,
   };
-  client.setQueryData(["card", id], detail);
+  // Archiving is final, so an older response cannot reopen the card.
+  client.setQueryData<Detail>(
+    ["card", id],
+    archived(client, id) ? { ...detail, status: "archived" } : detail,
+  );
   const state = client.getQueryData<BookmarkState>(["bookmark", id]);
   const syncBookmark = !prior?.busy && prior === state;
   if (syncBookmark) syncSaved(client, preview, is_saved);
@@ -110,27 +125,13 @@ export function refreshDetail(
   }
 }
 
-export function removeInaccessible(
+function mark(
   client: QueryClient,
+  name: "archived" | "unavailable",
   id: number,
-  error: unknown,
-  write = false,
 ) {
-  if (unavailable(client, id)) return true;
-  if (
-    !(error instanceof ApiError) ||
-    (error.status !== 404 && (write || error.status !== 403))
-  )
-    return false;
-  client.setQueryDefaults(["unavailable"], { gcTime: Infinity });
-  client.setQueryData(["unavailable", id], true);
-  for (const queryKey of [
-    ["card", id],
-    ["bookmark", id],
-  ]) {
-    void client.cancelQueries({ queryKey });
-    client.removeQueries({ queryKey });
-  }
+  client.setQueryDefaults([name], { gcTime: Infinity });
+  client.setQueryData([name, id], true);
   for (const queryKey of [["cards"], ["saved"]]) {
     void client.cancelQueries({
       queryKey,
@@ -148,6 +149,63 @@ export function removeInaccessible(
           pages: data.pages.map((page) => visiblePage(client, page)),
         },
     );
+  }
+}
+
+export function hideArchived(client: QueryClient, id: number) {
+  mark(client, "archived", id);
+  client.setQueryData<Detail>(
+    ["card", id],
+    (detail) => detail && { ...detail, status: "archived" },
+  );
+}
+
+/** Reads the detail and takes an archived card out of the open lists. */
+export async function readDetail(client: QueryClient, api: Api, id: number) {
+  const detail = await api.detail(id);
+  if (detail.status === "archived") hideArchived(client, id);
+  return detail;
+}
+
+/**
+ * Reads the detail once after a write returned 404. An archived card may stay
+ * readable for this person. In every other case the caller removes the card.
+ */
+export async function archivedDetail(
+  client: QueryClient,
+  api: Api,
+  id: number,
+  error: unknown,
+) {
+  if (
+    !(error instanceof ApiError) ||
+    error.status !== 404 ||
+    unavailable(client, id)
+  )
+    return;
+  const detail = await readDetail(client, api, id).catch(() => undefined);
+  if (detail?.status === "archived" && !unavailable(client, id)) return detail;
+}
+
+export function removeInaccessible(
+  client: QueryClient,
+  id: number,
+  error: unknown,
+  write = false,
+) {
+  if (unavailable(client, id)) return true;
+  if (
+    !(error instanceof ApiError) ||
+    (error.status !== 404 && (write || error.status !== 403))
+  )
+    return false;
+  mark(client, "unavailable", id);
+  for (const queryKey of [
+    ["card", id],
+    ["bookmark", id],
+  ]) {
+    void client.cancelQueries({ queryKey });
+    client.removeQueries({ queryKey });
   }
   return true;
 }

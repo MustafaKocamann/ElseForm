@@ -43,7 +43,8 @@
 | PoC | /cards/{id} · CardDetail | Kart, malzemeler, adımlar, kaydetme, denemeler ve “Denedim”. Yazarın sonucuna “Kart sahibi” etiketi ekle. |
 | PoC | TrialForm | Kısa not ve seçim zorunlu. Fotoğraf isteğe bağlı. Tekrar deneme yeni form açar. |
 | PoC | /saved · SavedList | Yalnızca oturum sahibinin kayıtları. Arşivleneni çıkar. Boşsa keşfe dön. |
-| PoC | /mine ve /review | Yazar kendi yayın durumunu, inceleyen yetkili kuyruğu görür. Yazar kendini onaylayamaz. |
+| PoC | /mine · MyCards | Yazar kendi kartlarını dört durumuyla ve ret gerekçesiyle görür. Reddedileni yerinde düzeltir, yayındakini arşivler. Detay bağlantısı yayımlanmış ve yayından sonra arşivlenmiş kartta bulunur. |
+| PoC | /review · ReviewQueue | İnceleyen başkalarının bekleyen kartlarını tek tek görür. Onaylar, gerekçeyle reddeder veya atlar. |
 | PoC sonrası | /ask · DiscoveryChat | Soruyu al, kaynak kartları ve doğrulanmış özetleri göster. Karttan geri dönünce konuşma konumunu koru. |
 | PoC sonrası | /settings/memory · MemorySettings | Hafızayı gör, düzenle, unut, izinleri değiştir. Sohbetle aynı servisi kullan. |
 
@@ -55,12 +56,16 @@ Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve Disc
 - Kartın başlığı detaya giden bağlantı, kaydetme düğmesi ayrı kontrol olur. Kaydetmek kartı açmaz. İlk ekran görseline öncelik ver. Diğerlerinde uygun boyutlu küçük görsel, sabit en-boy oranı ve görünür alana yaklaşınca yükleme kullan.
 - Akıştan açılan kart, adresi `/cards/{id}` olarak değiştirir ve akışın üzerinde bir diyalog olarak görünür. Alttaki liste kaymaz, odak diyaloğun içinde kalır. Geri, Escape ve kapat aynı geçmiş adımını geri alır. Filtre, yüklenmiş sayfalar, otomatik yükleme sayacı, kart konumu ve odak korunur. Kart kaldırıldıysa sıradaki karta dön.
 - Doğrudan bağlantı, yeni sekme ve sayfa yenileme aynı kartı tam sayfa açar. Geçmişte akış yoksa “Keşfe dön” sunulur. İki görünüm de aynı detay bileşenini, erişim kontrolünü ve görüntüleme kuralını kullanır.
-- Deneme formu detayın içinde açılır. İlk denemede “Denedim”, kayıt sonrasında “Tekrar denedim” gösterilir. Kapatınca odak açan düğmeye döner. Kaydedilmemiş metin varsa çıkmadan önce uyar.
+- Deneme formu detayın içinde açılır. İlk denemede “Denedim”, kayıt sonrasında “Tekrar denedim” gösterilir. Kapatınca odak açan düğmeye döner. Kaydedilmemiş not veya seçili fotoğraf varsa çıkmadan önce uyar.
 - İlk açılışta veri henüz yoksa yer tutucu kullan. Yenileme sırasında mevcut listeyi koru. Boş sonuç ile ağ hatasını ayır. Görsel bozulduğunda başlık ve eylemler erişilebilir kalır.
 
 ### 1.2 Kart taslağı ve yeni yayınlar
 
-**Kart oluşturma** — Aynı hesap, sekme ve oturum için tek taslak önerilir. Metin, kategori ve süre alanlarını oturum anahtarıyla ayrılmış sessionStorage içinde tut. Başarıyla gönderme, açıkça vazgeçme, hesap değişimi veya oturum bitişinde temizle. Depolama kullanılamazsa bellekte tut ve kullanıcıyı bilgilendir. Taslağı yalnızca geçerli oturum doğrulandıktan sonra geri getir. Fotoğraf uygulama belleğinde kalır. Sayfa yenilenirse metin geri gelir ve kullanıcıdan görseli tekrar seçmesi istenir. Sekme kapatıldıktan sonra kurtarma garantisi verilmez. Taslak için PoC’de API çağrısı yapılmaz.
+**Kart oluşturma** — [CardForm](../../frontend/components/cards/CardForm.tsx), doğrulanmış oturumda ilk yazmadan önce [taslağı](../../frontend/lib/card-draft.ts) okur. `sessionStorage` içinde `elseform.card-draft.v1` anahtarında tek kayıt bulunur. `version` sayısal 1, `tag` oturuma özgü etikettir. Kategori, başlık, farklılık, malzemeler, adımlar ve dakika düzenleme sırasında metin olarak saklanır. Eksik girişler korunur. Bozuk kayıt ve farklı oturumun taslağı gösterilmez.
+
+Tam sayfa geçişinde kaydedilmiş metin korunur. Dosya, önizleme adresi, fotoğraf beyanı, açıklama ve istek UUID’si saklanmaz. Geri dönüşte fotoğrafı tekrar seçmek gerekir. Form otomatik gönderilmez. Önceki gönderimin sonucu belirsizse Kartlarım’ı kontrol etme hatırlatması gösterilir. Deneme formunun bitmemiş içeriği depolanmaz.
+
+Yazma başarısız olursa istemci eski kaydı silmeyi dener ve yeni metni açık formda tutar. Riskli bir bağlantıya tıklanınca yazar düzenlemeye dönebilir veya kaybolacak alanları görerek çıkışı onaylayabilir. Tarayıcı kendi çıkış uyarısını bastırabilir. Gönderim başarısında veya onaylı vazgeçmede taslak temizlenir. Temizlik başarısızsa aynı oturumda eski metnin dönebileceği bildirilir ve silme yeniden denenebilir. Hesap değişimi ve oturum sonu [oturum sınırına](../../SECURITY.md#kart-taslağı-ve-oturum-sınırı) tabidir.
 
 **Yeni yayınlar** — Açık listede “Yenile” düğmesi ilk sayfayı bir kez ister. Yanıt gelene kadar liste ve konum korunur. Başarıda filtreyi koruyarak en üste dön, sonraki sayfaları ve sayacı sıfırla. Hata olursa konum ve mevcut kartlar değişmez. Sekmeye dönmek veya detayı kapatmak yeni yayın sorgusu başlatmaz.
 
@@ -70,25 +75,32 @@ Ana uygulama kabuğu oturumu ve yönlendirmeyi yönetir. Feed, SavedList ve Disc
 
 ## 2. Ekran ve API sözleşmesi
 
-Tarayıcı rotaları §1’de, JSON istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Aynı anahtar ve zaman damgasıyla istemci önbelleği başlatılır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez. Tarayıcı /api yoluyla FastAPI’ye erişir. İlk SSR sorgusu sunucu tarafında doğrudan FastAPI’ye gider.
+Tarayıcı rotaları §1’de, API istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez. Tarayıcı `/api` yoluyla FastAPI’ye erişir. İlk SSR sorgusu sunucu tarafında doğrudan FastAPI’ye gider.
 
 | İşlem | Önerilen istek | Başarı ve hata davranışı |
 |---|---|---|
 | Daveti kabul et | POST /invites/accept | Yalnızca kullanıcının kabulüyle çalışır. Bağlantı önizlemesi daveti tüketmez. |
 | Akış ve filtre | GET /cards?category=food&cursor=… | Özetler, küçük görsel, yazar, is_saved ve next_cursor birlikte gelir. Görünmeyen kategoriler veya kart başına kayıt durumu ayrıca çekilmez. |
-| Kartı aç | GET /cards/{id} | Detay, izinli eylemler, is_saved ve ilk deneme sayfası birlikte gelir. Kart önizlemesi tam detay sayılmaz. |
+| Kartı aç | GET /cards/{id} | Detay, `status` (`published` veya `archived`), `can_close`, is_saved ve ilk deneme sayfası birlikte gelir. Kart önizlemesi tam detay sayılmaz. |
 | Devamını göster | GET /cards/{id}/trials?cursor=… | Sonraki denemeler yalnızca kullanıcı isterse gelir. Kimliğe göre tekilleştir. |
 | Pilot görüntülemesi | PUT /me/pilot/views/{id} | Yalnızca etkin pilotta uygun kart detayı gerçekten görünür olduğunda. Sunucu üyelik, sahiplik ve yayın durumunu denetler. Aynı pilot-kullanıcı-kart ilk zamanı korunur. |
-| Kaydedilenler, kartlarım, inceleme | GET /me/bookmarks, /me/cards veya /reviews/pending | Yalnızca açılan listenin ilk sayfası. Kuyruk için sunucu rol kontrolü gerekir. |
-| İnceleme | POST /cards/{id}/reviews | Onay veya gerekçe ile ret. Eski durumla çakışmada yalnız ilgili kartı doğrula. |
-| Kart gönder | POST /cards veya reddedilen kart için POST /cards/{id}/resubmit | Form ve görsel birlikte gider. Onaylı yanıt gelince pending göster. Başarıdan önce akışa ekleme. |
-| Sonuç | POST /cards/{id}/trials | Yanıtta oluşan Trial ve etkilenen güncel özet gelir. Sonucu kimliğiyle ekle, aynı kimlik varsa güncelle. Normal başarıda tekrar GET yok. |
+| Kaydedilenler, Kartlarım | GET /me/bookmarks veya /me/cards | İlk sayfa sunucuda okunur. Devam sayfaları imleçle istenir. |
+| İnceleme kuyruğu | GET /reviews/pending?cursor=… | Yalnız inceleyen, katılımcı 403 alır. En eski önce, sayfa başına 12 kart. Kişinin kendi kartı gelmez. |
+| İnceleme | POST /cards/{id}/reviews | `submission`, `decision` ve rette zorunlu `reason`. Aynı kararın tekrarı 200 döner. Eski gönderim numarası veya başka bir karar 409 alır. |
+| Kart gönder | POST /cards | Form ve görsel birlikte gider. Sunucudan dönen durumu göster. İncelemedeki kartı akışa ekleme. |
+| Reddedilen kartı tekrar gönder | POST /cards/{id}/resubmit | Kart formu, `request_id` yerine reddedilen `submission` ile gider. `photo` isteğe bağlıdır. Aynı düzeltmenin tekrarı kartın güncel durumunu döndürür. |
+| Fotoğrafsız sonuç | POST /cards/{id}/trials | JSON gövdesinde yalnız `outcome`, `note` ve `request_id` gönder. 200 yanıtı doğrudan `TrialView` döndürür. Kimliğine göre ekle veya güncelle. |
+| Fotoğraflı sonuç | POST /cards/{id}/trials/with-photo | Aynı üç alanı, tek `photo` dosyasını ve `photo_equivalent` beyanını multipart olarak gönder. `false` için kırpılmış `photo_alt` zorunlu, `true` için isteğe bağlıdır. Sınır 350 karakterdir. Yanıt yine 200 ve `TrialView` olur. |
+| Deneme görseli | GET /cards/{id}/trials/{trial_id}/photo | Sunucunun verdiği URL’yi oturumla kullan. Kart arşivlenince [yalnız arşiv erişimi olanlar](../PLAN.md#who-can-read-what) okur, kapatılınca herkes 404 alır. WebP yanıtını kalıcı olarak saklama. |
 | Kaydet / kaldır | PUT veya DELETE /me/bookmarks/{id} | Düğmeyi anında güncelle. Sunucunun döndürdüğü is_saved ile akış, detay ve açık kayıt listesini eşitle. |
-| Arşiv | POST /cards/{id}/archive | Akış, kayıtlar, detay ve açık öneri kartlarını geçersiz kıl. |
+| Arşiv | POST /cards/{id}/archive | Yalnız yazar, yayındaki kartta. Kartı Keşfet ve Kaydedilenler’den çıkar, Kartlarım’da durumunu güncelle. |
+| Güvenlik kapatması | POST /cards/{id}/close | Yalnız inceleyen, zorunlu `reason` ile. Kartı üç listeden ve açık detaydan kaldır. |
 | Soru | POST /threads/{id}/questions | Her öneri için recommendation_id, kaynak kart ve izin verilen topluluk sayıları döner. Kimlik oturumdan gelir. |
 | Açıklama | GET /me/recommendations/{recommendation_id}/reasons | Yalnız talep üzerine. Kullanıcı, oturum, izin ve kaynaklar tekrar denetlenir. |
 | Hafıza | GET /me/memories, PATCH veya DELETE /me/memories/{id} | Sürüm çakışmasında yeniden getir. Silme tüm kopyalarda bitene kadar durumu “Siliniyor” göster. |
 | Davranış · PoC sonrası | POST /me/signals | Yalnız izinli olaylar. detail_open veya visible_duration, event_id, card_id, occurred_at ve consent_id gönderilir. visible_ms sadece süre için geçerlidir. 01 §3 uygulanır. |
+
+Her iki deneme yolu da `elseform` oturumu, Origin ve X-CSRF-Token gerektirir. Yanıt, detay ve geçmiş aynı `TrialView` alanlarını taşır. Fotoğraf yoksa `photo`, `photo_alt` ve `photo_equivalent` null gelir. Eski bir fotoğrafta yalnız URL dolu olabilir. `is_owner` denemeyi kart yazarının yaptığını belirtir. [4B.3 sözleşmesinde](../PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) aynı hesapta aynı UUID ile rota, kart, içerik veya beyan değişirse erişilebilir hedefte 409 döner. Sunucu özgün baytları karşılaştırır, dosya adı değişebilir. Tarayıcı multipart metindeki satır sonlarını CRLF olarak gönderir. API bunları doğrulamadan önce LF yapar, bu yüzden her satır sonu iki tarafta da tek karakter sayılır.
 
 Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçenekleri **İşe yaradı / Kısmen işe yaradı / İşe yaramadı**. Her iki grupta sırasıyla positive, mixed, negative gönderilir. Sunucu geçersiz değerleri reddeder.
 
@@ -124,6 +136,29 @@ Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçene
 | Mevcut akışa geri dön | 0 | Konum ve kaydetme durumu korunur. |
 
 Bu senaryoda B için toplam 5, ilk veriyi ek JSON isteğiyle alan A için 6 çağrı hedeflenir. İki seçenekte de kullanıcı işlemleri aynı maliyettedir. Her ek sayfa ve her manuel yenileme birer GET ekler. Kullanıcı iki otomatik yükleme sınırına ulaşırsa aynı B senaryosu 7 çağrıya çıkar. İlk HTML için Next.js sunucusunun FastAPI’ye yaptığı istek tarayıcı bütçesine dahil değildir.
+
+### 4B.2 · Kart gönderimi
+
+`POST /api/cards` için [örnekteki](../PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) alanları tek multipart gövdede gönder. `photo_equivalent=false` ise `photo_alt` zorunlu. Dosya adı değişebilir. İçeriği veya beyanı değiştirirken yeni UUID kullan. Yanıt kaybolursa aynı UUID ve aynı içerikle tekrarla. Oluşturma 201, aynı gönderim 200, çelişki 409 döner.
+
+`GET /api/me/cards` yazarın kapatılanlar dışındaki kartlarını oluşturma zamanı ve kimliğe göre azalan sırada 12’şer verir. Her satırda gönderim numarası, reddedilen kartta son gerekçe bulunur. Bekleyen kartın fotoğrafı yazara ve inceleyenlere açıktır. Genel detay yayın bekler. 413 boyut, 422 alan hatasıdır. 503 ile Retry-After geldiyse belirtilen süreyi bekle.
+
+### 4B.4 · Özel sayfalar ve tekrar davranışı
+
+[Paylaş](../../frontend/app/cards/new/page.tsx) ve [Kartlarım](../../frontend/app/mine/page.tsx) her tam yüklemede sunucudan `GET /api/me/cards` çağırır. Ayrı bir oturum okuma rotası yoktur. Paylaş yalnız oturum bağlamını alır. Kartlarım ilk sayfayı `['mine']` altında `{ pages: [firstPage], pageParams: [null] }` biçiminde alır. Yazar satırları Keşfet ve Kaydedilenler önbelleğine karışmaz. Liste imleçle ve düğmeyle ilerler. İlk okuma hatasında yalnız yeniden deneme sunulur. Devam sayfasının hatasında önceki satırlar korunur.
+
+[Fotoğraf seçimi](../../frontend/components/ui/PhotoInput.tsx) her dosya değişiminde önceki beyanı ve açıklamayı sıfırlar. Kaldırma veya formun kapanması önizleme adresini serbest bırakır. Metin tüm bilgiyi taşıyorsa görsel `alt=""` ile gösterilir. Aksi halde açıklama kullanılır. Eski kayıtta beyan yoksa mevcut açıklama, o da yoksa boş metin kullanılır. Görsel yüklenemezse anlamlı açıklama ekranda kalır.
+
+Açık form, sonucu belirsiz gönderimin kırpılmış alanlarını ve özgün `File` nesnesini aynı istek kimliğiyle tutar. Kartta boş isteğe bağlı alanlar çıkarılır ve dakika sayıya çevrilir. Denemede hedef kart ve fotoğrafın varlığı gönderim yolunu belirler. Tekrar sırasında alanlar, beyan, açıklama ve dosya aynıysa aynı UUID kullanılır. Dış boşluk değişikliği 409 engelini kaldırmaz. İçerik veya dosya değişirse yeni gönderim kimliği kullanılır. Sunucu 413 döndürürse fotoğrafa, 422 döndürürse tanınan ilk hatalı alana odaklanılır. 403 ve 503 formu korur. `Retry-After` varsa beklenir. Başarılı deneme kimliğine göre tekilleştirilip en üste eklenir. Kaynak karta erişim kaybolursa yalnız o formun metin notu kurtarılabilir.
+
+### 4C · İnceleme, düzeltme, arşiv ve kapatma
+
+- **İnceleme** — [ReviewQueue](../../frontend/components/reviews/ReviewQueue.tsx) kartı kimliği ve gönderim numarasıyla ayırır. **Onayla**, o gönderimin fotoğrafı görünür biçimde yüklenene kadar kapalıdır ve nedenini yazar. Fotoğraf yüklenemezse kart yalnız reddedilebilir veya atlanabilir. 409 ve 404 kartı kuyruktan çıkarır, 403 kuyruğu temizler. Sonucu belirsiz kararda gerekçe kalır. Son sayfadan sonra kuyruk baştan bir kez daha okunur, çünkü yeniden gönderilen kart eski sırasını korur.
+- **Fotoğraf adresi** — Sunucu her gönderimde aynı adresi verir. İstemci İnceleme’de, Kartlarım’da ve düzeltme formunda `?v=<submission>` ekleyerek değişen fotoğrafı yeniden yükler.
+- **Düzeltme** — [CorrectionForm](../../frontend/components/cards/CorrectionForm.tsx) satırdan dolar ve sekme taslağına yazılmaz. Değişiklik varken çıkış onay ister. 409 ve 404 sonrası form görünür kalır ancak gönderilemez. Başarısız bir gönderimden sonra formdan çıkınca liste yeniden okunur, çünkü yanıtı kaybolan önceki gönderim kaydedilmiş olabilir.
+- **Arşiv** — Deneme veya kaydetme 404 alırsa detay bir kez okunur. Kart arşivlenmişse salt okunur gösterilir ve gönderilmemiş not “Kart arşivlendi. Notun paylaşılmadı.” iletisiyle kalır. Sonucu bilinmeyen deneme aynı kimlikle yeniden gönderilebilir. Arşiv erişimi olmayan kişi yalnız “İçerik artık erişilebilir değil” görür.
+- **Kapatma** — Başarıda detayın yerinde “Kart kapatıldı” başlığı odak alır. 403, 409, 503 veya yanıt kaybında diyalog ve gerekçe kalır. Geç yanıtlar kapatılan veya arşivlenen kartı listelere geri getiremez.
+- **Bağlantı** — **İnceleme** yalnız `X-Reviewer: 1` başlığı alan kişiye görünür. Başlık yetki vermez, sunucu her istekte rolü veritabanından okur.
 
 ## 3. Yoğun gün senaryosu · PoC sonrası
 

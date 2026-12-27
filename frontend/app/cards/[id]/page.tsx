@@ -3,6 +3,7 @@ import { CardDetail } from "../../../components/cards/CardDetail";
 import { Providers } from "../../providers";
 import Link from "next/link";
 
+import { destinations } from "../../../lib/navigation";
 import { initialQuery } from "../../../lib/session";
 export default async function CardPage({
   params,
@@ -14,7 +15,7 @@ export default async function CardPage({
     ? await initialQuery("/cards/" + id, ["card", Number(id)])
     : null;
   return (
-    <AppShell current={null} available={["/saved"]}>
+    <AppShell current={null} available={destinations(session)}>
       {session ? (
         <Providers session={session}>
           <CardDetail id={Number(id)} />

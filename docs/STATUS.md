@@ -1,8 +1,246 @@
 # ElseForm — Proje durumu
 
-**22 Aralık 2026 · 4B.2 High EGM · Uygulama onayı bekleniyor**
+**27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
-- [Kart oluşturma API’si](PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için Elephant taslağını (`73a2314`) Goldfish temiz bağlamda inceledi. Elephant oturum, multipart, dosya temizliği ve rota bulgularını kabul etti. Kod tabanı ile taslak SHA’larını ayırdı. Güncel plan `2ffd192`. Yalnız PLAN ve STATUS değişti. Uygulama, migration ve yeni kabul testleri açık onay bekliyor.
+4C’nin kodu ve belgeleri tamamlandı. Ekran okuyucu kontrolü geçti. Chromium paketinin tamamı bu adımda tek koşuda geçmedi, bunu PR’daki CI gösterecek.
+
+- **Bulunan hata** · Düzeltmenin ilk gönderimi kaydolup yanıtı kaybolur, sonraki deneme 403, 413 veya 422 alırsa formdan çıkınca Kartlarım eski “Reddedildi” satırını gösteriyordu. Kod incelemesi buldu, üç testle yeniden üretildi. Belirsizlik işaretini erken silen iki satır kaldırıldı (`85d83c0`). Artık başarısız her gönderimden sonra formdan çıkınca liste bir kez daha okunuyor.
+- **Geçen kontroller** · pytest 120/120 (Linux fotoğraf testi dahil), Vitest 191/191, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, CI birim testleri 5/5, `npm audit`, iki imajın derlemesi ve boş veritabanında `0004` geçişi. Gitleaks 47 commit’te sızıntı, Trivy iki imajda HIGH veya CRITICAL bulgu görmedi.
+- **Chromium** · Dört tam koşunun hiçbiri 78/78 olmadı. Son kodla sıfırlanmış ortamda 70 test geçti, `responsive.spec.ts` içindeki bir kuyruk senaryosu 30 saniyeyi aştı, ona bağlı 7 yayın senaryosu çalışmadı. Bu 8 senaryo ardından ayrı çalıştırılınca geçti. Böylece 78 senaryonun hepsi son kodla en az bir kez geçti, ama tek koşuda değil.
+- **Süre aşımları** · Her koşuda başka testler kaldı. Kodu değişmeyen bir oturum testi 4,4 ile 28,8 saniye arasında oynadı. 7,4 GB belleğin yaklaşık 0,8 GB’ı boştu, sunucu günlüğünde hata yoktu. En olası neden bellek darlığı, kesin kanıtı CI koşusu verecek. Süre sınırı değiştirilmedi.
+- **Test hızı** · `openInQueue` bekleyen kartları tek tek tarayıcı isteğiyle atlıyordu. Artık sayfa içinde atlıyor. 72 bekleyen kartla ana senaryo 17,5 saniyeden 11 saniyeye indi. Kontroller aynı kaldı. README 8 GB bellekte iki işçi öneriyor.
+- **Pillow** · 13.0.0 hâlâ son sürüm ve GHSA-rr9w-vmjp-9cg9 için düzeltme yok. Açık yalnız `ImageMath` bölme ve mod işlemlerinde ve özel hazırlanmış TIFF ile tetikleniyor. ElseForm `ImageMath` kullanmıyor ve yalnız JPEG, PNG ve WebP kabul ediyor. Proje sahibi yalnız bu bulgu için istisnayı onayladı. CI `--ignore-until-fixed` kullanıyor, düzeltme çıkınca denetim yeniden başarısız olur. Kayıt [güvenlik politikasında](../SECURITY.md#i̇stisnalar).
+- **Belgeler** · README inceleyen komutlarını, yayına almayı ve geri dönüşü anlatıyor. SPEC, veri, istemci, tasarım, güvenlik ve plan belgeleri bitmiş koda göre eşitlendi. GA-09 kanıtı tamamlandı.
+- **Ekran okuyucu** · Kullanıcı kuyruğu, kapalı onay düğmesini, ret gerekçesini iki hesapla, arşiv ve kapatma diyaloglarını denedi, hepsi geçti. Sürümler ve duyulan metin bildirilmedi. Sonuçlar [TESTING](TESTING.md#i̇nceleme-ve-arşiv--4c) içinde.
+- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`. Chromium’un tek koşuda geçmesi `Not Verified`.
+- **Sırada** · Push ve PR’da CI. Kalıcı veritabanı değişmedi, push yapılmadı.
+
+**27 Aralık 2026 · 4C · 6/7 · İnceleme ekranı, kapatma ve arşiv görünümü**
+
+İnceleyen `/review` ekranında bekleyen kartları onaylıyor, gerekçeyle reddediyor veya atlıyor, kart detayından kartı güvenlik nedeniyle kapatıyor. Arşivlenen kart, erişimi olanlara salt okunur açılıyor. Sırada tam doğrulama ve belgeler (7. adım) var.
+
+- **Onay** · **Onayla**, o gönderimin fotoğrafı yüklenince açılıyor. `next/image` bozuk görselde de yüklendi olayı üretebildiği için görselin gerçek genişliği de denetleniyor.
+- **Kuyruk** · Son sayfadan sonra baştan bir kez daha okunuyor. Atlanan kartlar sayılıyor ve yeniden sunuluyor. 409 ve 404 kartı kuyruktan çıkarıyor, 403 kuyruğu temizliyor, sonucu belirsiz kararda gerekçe kalıyor.
+- **Arşiv** · Deneme veya kaydetme 404 alınca detay bir kez okunuyor. Kart arşivlenmişse not korunuyor. Sonucu bilinmeyen deneme formu açık kalıyor ve aynı istek yeniden gönderilebiliyor. Arşiv erişimi olmayan kişi arşivden haberdar olmuyor.
+- **Bulunan hata** · Erişim kaybından sonra ekran kapanmadan gereksiz bir detay isteği daha gidiyordu. Yeni test yakaladı, `CardDetail.tsx` içinde düzeltildi.
+- **Test düzeni** · `moderation.spec.ts` gerçekten kart yayınladığı ve diğer dosyalar akış sırasına dayandığı için Playwright’ta onlardan sonra çalışıyor. Diğer testlerden biri kalırsa bu dosya atlanır. Tek başına çalıştırmak için `npx playwright test --no-deps moderation` kullan. `tests/seed.py` bir çalıştırmada birden çok davet üretebiliyor, çünkü her çağrı 3–4 saniye sürüyordu.
+- **Yollar** · Yeni `app/review/page.tsx`, `components/reviews/ReviewQueue.tsx`, `ReasonForm.tsx`, `lib/navigation.ts`, `review-queue.test.tsx` ve `moderation.spec.ts`. `CardDetail.tsx`, `CardDetailDialog.tsx`, `CardPreview.tsx`, `BookmarkButton.tsx`, `TrialForm.tsx`, `TrialList.tsx`, `Dialog.tsx`, `lib/queries.ts`, sayfalar ve ilgili testler. Sunucunun uygulama kodu değişmedi.
+- **Doğrulama** · Vitest 188/188. Chromium paketinin tamamı sıfırlanmış izole ortamda, 3 işçiyle tek koşuda 78/78 geçti, süre sınırı değişmedi. ESLint, Prettier, tsc, Ruff ve web imajının derlemesi geçti. Kart detayı testleri önce başarısız görüldü. Kuyruk testleri ilk koşuda bileşen olmadığı için açılmadı. Bu yüzden iki dosyanın testleri koda bilerek yerleştirilen 22 hatayla sınandı. İlk denemede yakalanmayan ikisi için test eklendi, sonunda hepsi yakalandı.
+- **Açık** · pytest yeniden çalıştırılmadı. Fark bağımsız bir inceleyiciye verilmedi. Ekran okuyucu kontrolü, imaj ve bağımlılık taramaları, README ve sözleşme belgeleri 7. adımda. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor.
+
+**27 Aralık 2026 · 4C · 5/7 · Kartlarım ekranı**
+
+Yazar Kartlarım’da dört durumu ve ret gerekçesini görüyor, reddedilen kartı yerinde düzeltip gönderiyor, yayındaki kartını arşivliyor. Sırada İnceleme ekranı (6. adım) var.
+
+- **Düzeltme** · Form reddedilen satırdan doluyor. Yeni dosya seçilmezse kayıtlı fotoğraf kalıyor, seçilen dosya kaldırılırsa kayıtlı beyan ve açıklama geri geliyor. Değişiklik varken çıkış veya başka satır açma onay istiyor. 409 ve 404 sonrası form ekranda kalıyor ama gönderilemiyor.
+- **Liste** · Sonucu bilinmeyen bir gönderimden sonra formdan çıkınca liste yeniden okunuyor. Plan bunu yalnız 409 ve 404 için istiyordu, yanıtı kaybolan gönderimde de eski durum kalmasın diye genişletildi.
+- **Plandan sapma** · Düzeltme için ayrı istek kopyası tutulmuyor. Gönderim numarası isteği tanıdığından aynı alanlar aynı isteği üretiyor. Test iki isteğin eşit olduğunu doğruluyor.
+- **Arşiv işareti** · `lib/queries.ts` arşivlenen kartı Keşfet ve Kaydedilenler’den çıkarıyor, geç yanıtlar geri getiremiyor. Detay ekranı bu işareti 6. adımda kullanacak.
+- **Bulunan hata** · Hatalı alana odak bir sonraki kareye bırakılıyordu. Alanlar o ana dek açılmazsa odak kayboluyordu. Paylaş formunda da vardı. Yarış testle yeniden üretildi, iki formda da düzeltildi.
+- **Yollar** · Yeni `CardFields.tsx`, `CorrectionForm.tsx` ve `correction-form.test.tsx`. `MyCards.tsx`, `CardForm.tsx`, `PhotoInput.tsx`, `lib/queries.ts`, `card-schema.ts`, `photo-schema.ts`, `trial-schema.ts`, `types.ts` ve ilgili testler. Sunucu kodu değişmedi.
+- **Doğrulama** · Yeni davranış testleri önce başarısız görüldü. Son tam koşuda Vitest 145/145, ESLint, Prettier ve tsc geçti. Koda bilerek yerleştirilen 14 hatanın hepsini testler yakaladı. Gerçek ret, düzeltme, onay ve arşiv akışı geçici bir Chromium testiyle iki temada, 320 ve 1280 px’te denendi. Kalıcı senaryo 6. adımda.
+- **Chromium** · Form ve fotoğraf alanını kullanan 39 mevcut senaryonun hepsi son kodla geçti, ama tek koşuda değil. Son toplu koşuda 37’si geçti, 2’si 30 saniyeyi aştı ve tek işçiyle yinelenince geçti. O sırada 7,4 GB belleğin 0,1 GB’ı boştu. Tam koşu 7. adımda.
+- **Test ortamı** · Vitest küçük harfli `c:\` yolundan başlatılınca hiçbir testi toplayamıyor, `C:\` ile çalışıyor. 1. adımdaki açıklanamayan ilk koşunun nedeni büyük olasılıkla bu.
+- **Açık** · Fark bağımsız bir inceleyiciye verilmedi, ekran okuyucu kontrolü 7. adımda. Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor.
+
+**27 Aralık 2026 · 4C · 4/7 · Yeniden gönderim ve ortak testler**
+
+`POST /api/cards/{id}/resubmit` ile yazar reddedilen kartını düzeltip yeniden incelemeye gönderebiliyor. 4C’nin sunucu tarafı tamamlandı, ekranlar 5. ve 6. adımda gelecek.
+
+- **Fotoğraf** · Yeni dosya seçilmezse kayıtlı fotoğraf kalıyor, beyan ve açıklama yine düzeltilebiliyor. Yeni dosya gelirse eskisi bakım komutuna kadar depoda duruyor.
+- **Tekrar istekleri** · Gönderim numarası bir artıyor ve tekrarı tanımaya yetiyor. Aynı içerik kartın güncel durumunu, varsa yeni ret gerekçesini döndürüyor. Farklı içerik 409, kapatılmış kart 404 alıyor.
+- **Ortak testler** · Yeniden gönderim sonrası eski numaraya onay, tekrarlanan karar, kuyruktaki önceki gerekçe, arşiv ile deneme yarışının iki sırası ve arşiv sonrası deneme tekrarı sınandı. Kapatma rotasından sonra beş kişi rolü de daha önce açılan dört adreste 404 alıyor.
+- **Yollar** · `services/cards.py`, `routers/cards.py`, `routers/card_form.py`, `main.py`, yeni `test_resubmission.py`, `photo_cases.py`, `test_reviews.py`, `test_archive.py` ve `test_validation_responses.py`.
+- **Doğrulama** · Yeni rota testleri önce başarısız görüldü. pytest 120/120 geçti, Linux testi içinde 21 fotoğraf senaryosu var. İlk Linux koşusunda yeni senaryolardan biri testin hata üretme yöntemi yüzünden kaldı, test düzeltildi, uygulama kodu değişmedi. Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Ajan kuralları** · Kullanıcı onayıyla `CLAUDE.md` depoya eklendi. Kişisel devir düzeni `AGENTS.md` dışına alındı, yerine bu dosyayı okuma kuralı geldi (`2196c34`).
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada Kartlarım ekranı (5. adım) var.
+
+**27 Aralık 2026 · 4C · 3/7 · Karar, arşiv ve kapatma**
+
+İnceleme kuyruğu, karar, arşiv ve güvenlik kapatması için [dört sunucu rotası](PLAN.md#routes) açıldı. Ekranları 5. ve 6. adımda gelecek.
+
+- **Karar** · Yalnız inceleyen, başkasının bekleyen kartına ve gördüğü gönderim numarasına karar verebiliyor. Karar kaydı, kart durumu ve yayın zamanı aynı işlemde yazılıyor. Aynı inceleyen aynı kararı tekrar gönderirse kayıtlı sonuç dönüyor, eski numara 409 alıyor.
+- **Arşiv ve kapatma** · Yazar yayındaki kartını arşivliyor. İnceleyen yayındaki veya arşivlenmiş kartı gerekçeyle kapatıyor, kendi kartı dahil. Tekrarlar ilk sonucu değiştirmiyor. Kapatılmış kartta karar ve arşiv 404 dönüyor.
+- **Eşzamanlılık** · Onay ile ret, arşiv ile kaydetme ve kapatma ile arşiv iki veritabanı bağlantısıyla her iki sırada sınandı. Üç paralel kaydetme tek ilişki bırakıyor. Bu, [GA-09](security/security-gap-analysis.md#ga-09--data-integrity) için eksik olan kaydetme kanıtı. Arşiv ile deneme yarışı 4. adımdan sonraki ortak testlerde.
+- **Yollar** · Yeni `services/reviews.py`, `routers/reviews.py`, `test_reviews.py` ve `test_archive.py`. `main.py` doğrulama alanları, `tests/seed.py` sıralı yarış yardımcısı ve `test_validation_responses.py`.
+- **Doğrulama** · Yeni rota testleri önce başarısız görüldü. pytest 105/105 (Linux fotoğraf testi dahil), Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada düzeltilen kartın yeniden gönderimi (4. adım) ve ortak testler var.
+
+**27 Aralık 2026 · 4C · 2/7 · Okuma kuralları**
+
+[Erişim tablosu](PLAN.md#who-can-read-what) sunucuda uygulanıyor. Yeni rota veya ekran açılmadı.
+
+- **Arşiv** · Kartın yazarı, kartı daha önce deneyenler ve inceleyenler arşivlenmiş kartı, denemelerini ve fotoğraflarını okuyabiliyor. Diğer kişiler 404 alıyor. Yalnız kaydetmiş olmak erişim vermiyor. Kapatılmış kart herkese 404 dönüyor.
+- **Kartlarım** · Reddedilen ve arşivlenen kartlar da listeleniyor. Reddedilen kartta o gönderimin gerekçesi var. Gerekçe aynı sorguda okunuyor.
+- **Tekrar istekleri** · Arşivden önce kaydedilen deneme yeniden gönderilirse kayıtlı sonuç dönüyor. Başka her durumda arşivlenmiş kart yok gibi davranıyor. Kart oluşturma tekrarı reddedilen ve arşivlenen kartı güncel durumuyla döndürüyor.
+- **Yollar** · `services/cards.py`, `services/trials.py`, `routers/cards.py`, `routers/trials.py` ve testleri. `services/bookmarks.py` içinde yalnız yardımcı işlevin adı değişti. [Planda listelenen](PLAN.md#existing-tests-that-must-change) üç eski test beklentisi güncellendi.
+- **Doğrulama** · Davranışı değişen testler önce başarısız görüldü. pytest 77/77 (Linux fotoğraf testi dahil), Ruff, Windows ve Linux ty geçti. Frontend değişmediği için Vitest tekrarlanmadı. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada karar, arşiv ve kapatma rotaları (3. adım) var.
+
+**27 Aralık 2026 · 4C · 1/7 · Veri modeli, roller ve sözleşme**
+
+Kullanıcı [4C planına](PLAN.md#4c--human-review-publication-and-archive) son uygulama onayını verdi. Birinci adım `phase-4b2/card-creation` dalında tamamlandı. Yeni rota veya ekran açılmadı.
+
+- **Veri** · [`0004`](../backend/migrations/versions/0004_reviews.py) `reviews` tablosunu, gönderim numarasını, `closed` durumunu ve rol kısıtını ekliyor. Eski kartlar 1. gönderim sayılıyor ve onlara karar kaydı uydurulmuyor. Tanınmayan bir rol varsa geçiş hiçbir şeyi değiştirmeden duruyor. Geri alma reddediliyor.
+- **Roller** · İşletmen `python -m app.reviewers` ile `list`, `grant <id>` veya `revoke <id>` çalıştırıyor. Rol her istekte veritabanından okunuyor, değişiklik sonraki istekte geçerli oluyor. Kullanıcı adları listede kaçışlı yazılıyor, böylece satır sonu içeren bir ad sahte satır üretemiyor.
+- **Sözleşme** · `schemas.py`, `types.ts` ve `api.ts` inceleme, yeniden gönderim, arşiv ve kapatma tiplerini paylaşıyor. İstemci çağrıları hazır, sunucu rotaları 3. ve 4. adımda gelecek. Fotoğrafsız yeniden gönderim için `photo` alanının atlanması 5. adımdan buraya alındı, çünkü çağrının tipi bunu gerektiriyor.
+- **Doğrulama** · Yeni testler önce başarısız görüldü. pytest 69/69 (Linux fotoğraf testi dahil), Vitest 113/113, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi ve Alembic denetimi geçti. Vitest’in ilk koşusunda hiçbir test başlamadı, aynı kodla ikinci koşu geçti. Chromium ve imaj taraması plana göre sonraki adımlarda. Fark bağımsız bir inceleyiciye verilmedi.
+- **Açık** · Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor. Sırada okuma kuralları (2. adım) var.
+
+**27 Aralık 2026 · 4C Resolve tamamlandı**
+
+Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. Hepsi [plana](PLAN.md#4c--human-review-publication-and-archive) (Revizyon 13) ve [taslağa](../design_draft.md#4c--human-review-publication-and-archive) işlendi. Uygulama kodu değişmedi.
+
+- **Sadeleştirme** · Yeniden gönderimi ayrı UUID yerine gönderim numarası tanır, `resubmit_id` kalktı. Birinci adımdan sonra iş üç paralel kolda yürüyebilir. Tarayıcı senaryoları tek dosyada, tam testler son adımda bir kez çalışır.
+- **Ek karar** · Yanıtı kaybolan bir denemenin kartı arşivlenirse form, sunucu yanıt verene kadar ekranda kalır. İlk raporda bu durum eksikti.
+- **Son kontrol** · Yeni bir bağımsız inceleme düzeltilmiş planda Blocker bulmadı. 3 Major ve 4 Nit [raporda](reviews/4c/goldfish_review_report.md#final-check) kayıtlı, kodda doğrulandı ve plana işlendi. Bu son düzeltmelerden sonra yeni inceleme yapılmadı.
+- **Doğrulama** · İki metnin eşliği ve bağlantılar geçti. Uygulama testi çalıştırılmadı.
+- **Açık** · Son insan onayı aynı gün verildi, sonuç yukarıdaki kayıtta. Pillow birleştirme engeli sürüyor.
+
+**27 Aralık 2026 · 4C Goldfish incelemesi · Düzeltmeler onaylandı**
+
+`0b89571` planını beş bağımsız ve salt okunur inceleme aynı anda değerlendirdi. [Rapor](reviews/4c/goldfish_review_report.md) tekrarlar dahil 36 Major ve 20 Nit içeriyor. Blocker yok. Bulgular 15 plan düzeltmesine indi. Plan ve uygulama kodu değişmedi.
+
+- **Yöntem** · Kullanıcının hızlandırma isteğiyle EGM’nin sıralı beş aşaması tek paralel tura indi, ajan sayısı ondan beşe düştü. Ara genel bakış Resolve sonrasında düzeltilmiş planda yapılacak.
+- **Süre** · İncelemeler 243 saniyede bitti, art arda 1.028 saniye sürerdi. Kontrol ve raporla toplam yaklaşık 6 dakika, 4B.4 ile aynı.
+- **Öne çıkanlar** · Değişen fotoğraf aynı adreste kalıyor ve inceleyen eskisini görebilir. Kapatılmış kart gecikmiş bir tekrar isteğiyle yazara dönebilir. Kaydetme sırasında gelen 404, arşive erişimi süren kişinin ekranını kapatıyor.
+- **Doğrulama** · Ana bulgular kodla karşılaştırıldı. Uygulama testi çalıştırılmadı. Chromium’un aynı adresteki eski görseli yeniden kullanması doğrulanmadı.
+- **Açık** · R1–R15 ve P1–P3 aynı gün onaylandı, sonuç yukarıdaki kayıtta. Pillow birleştirme engeli sürüyor.
+
+**27 Aralık 2026 · 4C High EGM planı · Tasarım onaylandı**
+
+Kullanıcı [4C planının](PLAN.md#4c--human-review-publication-and-archive) hedeflerini, teknik planını, alternatiflerini ve yedi uygulama adımını onayladı. Metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da var. Uygulama kodu değişmedi.
+
+- **Kararlar** · Arşivi yazar ve önceki deneyenler okur. İnceleyen riskli kartı uygulamadan, gerekçeyle ve geri dönüşsüz kapatır. Yeniden gönderim aynı kartın üzerine yazar ve numara alır. Yeni dosya seçilmezse fotoğraf kalır. Kayıtlar pilot sonuna kadar saklanır, silme yöntemi Faz 5’te belirlenir.
+- **Tasarımın kapattığı riskler** · İnceleyenin görmediği yeni içeriği onaylaması ve arşiv sonrası kaydedilmiş denemenin paylaşılmamış görünmesi. Migration numaraları 4C için `0004`, 4D için `0005` olarak düzeltildi.
+- **Test etkisi** · Onaylı hedefler [dört mevcut test beklentisini](PLAN.md#existing-tests-that-must-change) değiştiriyor. Yalnız bu satırlar güncellenecek.
+- **Doğrulama** · İki belgede bağlantılar, dosya yolları ve metin eşliği kontrol edildi. Durum kısıtının adı geçici PostgreSQL 17’de doğrulandı. Uygulama testleri çalıştırılmadı.
+- **Açık** · Pilotta en az iki inceleyen gerekir. SPEC, veri, istemci ve güvenlik belgelerindeki açık karar notları uygulamanın son adımında eşitlenecek. Pillow birleştirme engeli sürüyor. Sırada Goldfish, Resolve ve son insan onayı var.
+
+**27 Aralık 2026 · 4B.4 · 5/5 · Yerel uygulama tamamlandı**
+
+[4B.4 planının](PLAN.md#4b4--forms-and-my-cards) beş adımı `phase-4b2/card-creation` dalında uygulandı. README, SECURITY, PLAN, taslak, istemci ve [test belgesi](TESTING.md#formlar-ve-kartlarım--4b4) koda göre eşitlendi. Bu dosyadaki 1/5–4/5 kayıtlarının bozulan Türkçe karakterleri onarıldı.
+
+- **İnceleme** · Bağımsız inceleme Blocker veya hesaplar arası sızıntı bulmadı. 3 Major ve 3 Nit giderildi, ikinci incelemede kapandı. Her davranış hatası önce başarısız testle üretildi.
+- **Backend düzeltmesi · `8b51065`** · Tarayıcı multipart metindeki satır sonunu CRLF yapıyor, API bunu iki karakter sayıp sınırdaki çok satırlı metni 422 ile reddediyordu. `card_form.py` artık doğrulamadan önce LF’ye çeviriyor. Plan backend değişikliği öngörmüyordu. Şema, sınır ve rota değişmedi.
+- **Form düzeltmeleri · `624eb62`, `a777abb`** · Deneme formu düzenleme sırasında odağı ilk hataya taşımıyor. Fotoğraflı denemede belirsiz sonuç çıkış uyarısında yazıyor. Kart onayı odağı koruyor ve inceleme sürecini açıklıyor. `/cards/new` yeniden deneme bağlantısındaki lint hatası giderildi.
+- **Test ortamı · `635bfa3`** · Yalnız `compose.e2e.yaml` içinde Python önbelleği açıldı. Davet üretimi 6–8 saniyeden ortanca 2,5 saniyeye indi. Süre sınırları ve üretim imajı değişmedi.
+- **Doğrulama** · Vitest 107/107, pytest 46/46, CI testleri 5/5, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, imaj derlemeleri ve Alembic geçti. npm audit ve Gitleaks temiz. Trivy iki imajda HIGH veya CRITICAL bulmadı.
+- **Chromium** · İlk tam koşu 65/65. Düzeltmelerden sonra iki koşu 64/65 ve 62/65 kaldı. Kalan testler farklıydı ve hepsi 30 saniyeyi aştı. API günlüğünde davet üretimi sırasında 72–96 saniyelik duraklamalar görüldü. Bunlar aynı anda süren Trivy işlemleriyle çakışıyor. Başka iş yokken aynı sınırlarla son tam koşu **65/65, 2,4 dakikada** geçti.
+- **Açık** · Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor, yamalı sürüm yok. [Ekran okuyucu kontrolleri](TESTING.md#formlar-ve-kartlarım--4b4) NVDA ve Chrome ile kullanıcı tarafından yapıldı, üçü de geçti. Kalıcı veritabanı değişmedi, push yapılmadı. Sırada [4C](PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) için ayrı High EGM planı var.
+
+**23 Aralık 2026 · 4B.4 · 4/5**
+
+/cards/new ve /mine açıldı. CardForm, card-schema, MyCards, gezinme ve DESIGN.md oturuma bağlı kurtarmayı ve bekleyen kartı destekliyor. İnceleme sonrası ilk okumaya dek alanlar kapalı, boş formda kayıp uyarısı yok. 15 hedefli test, tip ve biçim kontrolü geçti. Chromium’da 9 kart senaryosu ve 19 erişilebilirlik ve düzen testi geçti. Sırada toplu doğrulama ve belgeler var. Pillow engeli sürüyor.
+
+**23 Aralık 2026 · 4B.4 · 3/5**
+
+PhotoInput, photo-schema, TrialForm, TrialList ve kart görselleri erişilebilir fotoğraf ve aynı istekle tekrar denemeyi destekliyor. compose.e2e.yaml yalnız örnekleri salt okunur bağlayarak test yüklemelerine izin veriyor. Bağımsız inceleme sonrası çıkış ve görsel hata durumu düzeltildi. 31 test, hedefli lint, tip kontrolü ve iki taşıma için Chromium tekrar senaryoları geçti. Sırada Paylaş ve Kartlarım var. Pillow engeli sürüyor.
+
+**23 Aralık 2026 · 4B.4 · 2/5**
+
+frontend/lib/card-draft.ts, session.ts, query-client.ts, Providers ve InviteGate oturuma bağlı metin saklama, geçmiş dönüşü ve temizleme denetimi sağlıyor. Bağımsız incelemede bulunan geç davet yanıtı ve doğrulama sorunları giderildi. 28 test, kapsam lint ve biçim geçti. Chromium toplu koşuda. Sırada fotoğraflı deneme var.
+
+**23 Aralık 2026 · 4B.4 · 1/5**
+
+Kullanıcı güncel planı onayladı. frontend/lib/api.ts, types.ts ve queries.ts özel kartları ve fotoğraf alanlarını ayırıyor. TrialForm metin tipleri ve test örnekleri uyarlandı. 40 test, bağımsız inceleme sonrası lint düzeltmesi, 11 API testi ve index TypeScript denetimi geçti. Sırada oturum ve taslak var. Pillow denetimi son aşamada tekrarlanacak.
+
+**23 Aralık 2026 · 4B.4 Resolve tamamlandı**
+
+Onaylanan 25 düzeltme [plana](PLAN.md#4b4--forms-and-my-cards) ve [taslağa](../design_draft.md#4b4--forms-and-my-cards) işlendi. [Resolve raporunda](reviews/4b4/goldfish_review_report.md) iki itiraz mevcut GET oturum kontrolüyle gerekçelendirildi. Bağımsız kontrolden sonra silme hatası uyarısı ve 4C bağlantısı düzeltildi. Belge eşliği, kapsam, Markdown yapısı ve 19’ar bağlantı doğrulandı. Uygulama değişmedi. Son insan onayından sonra ilk adım istemci API tipleri ve testleri. DESIGN.md fotoğraf kuralı dördüncü adımda güncellenecek. Mevcut Pillow engeli sürüyor.
+
+**22 Aralık 2026 · 4B.4 Goldfish ve Elephant değerlendirmesi**
+
+`a5f2ed8` üzerinde beş aşamada on bağımsız inceleme tamamlandı. [Birleşik raporda](reviews/4b4/consolidated_review_report.md) tekrarlar dahil 17 Major ve 10 Nit var. Blocker yok. [Resolve](reviews/4b4/goldfish_review_report.md) 25 düzeltme öneriyor. İki bulguda mevcut GET oturum denetimi doğrulandı. Rapor eşlemesi ve bağlantılar kontrol edildi. Sırada düzeltme onayı, güncel planın doğrulanması ve son insan onayı var. Uygulama değişmedi. Pillow birleştirme engeli sürüyor.
+
+**22 Aralık 2026 · 4B.4 inceleme kapsamı**
+
+Onaylanan [4B.4 planı](PLAN.md#4b4--forms-and-my-cards) önceki fazların yanına eklendi. Tasarım 552–651, uygulama 652–671 satırlarında. Hedef ve 19 yerel kaynak okunabildi. Sırada beş aşamalı Goldfish, Resolve ve son onay var. Uygulama değişmedi. Pillow engeli sürüyor.
+
+**22 Aralık 2026 · 4B.4 ayrıntılı plan**
+
+Kullanıcı [uygulama planını](../design_draft.md#4b4-detailed-implementation) onayladı. 45 yol kontrol edildi. Bağımsız belge incelemesi sonrası oturumsuz detay ve sunucu yönlendirmesinde taslak temizliği netleştirildi. Kod değişmedi. Pillow engeli sürüyor. Sırada belge konumu, Goldfish, Resolve ve son onay var.
+
+**22 Aralık 2026 · 4B.4 teknik plan onayı**
+
+Kullanıcı teknik planı ve [alternatifleri](../design_draft.md#4b4-alternatives-considered) onayladı. Taslak kurtarma sınırları ve iki gönderim yolu bağımsız belge kontrolünde istemci sözleşmesiyle uyumlu bulundu. Uygulama değişmedi. Pillow engeli sürüyor. Sırada ayrıntılı uygulama planı, Goldfish, Resolve ve son insan onayı var.
+
+**22 Aralık 2026 · 4B.4 teknik plan taslağı**
+
+Kullanıcı hedefleri onayladı. Depolama kapalıyken tam sayfa geçişini korumayı, ayrılmadan önce uyarı ve iptal sunmayı seçti. [Teknik plan](../design_draft.md#4b4-technical-plan) mevcut API ile form, fotoğraf ve oturum akışlarını açıklıyor. Bağlantılar ve sözleşmeler kontrol edildi. Uygulama değişmedi. Pillow birleştirme engeli sürüyor. Sırada teknik plan onayı ve alternatifler var.
+
+**22 Aralık 2026 · 4B.4 kapsamı**
+
+Kullanıcı [4B.4 kapsamını](PLAN.md#L255) onayladı. [Formlar ve Kartlarım taslağı](../design_draft.md#4b4--forms-and-my-cards) K4–K5 için hata sonrası metin koruma, fotoğraf erişilebilirliği ve hesap değişiminde gizlilik hedeflerini tanımlıyor. Sırada hedeflerin onayı ve teknik plan var. Uygulama başlamadı. Mevcut oturum, API ve deneme formu testleri 11/11 geçti. `uv audit --locked` Pillow engelini yeniden doğruladı.
+
+**22 Aralık 2026 · 4B.3 deneme fotoğrafı API’si**
+
+`phase-4b2/card-creation` dalında geçiş `a0862f4`, form `d2d925c`, API `b4188a9`, Linux testleri `a764259`. [Teknik plan](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan), README, SECURITY, istemci, veri, GA-01 ve test belgeleri eşitlendi. İki gönderim yolu aynı istek kimliğini kullanıyor. Tarayıcı fotoğrafsız JSON göndermeye devam ediyor. Kalıcı veritabanı değişmedi.
+
+- Backend 45/45, Vitest 50/50, CI birim testleri 5/5. Chromium ilk iki koşuda süre aşımıyla 45/47 ve 46/47 kaldı. Etkilenen üç test birlikte geçti. Aynı süre sınırlarıyla son tam koşu 47/47 geçti. Kilit, kurulum, lint, biçim, tip, derleme, Compose, Alembic ve npm audit geçti. Trivy iki imajda HIGH veya CRITICAL bildirmedi.
+- Birleştirme engeli sürüyor. `uv audit --locked` Pillow 13.0.0 için `GHSA-rr9w-vmjp-9cg9` bildiriyor ve düzeltilmiş sürüm listelemiyor. İstisna eklenmedi. Birleştirmeden önce bağımlılık denetimini yeniden doğrula. Sıradaki geliştirme 4B.4 form ve görsel arayüzü.
+
+**22 Aralık 2026 · 4B.3 Linux kalıcılığı**
+
+`backend/tests/photo_cases.py` ve `test_photo_persistence.py` izole Compose koşusunda geçti. İki bağlantıda aynı ve farklı gönderimler, kart kilidi, geri alma, belirsiz commit ve bakım sonrası satırlarla dosyalar karşılaştırıldı. HTTP üzerinden iki yönlü rota çakışması, iki hesap, sayfa sınırı ve API yeniden oluşturulduktan sonra aynı dosya ile tekrar doğrulandı. Kalıcılık engeli yok. Sırada sözleşme belgeleri ve tam kontroller var.
+
+**22 Aralık 2026 · 4B.3 gönderim ve yetkili okuma**
+
+`backend/app/routers`, `services`, `schemas.py` ve `main.py` fotoğraflı gönderimi, korumalı WebP okumayı ve ortak tekrar kontrolünü uyguluyor. İki yükleme yeri doluyken JSON açık kalıyor. Hedef yayında değilse 404, erişilebilir hedefte başka karta ait istek için 409 dönüyor. `backend/tests` altında geçiş, deneme, kart oluşturma, kart okuma ve doğrulama testleri 25/25 geçti. Ayrı geçici PostgreSQL üzerinde Alembic 0003 tek head, fark yok. uv kilidi ve kurulum, Ruff ve ty geçti. Mevcut Pillow bulgusu sürüyor. Sırada Linux kalıcılık kontrolü var.
+
+**22 Aralık 2026 · 4B.3 form doğrulaması**
+
+`backend/app/routers/card_form.py` ve `backend/app/schemas.py` kart ve deneme alanlarını ayırıyor. Geçersiz metin fotoğraf işlenmeden reddediliyor. Ortak iki yükleme yeri tanımlandı. `backend/tests/test_trials.py` ve `test_card_creation.py` 9/9 geçti. İlk koşuda mevcut Hypothesis testi süreyi aştı, sınırı değiştirmeden tekrar geçti. Ruff ve ty geçti. Engel yok. Sırada rotaların bağlanması ve oturum denetimi var.
+
+**22 Aralık 2026 · 4B.3 deneme fotoğrafı geçişi**
+
+Kullanıcı [güncel planın](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ilk adımını başlattı (`b4aed72`). `backend/app/models.py` ve `backend/migrations/versions/0003_trial_photo.py` denemeye üç isteğe bağlı alan ekliyor. Eski satırlar korunuyor çünkü özgün dosya özeti işlenmiş görselden çıkarılamaz. `backend/tests/test_migrations.py` eski kayıtları, 31/32/33 bayt sınırlarını, geri dönüş engelini ve silmeyi doğruluyor. Geçici PostgreSQL 17 üzerinde geçiş ve deneme testleri 6/6 geçti. Alembic fark bulmadı. Ruff ve ty geçti. Kalıcı veritabanına geçiş uygulanmadı. Bu adımda engel yok. Sırada deneme formu testleri ve ortak yükleme sınırı var.
+
+**22 Aralık 2026 · 4B.3 Resolve**
+
+Kullanıcının onayladığı 21 düzeltme [teknik plana](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ve [inceleme taslağına](../design_draft.md) işlendi. [Birleşik rapor](../consolidated_review_report.md) ile [Resolve kaydındaki](../goldfish_review_report.md) 25 bulgu eşleştirildi. İki yükleme rotası gövde okunmadan önce ortak kapasite sınırı uygulayacak. Erişilebilir hedefte farklı karta ait istek kimliği 409 döndürecek. Geri dönüşte uyumsuz sürüm için her iki yazma yolu durdurulacak. Belge eşliği, bağlantılar ve bulgu hedefleri doğrulandı. Kod değişmedi. Uygulama için güncel planın son insan onayı bekleniyor.
+
+**22 Aralık 2026 · 4B.3 bağımsız inceleme**
+
+`61c85cf` planı için beş aşamada on bağımsız inceleme tamamlandı. [Birleşik rapor](../consolidated_review_report.md) tekrarlananlar dahil 13 Major ve 12 Nit içeriyor. Blocker yok. [Elephant değerlendirmesi](../goldfish_review_report.md) düzeltme onayını bekliyor. Özellikle erişilebilir hedefte farklı karta ait UUID için 409, yükleme öncesi kapasite sınırı ve güvenli geri dönüş önerildi. Raporlar ve kaynak bağlantıları kontrol edildi. Öneriler plana uygulanmadı. Uygulama başlamadı.
+
+**22 Aralık 2026 · 4B.3 teknik planı**
+
+[Deneme fotoğrafı planı](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) önceki 4B paketlerinin yanına alındı. Bağlantılar ve onaylı taslakla içerik eşliği doğrulandı. Bağımsız incelemenin kapsamını 4B.3 ile sınırlamak için kökteki taslak inceleme girdisi olarak geçici tutuluyor. Sırada Goldfish ve Resolve var. Uygulama onayı bekleniyor.
+
+**22 Aralık 2026 · 4B.3 dosya bazında uygulama planı**
+
+Kullanıcı [dosya bazında uygulama planını](PLAN.md#detailed-implementation) onayladı. 4B.3 kapsamı ve kabul ölçütleriyle karşılaştırmada çelişki bulunmadı. JSON rotası korunuyor, fotoğraflı gönderim ve yetkili okuma ayrı adresler kullanıyor. Yeni bağımlılık yok. 64 bağlantı ve 19 plan satırı doğrulandı. Goldfish, Resolve ve uygulama için son insan onayı bekleniyor. Kod değişmedi.
+
+**22 Aralık 2026 · 4B.3 alternatifler**
+
+Kullanıcı teknik bölümü onayladı. [Alternatifler](PLAN.md#alternatives-considered) tek adresin yanı sıra iki aşamalı yüklemeyi, ayrı fotoğraf tablosunu ve WebP özetiyle tekrar kontrolünü değerlendiriyor. Mevcut kararlar korundu. Model, dosya temizliği, özet hesabı ve belge bağlantıları kontrol edildi.
+
+**22 Aralık 2026 · 4B.3 teknik tasarım**
+
+İlk bölüm onaylandı. Kullanıcı mevcut JSON ayrıştırıcısını korumak için ayrı `POST /api/cards/{id}/trials/with-photo` rotasını seçti. [Teknik taslak](PLAN.md#technical-plan) ortak tekrar kontrolünü, 0003 geçişini, erişimi, geri dönüş riskini ve testleri kapsıyor. Kaynak yolları ve belge farkları kontrol edildi. Teknik bölüm onayı bekleniyor. Goldfish ve uygulama başlamadı.
+
+**22 Aralık 2026 · 4B.3 kapsamı**
+
+Kullanıcı kapsamı onayladı. [Elephant taslağı](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) fotoğrafsız istemci uyumunu, yetkili okumayı ve tekrar gönderim ölçütlerini tanımlıyor. İstemci belgesindeki özet ile çalışan API’nin doğrudan deneme yanıtı arasındaki fark doğrulandı. Bağlantılar kontrol edildi. Sırada amaçların onayı ve teknik tasarım var. Goldfish incelemesi ve uygulama başlamadı.
+
+**22 Aralık 2026 · Ajan çalışma ilkeleri**
+
+[AGENTS.md](../AGENTS.md#yerel-commit-düzeni) içinde bağlam, araç, test ve teslim kuralları sadeleştirildi. Her bağımsız iş doğrulandıktan sonra yerel commit oluşturulur. Push yalnızca kullanıcıya ait, PR açık onaya bağlı. Kaynak yolları, bağlantılar ve commit kapsamı kontrol edildi. 4B.2 uygulaması `ef0030c` ile kaydedildi. Aşağıdaki güvenlik bulgusu açık.
+
+**22 Aralık 2026 · 4B.2 uygulaması**
+
+Onaylı `2ffd192` planı `phase-4b2/card-creation` dalında başladı. `backend/app/models.py`, `0002_card_photo` ve `test_migrations.py` ile eski kartları koruyan eklemeli geçiş doğrulandı (2/2). Kart rotaları, `card_form.py`, `services/cards.py`, şemalar, GA-01 ve OpenAPI artık tek fotoğraflı gönderimi, yazar listesini ve bekleyen fotoğraf erişimini destekliyor. `python-multipart` bağımlılığı eklendi. Veri, istemci, güvenlik, test ve kurulum belgeleri eşitlendi.
+
+- Yerel Windows ve izole Linux · İlk tam pytest 36/36, içinde 15 Linux senaryosu ve API yeniden oluşturma. İki bağlantıda yarış, geri alma, belirsiz commit, EXIF farkı ve iki hesap doğrulandı. Ek multipart parametre ve kapanış testi önce 503 aldı, düzeltmeden sonra 422 geçti.
+- CI birim testleri 5/5, uv lock ve sync, Ruff, Windows ve Linux ty, npm ci, lint, Prettier, tip üretimi, tsc, Vitest 50/50, üretim derlemesi ve npm audit geçti. Compose API ve web derlendi, üç servis sağlıklı. Alembic model farkı yok.
+- Son doğrulama · `af16776` tabanındaki yerel değişikliklerle tekrar pytest 36/36, Ruff ve iki platformda ty geçti. Chromium önce iki kez 46/47 kaldı. Birinde `session.spec.ts:3`, diğerinde `card-access.spec.ts:61` 30 saniyeyi aştı. Aynı sınırlarla ilgili testler 2/2, ardından tek işçiyle tam koşu **47/47** (4 dakika) geçti. Zaman aşımının nedeni kesinleşmedi.
+- Gitleaks yerel değişikliklerde bulgu vermedi. Trivy API ve web imajlarında HIGH/CRITICAL bulmadı. API taraması son multipart parametre düzeltmesinden önceki imajı kapsıyor. Sonrasında bağımlılıklar değişmedi.
+- Engel · `uv audit --locked` mevcut Pillow 13.0.0 için [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) bildirdi. Yamalı sürüm listelenmiyor. Uygulamada doğrudan ImageMath çağrısı bulunmadı. Tarama istisnası eklenmedi. Birleştirme öncesinde yeniden doğrula. Sonraki paket 4B.3 deneme fotoğrafı için ayrı High EGM planıdır.
+
+**22 Aralık 2026 · 4B.2 High EGM · Plan geçmişi**
+
+- [Kart oluşturma API’si](PLAN.md#4b2--kart-oluşturma-apisi--teknik-plan) için Elephant taslağını (`73a2314`) Goldfish temiz bağlamda inceledi. Elephant oturum, multipart, dosya temizliği ve rota bulgularını kabul etti. Kod tabanı ile taslak SHA’larını ayırdı. Güncel plan `2ffd192`. Yalnız PLAN ve STATUS değişti. Plan onaylandı.
 - Stabilizasyon tekrarında uv kilit, Ruff, biçim, Windows ve Linux ty, pytest 30/30, CI birim testleri 5/5, ESLint, Prettier, tip üretimi, tsc ve Vitest 50/50 geçti. Önceki imajlarla izole Compose ve Alembic ayağa kalktı. Derleme ve güvenlik taramaları önceki kayıttan alındı.
 - Chromium tek işçiyle 46/47 geçti. Hesap değişiminde ikinci sekmenin davet sayfasına geçişi 30 saniyelik test sınırını aştı (`card-access.spec.ts:102`). Yeni izole ortamda sınırlar değişmeden dosya 4/4 geçti. Kök neden açık. Önceki tam koşunun 47/47 sonucu bu tekrarda tek koşuda doğrulanamadı.
 
@@ -19,13 +257,13 @@ Yerel `main`, `b2d67a8` üzerinden `origin/main` (`4687fe1`) ve yol haritasına 
 - **E2E** · `d8cff1d` ile [davet yardımcısı](../frontend/e2e/accounts.ts) için izole API seçimi eklendi. Varsayılan CI adı korunuyor. Lint, biçim, tip ve Vitest 50/50 tekrar geçti. Uygulama kodu, imaj girdileri ve bağımlılıklar `33fcfc0` ile aynı.
 
 - **Son koşu** · İlk Windows koşularında düşük boş bellek ve zaman aşımları gözlendi. Docker CLI üzerinden kapatma isteği de kaydedildi. Tüm zaman aşımlarının ortak nedeni kesinleşmedi. Docker yeniden açılıp aynı imajlarla geçici veritabanı hazırlandı. `d8cff1d816268cd5a46bf2b312540e324f5174ff` üzerinde Playwright 1.66.1 ve Chromium 1260 ile **47/47 tek koşuda, 4,8 dakikada** geçti. Bir işçi kullanıldı. Süreler ve beklentiler değişmedi. 390 ve 1440 pikselde keşfet, kaydet, tekrar aç ve deneme paylaş akışı doğrulandı.
-- **Geçiş kararı** · Stabilizasyon tamamlandı. 4B.2 teknik planına hazırız. Uygulama onayı verilmedi ve faz başlatılmadı. GitHub üzerinde yeni CI koşusu tetiklenmedi. Push kullanıcıya ait.
+- **Geçiş kararı** · Stabilizasyon tamamlandı. Bu aşamada 4B.2 henüz başlamamıştı. GitHub üzerinde yeni CI koşusu tetiklenmedi. Push kullanıcıya ait.
 
 **22 Aralık 2026 · PoC çalışma sırası**
 
 4A (#6), 4B.1 (#7) ve bağımlılık güncellemeleri (#9–18) `origin/main` geçmişinde doğrulandı (`4687fe1`). Python 3.13 korunuyor. #7’nin [son CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/50766668187) altı kontrol ve 47 Chromium testi geçti. Trivy HIGH/CRITICAL bulgusu kalmadı.
 
-[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. Stabilizasyon sonrası 4B.2 kart oluşturma API’si için High risk teknik plan, bağımsız inceleme ve uygulama onayı gerekiyor.
+[PLAN revizyon 10](PLAN.md#poc-için-çalışma-sırası) bileşenleri, kabul sırasını ve kapasite ölçümlerini tanımlar. 4B.2 için bağımsız inceleme ve uygulama onayı tamamlandı.
 
 **21 Aralık 2026 · Faz 4B.1 · High risk**
 
