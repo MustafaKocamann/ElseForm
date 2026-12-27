@@ -8,7 +8,14 @@ import { CardDetail } from "../components/cards/CardDetail";
 import { Feed } from "../components/cards/Feed";
 import { SavedList } from "../components/cards/SavedList";
 import { queryClient } from "../lib/query-client";
-import { removeInaccessible, visiblePage, ApiContext } from "../lib/queries";
+import {
+  hideArchived,
+  refreshDetail,
+  removeInaccessible,
+  syncSaved,
+  visiblePage,
+  ApiContext,
+} from "../lib/queries";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, createApi } from "../lib/api";
 import { demo } from "./fixtures/demo";
@@ -416,4 +423,39 @@ it("ignores late history after access loss", async () => {
     }),
   );
   expect(screen.queryByText("Geç metin")).toBeNull();
+});
+
+it("keeps an archived card out of open lists and ignores late responses", async () => {
+  const client = queryClient();
+  const detail = await demo.detail(37);
+  const page = await demo.cards("all");
+  const lists = [["cards", "all"], ["cards", "food"], ["saved"]];
+  for (const key of lists)
+    client.setQueryData(key, { pages: [page], pageParams: [null] });
+  client.setQueryData(["card", 37], detail);
+  const late = Promise.withResolvers<{
+    pages: (typeof page)[];
+    pageParams: null[];
+  }>();
+  const read = client
+    .fetchQuery({ queryKey: ["saved"], queryFn: () => late.promise })
+    .catch(() => undefined);
+  hideArchived(client, 37);
+  late.resolve({ pages: [page], pageParams: [null] });
+  await read;
+  syncSaved(client, detail, true);
+  refreshDetail(client, { ...detail, is_saved: true }, undefined);
+  for (const key of lists) {
+    const ids = client
+      .getQueryData<{ pages: (typeof page)[] }>(key)!
+      .pages.flatMap(({ items }) => items.map(({ id }) => id));
+    expect(ids).toHaveLength(page.items.length - 1);
+    expect(ids).not.toContain(37);
+  }
+  expect(visiblePage(client, page).items).toHaveLength(page.items.length - 1);
+  // The card stays readable, unlike an inaccessible one.
+  expect(client.getQueryData(["card", 37])).toMatchObject({
+    title: detail.title,
+    status: "archived",
+  });
 });

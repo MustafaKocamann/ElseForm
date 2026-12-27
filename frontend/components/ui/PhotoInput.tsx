@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type Ref } from "react";
-import { fileError, type PhotoFields } from "../../lib/photo-schema";
+import {
+  fileError,
+  storedFields,
+  type PhotoFields,
+  type StoredPhoto,
+} from "../../lib/photo-schema";
+import { Photo } from "../cards/CardPreview";
 import { Field } from "./Field";
 import { RadioGroup } from "./RadioGroup";
 import { TextArea } from "./TextArea";
@@ -20,12 +26,20 @@ export function useRetryAfter() {
 type Props = {
   ref?: Ref<HTMLInputElement>;
   required?: boolean;
+  stored?: StoredPhoto;
   value: PhotoFields;
   errors: Partial<Record<keyof PhotoFields, { message?: string }>>;
   onChange: (next: PhotoFields) => void;
 };
 
-export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
+export function PhotoInput({
+  ref,
+  required,
+  stored,
+  value,
+  errors,
+  onChange,
+}: Props) {
   const { photo, photo_alt, photo_equivalent } = value;
   const file = photo instanceof File && !fileError(photo) ? photo : null;
   const preview = useCallback(
@@ -40,10 +54,11 @@ export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
   return (
     <div className="grid min-w-0 gap-3">
       <Field
-        label="Fotoğraf"
+        label={stored ? "Fotoğrafı değiştir" : "Fotoğraf"}
         error={fileError(photo) ?? errors.photo?.message}
         hint={
           (required ? "" : "İsteğe bağlı. ") +
+          (stored ? "Yeni dosya seçmezsen kayıtlı fotoğraf kalır. " : "") +
           "Tek JPEG, PNG veya WebP, en fazla 5 MB." +
           (file ? " Seçildi: " + file.name : "")
         }
@@ -67,6 +82,7 @@ export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
           />
         )}
       </Field>
+      {stored && !photo && <Photo src={stored.src} metadata={stored} first />}
       {file && (
         // eslint-disable-next-line @next/next/no-img-element -- The selected file exists only as a local object URL.
         <img
@@ -84,13 +100,13 @@ export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
             event.currentTarget.form
               ?.querySelector<HTMLInputElement>('[name="photo"]')
               ?.focus();
-            onChange({});
+            onChange(stored ? storedFields(stored) : {});
           }}
         >
           Fotoğrafı kaldır
         </Button>
       )}
-      {file && (
+      {(file || (stored && !photo)) && (
         <>
           <RadioGroup
             label="Fotoğraftaki tüm bilgiler metinde var mı?"
@@ -104,7 +120,7 @@ export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
             value={photo_equivalent?.toString()}
             onChange={(event) =>
               onChange({
-                photo: file,
+                photo,
                 photo_alt,
                 photo_equivalent: event.target.value === "true",
               })
@@ -119,7 +135,7 @@ export function PhotoInput({ ref, required, value, errors, onChange }: Props) {
             error={errors.photo_alt?.message}
             onChange={(event) =>
               onChange({
-                photo: file,
+                photo,
                 photo_equivalent,
                 photo_alt: event.target.value,
               })

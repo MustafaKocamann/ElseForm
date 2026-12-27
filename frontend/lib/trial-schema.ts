@@ -24,4 +24,4 @@ export const trialSchema = z
         "Notun en fazla 500 karakter olabilir.",
       ),
   })
-  .superRefine(validatePhoto(false));
+  .superRefine(validatePhoto("optional"));

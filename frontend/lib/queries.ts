@@ -32,10 +32,18 @@ export function unavailable(client: QueryClient, id: number) {
   return client.getQueryData(["unavailable", id]) === true;
 }
 
+function archived(client: QueryClient, id: number) {
+  return client.getQueryData(["archived", id]) === true;
+}
+
+function hidden(client: QueryClient, id: number) {
+  return unavailable(client, id) || archived(client, id);
+}
+
 export function visiblePage(client: QueryClient, page: Page<Preview>) {
   return {
     ...page,
-    items: page.items.filter((card) => !unavailable(client, card.id)),
+    items: page.items.filter((card) => !hidden(client, card.id)),
   };
 }
 
@@ -47,6 +55,7 @@ export function syncSaved(client: QueryClient, card: Preview, saved: boolean) {
     saved,
     busy: false,
   });
+  if (hidden(client, card.id)) return;
   client.setQueryData<Pages>(["saved"], (old) => {
     if (!old) return old;
     const present = old.pages.some((page) =>
@@ -86,7 +95,11 @@ export function refreshDetail(
     published_at,
     is_saved,
   };
-  client.setQueryData(["card", id], detail);
+  // Archiving is final, so an older response cannot reopen the card.
+  client.setQueryData<Detail>(
+    ["card", id],
+    archived(client, id) ? { ...detail, status: "archived" } : detail,
+  );
   const state = client.getQueryData<BookmarkState>(["bookmark", id]);
   const syncBookmark = !prior?.busy && prior === state;
   if (syncBookmark) syncSaved(client, preview, is_saved);
@@ -112,27 +125,13 @@ export function refreshDetail(
   }
 }
 
-export function removeInaccessible(
+function mark(
   client: QueryClient,
+  name: "archived" | "unavailable",
   id: number,
-  error: unknown,
-  write = false,
 ) {
-  if (unavailable(client, id)) return true;
-  if (
-    !(error instanceof ApiError) ||
-    (error.status !== 404 && (write || error.status !== 403))
-  )
-    return false;
-  client.setQueryDefaults(["unavailable"], { gcTime: Infinity });
-  client.setQueryData(["unavailable", id], true);
-  for (const queryKey of [
-    ["card", id],
-    ["bookmark", id],
-  ]) {
-    void client.cancelQueries({ queryKey });
-    client.removeQueries({ queryKey });
-  }
+  client.setQueryDefaults([name], { gcTime: Infinity });
+  client.setQueryData([name, id], true);
   for (const queryKey of [["cards"], ["saved"]]) {
     void client.cancelQueries({
       queryKey,
@@ -150,6 +149,36 @@ export function removeInaccessible(
           pages: data.pages.map((page) => visiblePage(client, page)),
         },
     );
+  }
+}
+
+export function hideArchived(client: QueryClient, id: number) {
+  mark(client, "archived", id);
+  client.setQueryData<Detail>(
+    ["card", id],
+    (detail) => detail && { ...detail, status: "archived" },
+  );
+}
+
+export function removeInaccessible(
+  client: QueryClient,
+  id: number,
+  error: unknown,
+  write = false,
+) {
+  if (unavailable(client, id)) return true;
+  if (
+    !(error instanceof ApiError) ||
+    (error.status !== 404 && (write || error.status !== 403))
+  )
+    return false;
+  mark(client, "unavailable", id);
+  for (const queryKey of [
+    ["card", id],
+    ["bookmark", id],
+  ]) {
+    void client.cancelQueries({ queryKey });
+    client.removeQueries({ queryKey });
   }
   return true;
 }

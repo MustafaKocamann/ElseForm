@@ -1,4 +1,10 @@
 export const categories = { food: "Food", life_hacks: "Life Hacks" } as const;
+export const statuses = {
+  pending: "İncelemede",
+  published: "Yayında",
+  rejected: "Reddedildi",
+  archived: "Arşivlendi",
+} as const;
 export type Category = keyof typeof categories;
 export type Filter = Category | "all";
 export type Page<T> = { items: T[]; next_cursor: string | null };
@@ -30,7 +36,7 @@ export type AuthorCard = PhotoMetadata &
     materials: string | null;
     minutes: number | null;
     photo: string;
-    status: "pending" | "published" | "rejected" | "archived";
+    status: keyof typeof statuses;
     published_at: string | null;
     submission: number;
     reason: string | null;

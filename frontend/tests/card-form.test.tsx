@@ -213,3 +213,41 @@ it("keeps a refused submission and distinguishes files with identical names", as
   expect(ids[0]).toBe(ids[1]);
   expect(ids[1]).not.toBe(ids[2]);
 });
+it.each([
+  ["published", "Yayında"],
+  ["rejected", "Reddedildi"],
+  ["archived", "Arşivlendi"],
+])(
+  "confirms a replayed %s card with its real status",
+  async (status, label) => {
+    const { fetch, send } = setup();
+    fetch.mockResolvedValue(Response.json({ status }));
+    fireEvent.click(send);
+    expect(await screen.findByRole("heading", { name: label })).toHaveFocus();
+    expect(screen.getByRole("status")).not.toHaveTextContent(/incelemede/i);
+  },
+);
+it.each([
+  ["a refused photo", 422, "Fotoğraf"],
+  ["an empty title", 0, "Başlık"],
+])(
+  "focuses %s even if a frame runs before the form unlocks",
+  async (_, status, label) => {
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      run(0);
+      return 0;
+    });
+    const { fetch, send, title } = setup();
+    if (!status) fireEvent.change(title, { target: { value: "" } });
+    fetch.mockResolvedValue(
+      Response.json(
+        { detail: [{ field: "photo", code: "invalid" }] },
+        { status: status || 500 },
+      ),
+    );
+    fireEvent.click(send);
+    await waitFor(() => expect(send).toBeDisabled());
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(screen.getByLabelText(label)).toHaveFocus();
+  },
+);

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
-import { useForm, useWatch, type FieldErrors } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDraftSession } from "../../app/providers";
 import {
@@ -9,16 +9,23 @@ import {
   clearDraft,
   type CardDraft,
 } from "../../lib/card-draft";
-import { cardSchema, submission, type CardFields } from "../../lib/card-schema";
-import { categories, type CardInput, type AuthorCard } from "../../lib/types";
+import {
+  cardSchema,
+  submission,
+  type CardFields as Fields,
+} from "../../lib/card-schema";
+import { statuses, type CardInput, type AuthorCard } from "../../lib/types";
 import { useApi } from "../../lib/queries";
 import { ApiError } from "../../lib/api";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { PhotoInput, useRetryAfter } from "../ui/PhotoInput";
-import { RadioGroup } from "../ui/RadioGroup";
-import { TextArea } from "../ui/TextArea";
-import { TextField } from "../ui/TextField";
+import { useRetryAfter } from "../ui/PhotoInput";
+import {
+  CardFields,
+  markRefused,
+  useErrorFocus,
+  useExitWarning,
+} from "./CardFields";
 
 const empty: CardDraft = {
   category: "",
@@ -28,17 +35,12 @@ const empty: CardDraft = {
   steps: "",
   minutes: "",
 };
-const order = [
-  "category",
-  "title",
-  "photo",
-  "photo_equivalent",
-  "photo_alt",
-  "difference",
-  "materials",
-  "steps",
-  "minutes",
-] as const;
+const confirmations = {
+  pending: "Kartın incelemede. Onaylanınca Keşfet’te görünecek.",
+  published: "Kartın alındı.",
+  rejected: "Kartın reddedildi. Gerekçesi Kartlarım’da.",
+  archived: "Kartın arşivde. Geçmişi Kartlarım’da.",
+};
 const conflict =
   "Bu gönderim başka bir içerikle çakıştı. Kartlarım’ı kontrol et veya içeriği değiştir.";
 
@@ -60,25 +62,24 @@ export function CardForm() {
   const [restored, setRestored] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [stale, setStale] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    control,
-    setValue,
-    getValues,
-    reset,
-    clearErrors,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<CardFields>({
+  const fields = useForm<Fields>({
     resolver: zodResolver(cardSchema),
     defaultValues: empty,
     shouldFocusError: false,
   });
+  const {
+    handleSubmit,
+    control,
+    getValues,
+    reset,
+    setError,
+    formState: { isSubmitting },
+  } = fields;
   const current = useWatch({ control });
   useEffect(() => {
     const result = readDraft(tag);
     reset(result.draft ?? empty);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The draft exists only in this browser, so it is read after hydration.
     setRestored(!!result.draft);
     setReady(true);
     setUnsaved(result.unavailable);
@@ -103,54 +104,15 @@ export function CardForm() {
     unsaved &&
     Object.keys(empty).some((name) => current[name as keyof CardDraft]);
   const risk = !!current.photo || textAtRisk;
-  useEffect(() => {
-    if (!risk || status) return;
-    function unload(event: BeforeUnloadEvent) {
-      if (!signal.aborted && !leaving.current) event.preventDefault();
-    }
-    function click(event: MouseEvent) {
-      if (
-        signal.aborted ||
-        leaving.current ||
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return;
-      const link =
-        event.target instanceof Element ? event.target.closest("a") : null;
-      if (
-        !link ||
-        link.hasAttribute("download") ||
-        link.getAttribute("href")?.startsWith("#") ||
-        (link.target && link.target !== "_self")
-      )
-        return;
-      event.preventDefault();
-      previous.current = link;
-      setExit(link.href);
-    }
-    document.addEventListener("click", click, true);
-    window.addEventListener("beforeunload", unload);
-    return () => {
-      document.removeEventListener("click", click, true);
-      window.removeEventListener("beforeunload", unload);
-    };
-  }, [risk, signal, status]);
-  function focus(fields: FieldErrors<CardFields>) {
-    const name = order.find((key) => fields[key]);
-    if (name)
-      form.current
-        ?.querySelector<HTMLElement>('[name="' + name + '"]')
-        ?.focus();
-  }
+  useExitWarning(risk && !status, signal, leaving, (link) => {
+    previous.current = link;
+    setExit(link.href);
+  });
   function active() {
     return !!form.current && !signal.aborted && !leaving.current;
   }
-  async function submit(values: CardFields) {
+  useErrorFocus(form, fields, active);
+  async function submit(values: Fields) {
     if (!active() || busy.current || waiting) return;
     const input = submission(values, pending.current);
     if (blocked.current && input === pending.current) {
@@ -177,25 +139,7 @@ export function CardForm() {
           return;
         }
         if (error.status === 413 || error.status === 422) {
-          const invalid = order.filter((name) =>
-            error.status === 413
-              ? name === "photo"
-              : error.fields.some((issue) => issue.field === name),
-          );
-          for (const name of invalid)
-            setError(name, {
-              message:
-                name === "photo"
-                  ? "Geçerli bir JPEG, PNG veya WebP seç (en fazla 5 MB)."
-                  : "Bu alanı kontrol et.",
-            });
-          const first = invalid[0];
-          if (first) {
-            requestAnimationFrame(() => {
-              if (active()) focus({ [first]: { type: "server" } });
-            });
-            return;
-          }
+          if (markRefused(error, setError)) return;
           setMessage("Kart bilgileri doğrulanamadı.");
           return;
         }
@@ -232,13 +176,9 @@ export function CardForm() {
             node?.focus();
           }}
         >
-          {status === "pending" ? "İncelemede" : "Yayında"}
+          {statuses[status]}
         </h1>
-        <p role="status">
-          {status === "pending"
-            ? "Kartın incelemede. Onaylanınca Keşfet’te görünecek."
-            : "Kartın alındı."}
-        </p>
+        <p role="status">{confirmations[status]}</p>
         {warning}
         <a className="inline-flex min-h-11 items-center" href="/mine">
           Kartlarım
@@ -251,11 +191,7 @@ export function CardForm() {
       autoComplete="off"
       ref={form}
       className="mx-auto grid min-w-0 max-w-form gap-4"
-      onSubmit={handleSubmit(submit, (fields) =>
-        requestAnimationFrame(() => {
-          if (active()) focus(fields);
-        }),
-      )}
+      onSubmit={(event) => void handleSubmit(submit)(event)}
       onChange={(event) => {
         if (
           event.target instanceof HTMLElement &&
@@ -282,67 +218,7 @@ export function CardForm() {
         className="grid min-w-0 gap-5"
         disabled={!ready || isSubmitting}
       >
-        <RadioGroup
-          label="Kategori"
-          name="category"
-          required
-          options={Object.entries(categories).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          value={current.category}
-          onChange={(event) => {
-            setValue("category", event.target.value);
-            clearErrors("category");
-          }}
-          error={errors.category?.message}
-        />
-        <TextField
-          label="Başlık"
-          required
-          {...register("title")}
-          error={errors.title?.message}
-        />
-        <PhotoInput
-          required
-          value={current}
-          errors={errors}
-          onChange={(next) => {
-            if (next.photo !== getValues("photo")) {
-              pending.current = undefined;
-              blocked.current = false;
-            }
-            clearErrors(["photo", "photo_alt", "photo_equivalent"]);
-            setValue("photo", next.photo);
-            setValue("photo_equivalent", next.photo_equivalent);
-            setValue("photo_alt", next.photo_alt);
-          }}
-        />
-        <TextArea
-          label="Neyi farklı yaptın?"
-          required
-          {...register("difference")}
-          error={errors.difference?.message}
-        />
-        <TextArea
-          label="Neye ihtiyacın var?"
-          hint="İsteğe bağlı. Boş bırakırsan gerekenleri adımlarda anlat."
-          {...register("materials")}
-          error={errors.materials?.message}
-        />
-        <TextArea
-          label="Nasıl yaptın?"
-          required
-          {...register("steps")}
-          error={errors.steps?.message}
-        />
-        <TextField
-          label="Tahmini dakika"
-          hint="İsteğe bağlı."
-          inputMode="numeric"
-          {...register("minutes")}
-          error={errors.minutes?.message}
-        />
+        <CardFields form={fields} values={current} />
         {message && <p role="alert">{message}</p>}
         <Button
           type="submit"

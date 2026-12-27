@@ -1,5 +1,20 @@
 # ElseForm — Proje durumu
 
+**27 Aralık 2026 · 4C · 5/7 · Kartlarım ekranı**
+
+Yazar Kartlarım’da dört durumu ve ret gerekçesini görüyor, reddedilen kartı yerinde düzeltip gönderiyor, yayındaki kartını arşivliyor. Sırada İnceleme ekranı (6. adım) var.
+
+- **Düzeltme** · Form reddedilen satırdan doluyor. Yeni dosya seçilmezse kayıtlı fotoğraf kalıyor, seçilen dosya kaldırılırsa kayıtlı beyan ve açıklama geri geliyor. Değişiklik varken çıkış veya başka satır açma onay istiyor. 409 ve 404 sonrası form ekranda kalıyor ama gönderilemiyor.
+- **Liste** · Sonucu bilinmeyen bir gönderimden sonra formdan çıkınca liste yeniden okunuyor. Plan bunu yalnız 409 ve 404 için istiyordu, yanıtı kaybolan gönderimde de eski durum kalmasın diye genişletildi.
+- **Plandan sapma** · Düzeltme için ayrı istek kopyası tutulmuyor. Gönderim numarası isteği tanıdığından aynı alanlar aynı isteği üretiyor. Test iki isteğin eşit olduğunu doğruluyor.
+- **Arşiv işareti** · `lib/queries.ts` arşivlenen kartı Keşfet ve Kaydedilenler’den çıkarıyor, geç yanıtlar geri getiremiyor. Detay ekranı bu işareti 6. adımda kullanacak.
+- **Bulunan hata** · Hatalı alana odak bir sonraki kareye bırakılıyordu. Alanlar o ana dek açılmazsa odak kayboluyordu. Paylaş formunda da vardı. Yarış testle yeniden üretildi, iki formda da düzeltildi.
+- **Yollar** · Yeni `CardFields.tsx`, `CorrectionForm.tsx` ve `correction-form.test.tsx`. `MyCards.tsx`, `CardForm.tsx`, `PhotoInput.tsx`, `lib/queries.ts`, `card-schema.ts`, `photo-schema.ts`, `trial-schema.ts`, `types.ts` ve ilgili testler. Sunucu kodu değişmedi.
+- **Doğrulama** · Yeni davranış testleri önce başarısız görüldü. Son tam koşuda Vitest 145/145, ESLint, Prettier ve tsc geçti. Koda bilerek yerleştirilen 14 hatanın hepsini testler yakaladı. Gerçek ret, düzeltme, onay ve arşiv akışı geçici bir Chromium testiyle iki temada, 320 ve 1280 px’te denendi. Kalıcı senaryo 6. adımda.
+- **Chromium** · Form ve fotoğraf alanını kullanan 39 mevcut senaryonun hepsi son kodla geçti, ama tek koşuda değil. Son toplu koşuda 37’si geçti, 2’si 30 saniyeyi aştı ve tek işçiyle yinelenince geçti. O sırada 7,4 GB belleğin 0,1 GB’ı boştu. Tam koşu 7. adımda.
+- **Test ortamı** · Vitest küçük harfli `c:\` yolundan başlatılınca hiçbir testi toplayamıyor, `C:\` ile çalışıyor. 1. adımdaki açıklanamayan ilk koşunun nedeni büyük olasılıkla bu.
+- **Açık** · Fark bağımsız bir inceleyiciye verilmedi, ekran okuyucu kontrolü 7. adımda. Bu ara sürüm 6. adımdan önce yayınlanmamalı. Kalıcı veritabanı değişmedi, push yapılmadı. Pillow birleştirme engeli sürüyor.
+
 **27 Aralık 2026 · 4C · 4/7 · Yeniden gönderim ve ortak testler**
 
 `POST /api/cards/{id}/resubmit` ile yazar reddedilen kartını düzeltip yeniden incelemeye gönderebiliyor. 4C’nin sunucu tarafı tamamlandı, ekranlar 5. ve 6. adımda gelecek.
