@@ -2,7 +2,7 @@
 
 ## Kaynak seçimi
 
-Soruna göre ilgili satırdan başla.
+Yeni geliştirme oturumunda `docs/STATUS.md` dosyasını oku ve doğrulanan açık adımdan devam et. Soruna göre ilgili satırdan başla.
 
 | Konu | İlk kaynak |
 | --- | --- |
