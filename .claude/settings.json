@@ -3,6 +3,7 @@
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false,
     "andrej-karpathy-skills@karpathy-skills": false,
+    "claude-mem@thedotmack": false,
     "frontend-design@claude-plugins-official": false,
     "vercel@synced": false,
     "frontend-design@synced": false,
