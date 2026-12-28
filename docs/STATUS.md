@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · Ajan yapılandırması ve belgeler sadeleşti**
+
+Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, belgelerdeki eski bilgiler koda göre düzeltildi. Uygulama kodu ve gereksinimler değişmedi.
+
+- **Kararlar** · Proje sahibi bu projede superpowers’ı ve kullanılmayan skill’leri kapattı, EGM’yi açtı, onaysız yapılmaması gereken işlemler için hook istedi. Push kuralı aynı kaldı.
+- **Hook’lar** · Push, paket yayını ve Git hook’larını atlamak reddediliyor. PR, sürüm, geçmişi yeniden yazma, veri ve toplu dosya silme onay istiyor. `.env` dosyalarına yazılamıyor. Oturum sonunda, commit edilmemiş değişikliği olan tarafta lint ve tip kontrolü çalışıyor. Hook’lar komut metnini okur, bilerek dolanmayı engellemez.
+- **Ajanlar** · `reviewer` kod farkını, `ui-check` çalışan ekranları istenince inceliyor.
+- **Belgeler** · Uygulanmış kararlar artık öneri olarak anlatılmıyor. PLAN içinde yinelenen komutlar README’ye bağlandı.
+- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. pytest, Vitest, derleme ve Playwright çalıştırılmadı.
+- **Yollar** · [.claude/](../.claude/settings.json), [AGENTS](../AGENTS.md), [PLAN](PLAN.md), [TECH_STACK](TECH_STACK.md).
+- **Etki** · Dokümantasyon ve test kuralları `Impact Resolved`. Veri modeli, API, ajan ve hafıza, ürün güvenliği ve PoC kapsamı `No Impact`.
+- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım.
+
 **28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
 
 4D pilotun başlangıcını, üyelerini ve kartların ilk açılışını kaydedecek, sayımı sunucu komutuyla raporlayacak. Uygulama kodu yazılmadı.
