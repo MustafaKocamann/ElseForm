@@ -44,15 +44,23 @@ Otomatik sonuçlar 28 Aralık 2026’daki tam Chromium koşusundan (90/90). Öl�
 
 Yazı dosyaları 131 KiB, sınır 160 KiB. CI küçük örneklerle ölçtüğü için bu sorunu göstermez. Tam koşunun sonunda kaydetme medyanı 187 ve 181 ms oldu, sınıra yakın.
 
-**Küçük boy denemesi** · Uygulama değişmeden, yalnız örnek dosyalar küçültülerek ölçüldü.
+**Küçük boy ve yükleme sırası denemesi** · Fotoğraflar sentetik, WebP kalite 75. Sunucunun gerçek yanıtındaki fotoğraf, araya giren yerel bir vekille küçük dosyayla değiştirildi. LCP medyanı, ms.
 
-| Fotoğraf | Akış LCP | Detay LCP |
-|---|---|---|
-| 720 px, kalite 85, 115 KB | 3624 | 2880 |
-| 720 px, kalite 75, 77 KB | 2692 | Ölçülmedi |
-| 480 px, kalite 75, 46 KB | Güvenilir değil. Beş koşudan üçü 1432–1704, ikisi makine yavaşladığı için 5608 ve 11156 | Ölçülmedi |
+| Fotoğraf | Akış, deneme betiği | Detay, deneme betiği | Akış, K9 testi | Detay, K9 testi |
+|---|---|---|---|---|
+| 960 px, 109 KB | 2976 | 2856 | Ölçülmedi | Ölçülmedi |
+| 720 px, 77 KB | 2216 | 2204–2552 | 2444 | **2632** |
+| **640 px, 65 KB** | 2028 | 2052 | **2036** | **2080** |
+| 480 px, 46 KB | 1508 (sıra değiştirilerek) | 1524 | Ölçülmedi | Ölçülmedi |
 
-Tek başına 720 px bütçeyi tutturmuyor. Boyut ve yükleme sırası [High EGM](PLAN.md) içinde birlikte kararlaştırılacak.
+Deneme betiği üç kez, değiştirilmemiş K9 testi beş kez ölçtü. 640 px’te on koşunun hepsi 2128 ms veya altında. 720 px sınırda.
+
+- **Yükleme sırası** · 1600 px’te diğer fotoğrafları bekletmek akışı 9372 ms’den 4184 ms’ye indirdi, yalnız öncelik vermek 8784 ms’de kaldı (birer koşu). 720 ve 640 px’te fark yok. Sıra tek başına yetmiyor, küçük boyla da gerekmiyor.
+- **Dikey fotoğraf** · Süreyi genişlik değil dosya ağırlığı belirliyor. 540 × 720 (77 KB) 2192 ms, 720 × 960 (109 KB) 2900 ms. Boy uzun kenara göre tanımlanmalı. Doğrudan detayda CLS 0,0005. Listeden açılan pencerede de fotoğraf önbellekten geldiği için kayma görülmedi (tek deneme).
+- **Yazı tipleri** · 131 KiB’lık iki dosya engellenince 720 px 2552 ms’den 2076 ms’ye indi, 960 px 2196 ms oldu. Yazı tiplerini küçültmek veya geciktirmek daha büyük fotoğrafa yer açabilir. Denenmedi.
+- **Sınırlar** · HTTP/1.1 ve sentetik fotoğraf. Gerçek fotoğrafların ağırlığı, 640 px’te ayrıntının seçilmesi ve HTTPS ile HTTP/2 davranışı ölçülmedi.
+
+Boy ve üretim yöntemi [kavram özetinden](../concepts_brief.md) sonra High EGM planında kararlaştırılacak.
 
 ## Yetki, geçiş ve geri yükleme
 
