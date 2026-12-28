@@ -7,7 +7,7 @@ Access by card status and person is covered in test_cards.py.
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from seed import login
+from seed import issue, login
 from sqlalchemy import update
 from test_cards import member
 
@@ -102,3 +102,17 @@ def test_writes_need_the_origin_and_the_token_of_the_same_session(client, db):
     all_refused(client, PRIVATE, 401, headers={"X-CSRF-Token": other})
     del client.headers["X-CSRF-Token"]
     all_refused(client, WRITES, 403)
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_only_https_deployments_mark_the_cookie_secure(client, db, monkeypatch, scheme):
+    monkeypatch.setenv("WEB_ORIGIN", f"{scheme}://pilot.example")
+    response = client.post(
+        "/api/invites/accept",
+        json={"token": issue(db), "name": "Aslı"},
+        headers={"origin": f"{scheme}://pilot.example"},
+    )
+    assert response.status_code == 200
+    attributes = response.headers["set-cookie"].lower().split("; ")
+    assert ("secure" in attributes) == (scheme == "https")
+    assert {"httponly", "samesite=strict"} <= set(attributes)
