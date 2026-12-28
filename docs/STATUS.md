@@ -1,5 +1,17 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · 2/5 · Pilotu başlatma ve rapor komutları**
+
+İşletmen pilotu artık sunucudan başlatabiliyor ve sayımı okuyabiliyor. Tarayıcı açılışları henüz göndermiyor. 3. adım bitmeden gerçek pilot başlatma, yoksa açılışlar kaydolmaz.
+
+- **Başlatma** · `python -m app.pilot start --exclude 1 7` üyeleri, toplamı ve bir kod gösterir, hiçbir şey yazmaz. Aynı komut `--confirm <kod>` ile üyeleri ve başlangıcı birlikte kaydeder. Liste değiştiyse, dışlanan kimlik bilinmiyorsa veya açık pilot varsa reddeder.
+- **Yarış** · Açık pilot kontrolü kilitten sonra alınan `clock_timestamp()` ile yapılıyor. Aynı anda verilen iki `start` komutundan yalnız biri pilot açıyor.
+- **Rapor** · `python -m app.pilot report` en yeni pilotu SPEC §5’e göre sayar. Üç hedefi, dönüşümü, eksik görüntülemeleri ve durumu (“Ara sonuç”, “Kesinleşmedi”, “Kesin”) yazar. Pilot yoksa hatayla çıkar.
+- **Doğrulama** · pytest 162/162 (Linux fotoğraf testi dahil), üç parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi geçti. Yeni 19 test koddan önce kaldı. Bilerek yerleştirilen 17 hatanın hepsi yakalandı. Komutlar geçici PostgreSQL 17’de kabuktan da çalıştırıldı.
+- **Yollar** · [app/pilot.py](../backend/app/pilot.py), [services/pilot.py](../backend/app/services/pilot.py), [test_pilot.py](../backend/tests/test_pilot.py). Önceden var olan testlerin beklentisi değişmedi.
+- **Etki** · Pilot sayımı ve testler `Impact Resolved`. İstemci 3. adımda, README ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · 3. adım, açılışı tarayıcıdan kaydetme ve davet ekranındaki cümle. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **28 Aralık 2026 · 4D · 1/5 · Pilot kayıtları ve açılış rotası**
 
 Sunucu artık pilotu, üyelerini ve her üyenin bir kartı ilk açışını saklayabiliyor. Pilotu başlatan komut ve tarayıcı isteği henüz yok, bu yüzden kullanıcı için görünen bir değişiklik yok.

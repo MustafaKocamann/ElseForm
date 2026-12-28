@@ -1,14 +1,19 @@
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
 from seed import in_order, login
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select, text
+from sqlalchemy.orm import Session
 from test_archive import archive, close, published
 from test_cards import member, new_trial
 from test_validation_responses import check_error
 
-from app.models import CardView, Pilot, PilotMember
+from app.models import CardView, Pilot, PilotMember, User
+from app.pilot import main
 from app.services import pilot as service
 
 VIEWS = "/api/me/pilot/views"
@@ -227,3 +232,308 @@ def test_opening_route_contract(client):
         ("header", "X-CSRF-Token"),
         ("path", "card_id"),
     }
+
+
+def members(db):
+    db.expire_all()
+    return [
+        (row.pilot_id, row.user_id)
+        for row in db.scalars(
+            select(PilotMember).order_by(PilotMember.pilot_id, PilotMember.user_id)
+        )
+    ]
+
+
+def preview(capsys, *arguments):
+    capsys.readouterr()
+    main(["start", *arguments])
+    lines = capsys.readouterr().out.splitlines()
+    match = re.fullmatch(r"Kod: ([0-9a-f]{8})", lines[-1])
+    assert match
+    return lines[:-1], match[1]
+
+
+def refused(*arguments):
+    with pytest.raises(SystemExit) as stopped:
+        main(["start", *arguments])
+    assert stopped.value.code not in (0, None)
+
+
+def clock(db):
+    return db.scalars(select(func.clock_timestamp())).one()
+
+
+def test_confirmed_start_saves_exactly_the_previewed_members(db, capsys):
+    db.add_all([User(name="Test"), User(name="Ece\n9\treviewer", role="reviewer")])
+    db.commit()
+    db.add(User(name="Aslı"))
+    db.commit()
+    lines, code = preview(capsys, "--exclude", "1")
+    # A name cannot forge another row in the operator's terminal.
+    assert lines == [
+        "2\treviewer\t'Ece\\n9\\treviewer'",
+        "3\tparticipant\t'Aslı'",
+        "Toplam: 2",
+    ]
+    assert db.scalars(select(Pilot)).all() == [] and members(db) == []
+
+    before = clock(db)
+    main(["start", "--exclude", "1", "--confirm", code])
+    after = clock(db)
+    pilot = db.scalars(select(Pilot)).one()
+    assert before < pilot.starts_at < after
+    assert members(db) == [(pilot.id, 2), (pilot.id, 3)]
+
+
+def test_start_refuses_a_list_that_differs_from_the_preview(db, capsys):
+    db.add_all(User(name=name) for name in "ABC")
+    db.commit()
+    _, code = preview(capsys, "--exclude", "1")
+    # The total is the same, but another person would be left out.
+    refused("--exclude", "2", "--confirm", code)
+    refused("--confirm", code)
+    refused("--exclude", "999")
+    refused("--exclude", "1", "999", "--confirm", code)
+    db.add(User(name="D"))
+    db.commit()
+    refused("--exclude", "1", "--confirm", code)
+    assert db.scalars(select(Pilot)).all() == [] and members(db) == []
+
+
+def test_only_one_pilot_is_open_at_a_time(db, capsys):
+    db.add(User(name="A"))
+    db.commit()
+    ended = start(db, 1, days_ago=15)
+    _, code = preview(capsys)
+    main(["start", "--confirm", code])
+    current = db.scalars(select(Pilot.id).where(Pilot.id != ended)).one()
+    refused()
+    refused("--confirm", code)
+    assert members(db) == [(ended, 1), (current, 1)]
+
+
+def test_simultaneous_starts_open_one_pilot(db, capsys):
+    db.add(User(name="A"))
+    db.commit()
+    _, code = preview(capsys)
+    engine = db.get_bind()
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+
+    def run():
+        try:
+            main(["start", "--confirm", code])
+        except SystemExit:
+            return "refused"
+        return "started"
+
+    with (
+        ThreadPoolExecutor(2) as pool,
+        Session(engine) as gate,
+        Session(engine) as observer,
+    ):
+        gate.execute(text("LOCK TABLE pilots IN SHARE ROW EXCLUSIVE MODE"))
+        jobs = [pool.submit(run) for _ in range(2)]
+        deadline = time.monotonic() + 10
+        while observer.scalar(waiting) != 2 and time.monotonic() < deadline:
+            observer.rollback()
+            time.sleep(0.02)
+        queued = observer.scalar(waiting)
+        gate.rollback()
+        results = sorted(job.result(20) for job in jobs)
+    assert queued == 2
+    assert results == ["refused", "started"]
+    assert len(members(db)) == 1
+
+
+START = datetime(2026, 1, 5, 10, tzinfo=UTC)
+END = datetime(2026, 1, 19, 10, tzinfo=UTC)
+
+
+def fixed_pilot(db, *users, starts_at=START):
+    pilot = Pilot(starts_at=starts_at)
+    db.add(pilot)
+    db.flush()
+    db.add_all(PilotMember(pilot_id=pilot.id, user_id=user) for user in users)
+    db.commit()
+    return pilot.id
+
+
+def opened(db, pilot, user, card, at=START):
+    db.add(CardView(pilot_id=pilot, user_id=user, card_id=card.id, first_viewed_at=at))
+
+
+def result(db):
+    db.commit()
+    report = service.report(db)
+    assert report is not None
+    db.rollback()
+    return report
+
+
+def counts(db):
+    report = result(db)
+    return report.active, report.triers, report.cards
+
+
+@pytest.mark.parametrize(
+    ("active", "triers", "tried", "met"),
+    [
+        (30, 10, 5, [True, True, True]),
+        (29, 10, 5, [False, True, True]),
+        (30, 9, 5, [True, False, True]),
+        (30, 10, 4, [True, True, False]),
+        (30, 10, 1, [True, True, False]),
+    ],
+)
+def test_each_target_is_judged_alone(db, capsys, active, triers, tried, met):
+    author = member(db)
+    readers = [member(db) for _ in range(active)]
+    cards = [published(db, author) for _ in range(tried)]
+    pilot = fixed_pilot(db, author, *readers)
+    for index, reader in enumerate(readers):
+        card = cards[index % tried]
+        opened(db, pilot, reader, card)
+        if index < triers:
+            # A second trial of the same card must not raise any count.
+            db.add_all(new_trial(card, reader, created_at=START) for _ in range(2))
+    assert counts(db) == (active, triers, tried)
+    capsys.readouterr()
+    main(["report"])
+    lines = capsys.readouterr().out.splitlines()
+    assert "Durum: Kesin" in lines
+    targets = [line for line in lines if "hedef" in line]
+    assert [line.endswith("· karşılandı") for line in targets] == met
+    assert f"en az {active}," in targets[0]
+
+
+@pytest.mark.parametrize(
+    ("at", "valid"),
+    [
+        (START - MOMENT, False),
+        (START, True),
+        (END - MOMENT, True),
+        (END, False),
+    ],
+)
+def test_trial_time_must_be_inside_the_pilot(db, at, valid):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    pilot = fixed_pilot(db, author, reader)
+    opened(db, pilot, reader, card)
+    db.add(new_trial(card, reader, created_at=at))
+    assert counts(db) == ((1, 1, 1) if valid else (1, 0, 0))
+    # A trial outside the pilot does not need an opening either.
+    db.delete(db.scalars(select(CardView)).one())
+    assert result(db).missing == ([(reader, card.id)] if valid else [])
+
+
+def test_report_ignores_own_cards_and_people_outside_the_pilot(db):
+    author, reader, guest = member(db), member(db), member(db)
+    card, foreign = published(db, author), published(db, guest)
+    # Membership in an earlier pilot does not carry over.
+    fixed_pilot(db, author, reader, guest, starts_at=START - timedelta(days=30))
+    pilot = fixed_pilot(db, author, reader)
+    opened(db, pilot, reader, card)
+    for row, user in ((card, author), (card, guest), (foreign, reader)):
+        db.add(new_trial(row, user, created_at=START))
+    report = result(db)
+    assert (report.active, report.triers, report.cards) == (1, 0, 0)
+    assert report.missing == [] and report.conversion == 0
+
+
+@pytest.mark.parametrize("status", ["archived", "closed"])
+def test_later_archive_or_closure_keeps_the_counts(db, status):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    pilot = fixed_pilot(db, author, reader)
+    opened(db, pilot, reader, card)
+    db.add(new_trial(card, reader, created_at=START))
+    before = result(db)
+    assert (before.active, before.triers, before.cards) == (1, 1, 1)
+    card.status = status
+    assert result(db) == before
+
+
+def test_missing_openings_keep_the_report_unconfirmed(db, capsys):
+    author, active, silent = member(db), member(db), member(db)
+    first, second = published(db, author), published(db, author)
+    pilot = fixed_pilot(db, author, active, silent)
+    opened(db, pilot, active, first)
+    db.add_all(
+        new_trial(card, user, created_at=START)
+        for card, user in ((second, active), (second, active), (first, silent))
+    )
+    report = result(db)
+    # Without any opening a person is not active, so their trial adds no card.
+    assert (report.active, report.triers, report.cards) == (1, 1, 1)
+    assert report.missing == [(active, second.id), (silent, first.id)]
+    capsys.readouterr()
+    main(["report"])
+    lines = capsys.readouterr().out.splitlines()
+    assert "Durum: Kesinleşmedi" in lines
+    assert lines[-3:] == [
+        "Eksik görüntüleme: 2",
+        f"kullanıcı {active}\tkart {second.id}",
+        f"kullanıcı {silent}\tkart {first.id}",
+    ]
+
+
+def test_report_covers_the_latest_pilot_and_its_state(db, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        main(["report"])
+    assert stopped.value.code not in (0, None)
+
+    author, *readers = (member(db) for _ in range(4))
+    card = published(db, author)
+    # The open pilot is saved first, so its ID cannot decide which one is latest.
+    current = start(db, author, *readers)
+    ended = fixed_pilot(db, author, *readers)
+    opened(db, ended, readers[0], card)
+
+    def printed():
+        db.commit()
+        capsys.readouterr()
+        main(["report"])
+        return capsys.readouterr().out.splitlines()
+
+    lines = printed()
+    assert "Durum: Ara sonuç" in lines
+    assert "Dönüşüm: hesaplanmadı" in lines
+    assert len([line for line in lines if "hedef" in line]) == 3
+
+    now = datetime.now(UTC)
+    for reader in readers:
+        opened(db, current, reader, card, now)
+    db.add(new_trial(card, readers[0], created_at=now))
+    lines = printed()
+    assert "Durum: Ara sonuç" in lines
+    assert "Dönüşüm: %33,3" in lines
+    assert lines[-1] == "Eksik görüntüleme: yok"
+
+
+def test_opening_saved_during_the_report_is_not_missing(db):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    pilot = fixed_pilot(db, author, reader)
+    db.add(new_trial(card, reader, created_at=START))
+    db.commit()
+    engine = db.get_bind()
+    saved = []
+
+    def save(conn, cursor, statement, *rest):
+        if "FROM trials" in statement and not saved:
+            saved.append(True)
+            with Session(engine) as other:
+                opened(other, pilot, reader, card)
+                other.commit()
+
+    event.listen(engine, "after_cursor_execute", save)
+    try:
+        report = service.report(db)
+    finally:
+        event.remove(engine, "after_cursor_execute", save)
+    assert saved and report is not None
+    assert report.missing == [] and report.active == 1
