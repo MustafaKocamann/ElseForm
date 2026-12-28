@@ -8,11 +8,12 @@ Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, b
 - **Hook’lar** · Push, paket yayını ve Git hook’larını atlamak reddediliyor. PR, sürüm, geçmişi yeniden yazma, veri ve toplu dosya silme onay istiyor. `.env` dosyalarına yazılamıyor. Oturum sonunda, commit edilmemiş değişikliği olan tarafta lint ve tip kontrolü çalışıyor. Hook’lar komut metnini okur, bilerek dolanmayı engellemez.
 - **Ajanlar** · `reviewer` kod farkını, `ui-check` çalışan ekranları istenince inceliyor.
 - **Belgeler** · Uygulanmış kararlar artık öneri olarak anlatılmıyor. PLAN içinde yinelenen komutlar README’ye bağlandı.
-- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. pytest, Vitest, derleme ve Playwright çalıştırılmadı.
+- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. PR #26’nın [CI koşusu](https://github.com/MustafaKocamann/ElseForm/actions/runs/52280676685) tamamen geçti: hook testleri Linux’ta 7/7, pytest 120/120, Vitest 191/191, Chromium 78/78, Gitleaks temiz.
 - **Yollar** · [.claude/](../.claude/settings.json), [AGENTS](../AGENTS.md), [PLAN](PLAN.md), [TECH_STACK](TECH_STACK.md).
 - **Etki** · Dokümantasyon ve test kuralları `Impact Resolved`. Veri modeli, API, ajan ve hafıza, ürün güvenliği ve PoC kapsamı `No Impact`.
-- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştıracak, Linux koşusu ilk PR’da görülecek.
-- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
+- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştırıyor.
+- **Birleşme** · PR #26 `main`’e girdi (`59ae6b9`).
+- **Sırada** · 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
 
 **28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
 
