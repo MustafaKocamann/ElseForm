@@ -191,7 +191,7 @@ Kod ve test tabanı `9e49b63`. [SECURITY.md](../../SECURITY.md) için inceleme b
 | Current State | Compose web ve API’yi yerel adreslere bağlıyor. DB portu yayımlanmıyor. Uygulama imajları ayrıcalıksız işletim sistemi kullanıcıları seçiyor. E2E API’sinin seçtiği PostgreSQL başlangıç rolünde süper kullanıcı, veritabanı ve rol oluşturma yetkileri etkin. |
 | Expected State | Pilot API’sinin veri işlemleri ile şema yönetimi, yedekleme ve geri yükleme yetkilerinin gerekçeleri ayrı gösterilmeli. |
 | Evidence | [Compose](../../compose.yaml#L2), [bağlantı](../../backend/app/config.py#L6), [API](../../backend/Dockerfile#L11), [web](../../frontend/Dockerfile#L19). Geçici E2E’de API rol eşleşmesi ve PostgreSQL rol bayrakları salt okunur kontrol edildi. [Migration testi](../../backend/tests/test_migrations.py#L6) boş kurulum ve şemayı doğruluyor, geri yüklemeyi kapsamıyor. |
-| Status | **E2E’de doğrulandı** · normal yerel DB ve pilot yetkileri, yedek erişimi ve geri yükleme doğrulanmadı. |
+| Status | **Karar gerekli** · İzole geri yükleme 28 Aralık 2026’da [doğrulandı](../PILOT_READINESS.md#yetki-geçiş-ve-geri-yükleme). Süper kullanıcı rolü, pilot yetkileri ve yedek erişimi açık. |
 | Severity | Yüksek · aynı yetkiler pilota taşınırsa tüm hesaplar |
 | Recommendation | **High** · Pilot görevlerini fiilî izinlerle eşleştir. Gereksiz izinlerin ayrılmasını karara sun. İzole geri yükleme provası planla. |
 | Acceptance Criteria | API’nin normal okuma ve yazmaları çalışmalı. Yönetim, görsel yazma ve yedek erişimi onaylı görevlerle sınırlı olmalı. İzole geri yüklemede ilişkiler, fotoğraf eşleşmeleri, tekillik ve iki hesabın ayrımı korunmalı. |
@@ -207,7 +207,7 @@ Kod ve test tabanı `9e49b63`. [SECURITY.md](../../SECURITY.md) için inceleme b
 | Current State | Davet ve sağlık yolları oturumsuz DB kullanıyor. Davet alanlarında üst sınır ve uygulama içinde hız politikası görülmedi. Beklenen pilot yükü ve ağ katmanındaki kontroller bilinmiyor. |
 | Expected State | Beklenen trafik, sınır ihtiyacı ve kalan risk pilot açılmadan değerlendirilmeli. |
 | Evidence | [Kabul şeması](../../backend/app/schemas.py#L8), [davet](../../backend/app/routers/invites.py#L18), [sağlık](../../backend/app/main.py#L34). [Davet](../../backend/tests/test_auth.py#L4) ve [sağlık](../../backend/tests/test_health.py#L6) testleri işlevi kapsıyor. Kapasite ölçmüyor. |
-| Status | **Karar gerekli** · kapasite ve kesinti etkisi doğrulanmadı. |
+| Status | **Karar gerekli** · Yükleme kapasitesi yerelde [ölçüldü](../PILOT_READINESS.md#kapasite). Davet yolundaki sınırlar ve pilot sunucusu açık. |
 | Severity | Orta · hizmet sürekliliği |
 | Recommendation | **Medium** · Pilot yükünü ve mevcut altyapı sınırlarını değerlendir. Kimlik doğrulama veya mimari değişecekse ayrı High görev aç. |
 | Acceptance Criteria | İstek boyutu ve hız için gerekçeli önlem veya kabul edilen kalan risk kaydedilmeli. Seçilen sınırların iki yanı izole ortamda sınanmalı. Normal kabul ve sağlık kontrolleri çalışmalı. |

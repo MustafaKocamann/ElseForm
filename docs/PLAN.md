@@ -1,6 +1,6 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 15 · 28 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
+**Revizyon 16 · 28 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
 PoC’nin ana akışında katılımcı kendi kartını oluşturmadan başkasının fikrini bulur ve daha sonra aynı kartta deneyimini paylaşır. Her yeni aşamada bu akışı koru.
 
@@ -10,7 +10,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 
 ## PoC için çalışma sırası
 
-1–5. sıradaki işler tamamlandı ve GitHub’daki `main` dalında. 4D `phase-4d/pilot-metrics` dalında tamamlandı ve birleştirilmeyi bekliyor. Ardından Faz 5 gelir. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+1–6. sıradaki işler tamamlandı ve GitHub’daki `main` dalında. Faz 5’in otomatik kontrolleri ve geri yükleme provası `phase-5/pilot-readiness` dalında tamamlandı. K9 hatası, elle yapılacak kontroller ve işletim kararları [pilot hazırlık kaydında](PILOT_READINESS.md) açık. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
 
 | Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
 |---|---|---|

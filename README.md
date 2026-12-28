@@ -101,6 +101,33 @@ Yanıt kaybolursa aynı UUID, içerik ve özgün dosyayla tekrar gönderin. Beli
 
 Servisleri durdurmak için `docker compose stop` kullanın. Veriler `postgres_data` volume'unda kalır. Web ve API imajları Alpine tabanlıdır. uv, pip ve npm yalnızca derleme sırasında kullanılır. Paket komutlarını yerel geliştirme ortamında çalıştırın.
 
+## Yedekleme ve geri yükleme
+
+Veritabanı ve fotoğraflar birlikte yedeklenmelidir. Yedek özel içerik, oturum özetleri ve katılımcı adları taşır. Depo klasörünün dışında, erişimi sınırlı bir yerde tutun. `<yedek>` yerine o klasörün tam yolunu yazın. Windows’ta PowerShell kullanın.
+
+**Yedekleme** · Önce web ve API durur, böylece iki yedek aynı ana ait olur. Bu sırada uygulama kapalıdır.
+
+```sh
+docker compose stop web api
+docker compose exec -T db pg_dump -U elseform -Fc -f /tmp/elseform.dump elseform
+docker compose cp db:/tmp/elseform.dump <yedek>/elseform.dump
+docker compose run --rm --no-deps --user 0 -v "<yedek>:/yedek" api tar -cf /yedek/photos.tar -C /app/photos .
+docker compose up -d --wait
+```
+
+**Geri yükleme** · Yalnız boş volume’ları olan ayrı bir projede çalıştırın, tercihen başka bir makinede. Aynı makinede kurulu uygulama 3000 ve 8000 portlarını kullanır. Yedeği alan sürümün kodunu ve aynı `WEB_ORIGIN` değerini kullanın. Mevcut veritabanının üzerine geri yüklemeyin.
+
+```sh
+docker compose -p elseform-restore up -d --wait db
+docker compose -p elseform-restore cp <yedek>/elseform.dump db:/tmp/elseform.dump
+docker compose -p elseform-restore exec -T db pg_restore -U elseform -d elseform --exit-on-error /tmp/elseform.dump
+docker compose -p elseform-restore run --rm --no-deps --user 0 -v "<yedek>:/yedek" api tar -xpf /yedek/photos.tar -C /app/photos
+docker compose -p elseform-restore up -d --wait
+docker compose -p elseform-restore exec -T api alembic check
+```
+
+Ardından iki hesapla kartları, fotoğrafları ve özel listeleri açın. Yedekteki oturumlar süreleri dolana kadar geçerlidir. Son provanın sonucu [pilot hazırlık kaydında](docs/PILOT_READINESS.md#yetki-geçiş-ve-geri-yükleme).
+
 ## Geliştirme ve kontroller
 
 ### Backend

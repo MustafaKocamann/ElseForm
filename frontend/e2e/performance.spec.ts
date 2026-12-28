@@ -2,6 +2,8 @@ import { signIn } from "./accounts";
 import { expect, test, type Page } from "@playwright/test";
 
 // K9 in docs/design/PRODUCT_DESIGN_SPEC.md sets the conditions and the budget.
+// The sample photos are 15-26 KB. Real ones are larger and miss the LCP budget,
+// see docs/PILOT_READINESS.md.
 const RUNS = 5;
 const SAVE = /^Kaydet —/;
 

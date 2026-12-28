@@ -1,5 +1,19 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · Faz 5 · Otomatik kontroller bitti, pilot henüz açılamaz**
+
+Yetki, geri yükleme, kapasite, hız ve ekran kontrolleri tamamlandı. Hız ölçütü K9 gerçekçi fotoğraflarla kaldı. Gerçek cihaz kontrolleri, K10 gözlemi ve işletim kararları kullanıcıyı bekliyor. Ayrıntı [pilot hazırlık kaydında](PILOT_READINESS.md).
+
+- **K9 kaldı** · 310 KB’lık fotoğraflarla medyan LCP akışta 8,3 sn, detayda 3,9 sn. Bütçe 2,5 sn. Neden, listede de 1600 piksellik fotoğrafın gönderilmesi. CI’daki 15–26 KB’lık örnekler bütçeye sığdığı için bu hatayı göstermez.
+- **Düzeltilen hata** · Erişilemeyen kart ve inceleme ekranlarında birinci düzey başlık yoktu.
+- **Yeni testler** · 20 rotanın tamamı her çağıran türüyle, yedekten dönen veritabanı, HTTPS’te Secure çerez, K9 ölçümü ve kalan ekranların yerleşimi ile erişilebilirliği.
+- **Geri yükleme** · [README adımları](../README.md#yedekleme-ve-geri-yükleme) ayrı bir projede denendi. İki hesabın 94 yanıtı ve 80 fotoğrafı bayt bayt aynı kaldı.
+- **Kapasite** · Saniyede 1–2 yükleme, tepe bellek 260 MB. Kuyruk veya Redis gerekmiyor. Yükleme sınırı dolunca bağlantı bazen 503 yerine kopuyor. Veri kaybı yok. Gövdeyi okumamak onaylı 4B.3 kararı olduğu için değiştirilmedi.
+- **Doğrulama** · pytest 223/223 iki parçada, Vitest 210/210, Chromium 90/90. Hook testleri 7/7, CI birim testleri 5/5. Ruff, ty, uv kilidi, ESLint, Prettier, tip kontrolü, derleme, `uv audit`, `npm audit` ve Gitleaks geçti. Trivy iki imajda yüksek veya kritik bulgu vermedi. GitHub CI çalışmadı.
+- **Yollar** · [test_permissions.py](../backend/tests/test_permissions.py), [test_migrations.py](../backend/tests/test_migrations.py), [performance.spec.ts](../frontend/e2e/performance.spec.ts), [responsive.spec.ts](../frontend/e2e/responsive.spec.ts), [accessibility.spec.ts](../frontend/e2e/accessibility.spec.ts), [CardDetail.tsx](../frontend/components/cards/CardDetail.tsx).
+- **Etki** · Dokümantasyon, testler ve erişilebilirlik `Impact Resolved`. Fotoğraf boyutu için API ve veri yaşam döngüsü, veritabanı yetkisi, hız sınırı ve silme `Decision Required`. Gerçek cihazlar ve K10 `Not Verified`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · K9 için küçük boy görsel kararı ve High EGM, elle kontroller, işletim kararları. Push kullanıcıda.
+
 **28 Aralık 2026 · Tasarım taslağı arşivlendi**
 
 4D `main` dalına girdi (PR #35, `d33dd3a`). 4B.3–4D tasarım taslağı kökten [docs/reviews/design_draft.md](reviews/design_draft.md) yoluna taşındı. Uygulama kodu değişmedi.

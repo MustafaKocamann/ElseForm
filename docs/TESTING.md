@@ -87,6 +87,17 @@ Kontrolü kullanıcı izole test ortamında yaptı. Uygulama kodu `85d83c0` ile 
 | İstek bütçesi | [network.spec.ts](../frontend/e2e/network.spec.ts) pilot üyesinin akışında tam 5, iki ek sayfayla 7 veri isteği bekler. Adresleri ve sırayı da karşılaştırır. |
 | Şema | [test_migrations.py](../backend/tests/test_migrations.py) boş veritabanını, dolu `0004` şemasından geçişi, bileşik anahtarları ve reddedilen geri dönüşü sınar. |
 
+### Pilot hazırlığı · Faz 5
+
+Sonuçlar ve açık kontroller [pilot hazırlık kaydında](PILOT_READINESS.md).
+
+| Konu | Kanıt |
+|---|---|
+| Yetki | [test_permissions.py](../backend/tests/test_permissions.py) her rotayı her çağıran türüyle sınar. Yeni rota, kimin çağırabileceği yazılmadan testi geçemez. HTTPS’te Secure çerezi de sınar. |
+| Yedek | [test_migrations.py](../backend/tests/test_migrations.py) `pg_dump` ve `pg_restore` sonrasında tüm satırları, şemayı ve tekillik kurallarını karşılaştırır. |
+| Hız | [performance.spec.ts](../frontend/e2e/performance.spec.ts) K9 koşullarını uygular ve diğer tarayıcı testlerinden sonra tek başına çalışır. Örnek fotoğraflar 15–26 KB’tır, gerçek fotoğrafların hızını göstermez. |
+| Ekranlar | [responsive.spec.ts](../frontend/e2e/responsive.spec.ts) ve [accessibility.spec.ts](../frontend/e2e/accessibility.spec.ts) davet, form, özel liste ve erişilemez kart ekranlarını da kapsar. |
+
 Pilot testleri için üye daveti `docker exec elseform-e2e-api-1 python -m tests.seed --pilot-member` ile yalnız izole ortamda üretilir. Bu komut açık pilot yoksa başlatır.
 
 ## Pilot sayımı
