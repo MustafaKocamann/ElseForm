@@ -131,6 +131,10 @@ export function InviteGate() {
         pattern=".*\S.*"
         hint="Daha önce katıldıysan önceki adın korunur."
       />
+      <p>
+        Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek
+        için kaydedilir.
+      </p>
       <Button type="submit" pending={state === "sending"}>
         Daveti kabul et
       </Button>

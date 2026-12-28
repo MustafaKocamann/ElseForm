@@ -181,7 +181,11 @@ export const demo = {
       has_tried: mine(id).length > 0,
       status: "published",
       can_close: false,
+      count_view: false,
     };
+  },
+  async view() {
+    return { is_viewed: true };
   },
   async trials(id: number, cursor: string | null) {
     const card = find(id);

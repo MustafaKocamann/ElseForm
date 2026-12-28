@@ -11,6 +11,7 @@ import {
   unavailable,
   unavailableMessage,
 } from "../../lib/queries";
+import { usePilotView } from "../../lib/pilot";
 import { LostNote } from "../trials/TrialForm";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { BookmarkButton } from "./BookmarkButton";
@@ -137,6 +138,7 @@ function AvailableDetail({
     },
   });
   const card = query.data;
+  usePilotView(card);
   const [message, announce] = useState("");
   const label = useRef<HTMLParagraphElement>(null);
   const status = card?.status;

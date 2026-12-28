@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · 3/5 · Açılışlar tarayıcıdan kaydediliyor**
+
+Pilot üyesi başka bir üyenin kartını görünür sekmede açtığında tarayıcı bunu artık sunucuya bildiriyor. Davet ekranı bu kaydı katılmadan önce söylüyor. Gerçek pilotu 4. ve 5. adım bitmeden ve bu sürüm yayına alınmadan başlatma.
+
+- **Gönderim** · `usePilotView`, sunucu `count_view` için `true` döndürdüyse açılış başına tek `PUT` gönderir. Diyalog ve tam sayfa aynı kodu kullanır. Gizli sekmede sekme görünür olana kadar bekler, kart önce kapanırsa göndermez.
+- **Hata** · Ağ hatası ve 5xx sonrasında hemen bir kez daha dener, sonra durur. Ekranda mesaj çıkmaz, 404 kartı kaldırmaz. 401 diğer isteklerdeki gibi oturumu bitirir. Eksik kalan kayıt, kart yeniden açılınca tamamlanır.
+- **Davet** · “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.” cümlesi kabul düğmesinin üstünde.
+- **Doğrulama** · Vitest 209/209, ESLint, Prettier, tip kontrolü ve üretim derlemesi geçti. Yeni 18 testin 16’sı koddan önce kaldı, diğer ikisi istek gönderilmediğini sınıyor. Bilerek yerleştirilen 16 hatanın hepsi yakalandı. Davet ekranı Chromium’da 320 px açık ve 1024 px koyu temada görüntülendi, yatay taşma yok. pytest 162/162, Ruff, ty ve uv kilidi geçti. Sunucu kodu değişmedi.
+- **Açık** · Açılış isteği gerçek tarayıcı ve sunucuyla birlikte henüz sınanmadı. Bu, 4. adımın işi. Mevcut Playwright testleri bu adımda çalıştırılmadı.
+- **Yollar** · [pilot.ts](../frontend/lib/pilot.ts), [CardDetail.tsx](../frontend/components/cards/CardDetail.tsx), [InviteGate.tsx](../frontend/components/auth/InviteGate.tsx), [pilot.test.tsx](../frontend/tests/pilot.test.tsx). Mevcut testlerin beklentisi değişmedi, `demo.ts` yeni alanı ve yöntemi aldı.
+- **Etki** · İstemci ve birim testleri `Impact Resolved`. Tarayıcı testleri 4. adımda, README, gizlilik ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · 4. adım, Chromium’da açılış ve ağ bütçesi testleri. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **28 Aralık 2026 · 4D · 2/5 · Pilotu başlatma ve rapor komutları**
 
 İşletmen pilotu artık sunucudan başlatabiliyor ve sayımı okuyabiliyor. Tarayıcı açılışları henüz göndermiyor. 3. adım bitmeden gerçek pilot başlatma, yoksa açılışlar kaydolmaz.
