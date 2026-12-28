@@ -4,6 +4,7 @@
 // It catches ordinary mistakes. It is not a sandbox: a script can still write the file.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { shellSegments } from "./shell-segments.mjs";
 
 const input = JSON.parse(readFileSync(0, "utf8") || "{}");
 const tool = input.tool_name ?? "";
@@ -25,14 +26,21 @@ if (["Edit", "MultiEdit", "Write"].includes(tool)) {
 }
 
 if (["Bash", "PowerShell"].includes(tool)) {
-  // An e-mail in angle brackets and a discarded stream are not file writes. Without this,
-  // a commit message that mentions .env and carries a Co-Authored-By line would be blocked.
-  const command = String(toolInput.command ?? "")
-    .replace(/<[^<>\s]+@[^<>\s]+>/g, "")
-    .replace(/\d?>\s*(\/dev\/null|\$null|&\d)/gi, "");
+  const command = String(toolInput.command ?? "");
   // Each .env name is checked on its own, so `cp .env.example .env` is still caught.
-  const names = [...command.matchAll(/(?:^|[\s'"=/\\>])(\.env(?:\.[\w.-]+)?)(?![\w.-])/gi)];
-  const writes =
-    />|\btee\b|\bsed\s+(-\w*i|--in-place)|\bperl\s+-\w*i|\b(cp|mv|rm|touch|truncate|del|copy|move|ren|ni|ri|mi|ci|sc|ac)\s|\b(Set|Add|Clear)-Content\b|\bOut-File\b|\b(New|Remove|Move|Copy|Rename)-Item\b|\bWriteAll/i;
-  if (names.some((match) => isProtectedEnvName(match[1])) && writes.test(command)) block();
+  const namesEnv = (text) =>
+    [...text.matchAll(/(?:^|[\s'"=/\\>:,])(\.env(?:\.[\w.-]+)?)(?![\w.-])/gi)].some((match) => isProtectedEnvName(match[1]));
+  const WRITERS =
+    /^(tee|cp|mv|rm|dd|touch|truncate|del|erase|copy|move|ren|ni|ri|mi|ci|sc|ac|(set|add|clear)-content|out-file|(new|remove|move|copy|rename)-item)$/;
+
+  for (const words of shellSegments(command)) {
+    const text = words.join(" ");
+    const redirectsToEnv = [...text.matchAll(/>\s*([^\s<>]+)/g)].some((match) => namesEnv(match[1]));
+    const writes =
+      WRITERS.test(words[0]) ||
+      (/^(sed|perl)$/.test(words[0]) && words.some((word) => /^(-[a-z]*i|--in-place)/i.test(word))) ||
+      (words[0] === "find" && words.some((word) => /^(-delete|rm)$/.test(word)));
+    if (redirectsToEnv || (writes && namesEnv(text))) block();
+  }
+  if (/\bWriteAll/i.test(command) && namesEnv(command)) block();
 }

@@ -29,6 +29,12 @@ const GUARD = {
     "git -c core.hooksPath=/dev/null commit -m x",
     "docker push repo/x",
     "npm publish",
+    "timeout 60 git push",
+    "timeout -k 5 60s git push origin main",
+    "nohup git push &",
+    "git subtree push --prefix x origin y",
+    "git lfs push origin main",
+    "cat <<EOF && git push\nhi\nEOF",
   ],
   ask: [
     "gh pr create --fill",
@@ -54,6 +60,13 @@ const GUARD = {
     "rm -rf node_modules/../docs",
     'rm -rf "my folder"',
     "Remove-Item -Recurse -Force docs",
+    "git checkout README.md",
+    "git checkout docs",
+    "git checkout HEAD a.ts",
+    "git branch -d -f old",
+    "find . -name x -delete",
+    'echo "DELETE FROM cards" | docker compose exec -T db psql',
+    "uv run python - <<'PY'\nsession.execute('delete from cards')\nPY",
   ],
   pass: [
     "git status",
@@ -75,6 +88,14 @@ const GUARD = {
     "rm file.txt",
     "uv run pytest",
     "npm run test:e2e",
+    "git checkout main",
+    "git checkout docs/opus-5-6-optimizasyon 2>&1",
+    "git checkout -b feature main",
+    "git branch -d merged",
+    "timeout 60 git status",
+    "find . -name x",
+    'rg "session.execute|delete from" backend/app',
+    'git commit -m "docs: psql drop table notu"',
   ],
 };
 for (const [expected, commands] of Object.entries(GUARD)) {
@@ -93,8 +114,10 @@ test("block-env-edits", () => {
   for (const file_path of [".env", "C:\\x\\.env.local", "frontend/.ENV"]) assert.equal(status("Write", { file_path }), 2, file_path);
   for (const file_path of [".env.example", "docs/env.md"]) assert.equal(status("Edit", { file_path }), 0, file_path);
   const shell = {
-    2: ["cp .env.example .env", "echo A=1 >> .env", "echo A=1 >.env", "sed -i s/a/b/ .env", "Set-Content .env 'A=1'", "'A=1' | Out-File -FilePath .env", "Remove-Item .env"],
-    0: ["cat .env.example", "docker compose --env-file .env up 2>/dev/null", "git commit -m 'docs: .env setup\n\nCo-Authored-By: X <x@example.com>'", "cp a b"],
+    2: ["cp .env.example .env", "echo A=1 >> .env", "echo A=1 >.env", "sed -i s/a/b/ .env", "Set-Content .env 'A=1'", "'A=1' | Out-File -FilePath .env", "Remove-Item .env",
+      "cat <<EOF > .env\nA=1\nEOF", "echo A=1 | tee .env", "sed -E -i s/a/b/ .env", "cp .env /tmp/x", "cp a 'C:/My Docs/.env'", 'bash -c "echo A=1 > .env"', "[IO.File]::WriteAllText('.env', 'A=1')", "cat .env > .env.bak"],
+    0: ["cat .env.example", "docker compose --env-file .env up 2>/dev/null", "git commit -m 'docs: .env setup\n\nCo-Authored-By: X <x@example.com>'", "cp a b",
+      "ls -la .env > /tmp/out", "test -f .env && cp a b", "git commit -m 'docs: .env -> settings'", "cat > notes.md <<'EOF'\ncp .env.example .env\nEOF", "rg 'rm .env' docs > out.txt"],
   };
   for (const [expected, commands] of Object.entries(shell))
     for (const command of commands) assert.equal(status(/-Item|-Content|Out-File/.test(command) ? "PowerShell" : "Bash", { command }), Number(expected), command);

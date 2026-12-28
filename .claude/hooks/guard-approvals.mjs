@@ -4,7 +4,8 @@
 //   ask:  PRs, merges, releases, destructive and shared-state commands, which need the user's
 //         explicit approval.
 // It reads the command text, so it catches ordinary use, not deliberate evasion.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { shellSegments } from "./shell-segments.mjs";
 
 const decide = (permissionDecision, reason) => {
   process.stdout.write(
@@ -27,27 +28,7 @@ try {
   process.exit(2);
 }
 
-// Text in quotes and heredocs is data (a commit message may mention `git push`), unless a nested
-// shell runs it. One-word quotes are unwrapped, so `git "push"` still counts as a push.
-const nestedShell = /(^|[;&|(\n])\s*(bash|sh|pwsh|powershell|cmd|eval|iex|Invoke-Expression)(\.exe)?\s/i.test(raw);
-const unquote = (_, quote, text) =>
-  /^\S*$/.test(text) || (quote === '"' && /\$\(|`/.test(text)) ? text : "QUOTED";
-const command = nestedShell
-  ? raw.replace(/['"]/g, " ; ")
-  : raw
-      .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\W|$)/g, " ")
-      .replace(/@(['"])\r?\n[\s\S]*?\r?\n\1@/g, " QUOTED ")
-      .replace(/(['"])((?:(?!\1)[^\\]|\\[\s\S])*)\1/g, unquote);
-
-const segments = command
-  .replace(/(\\|`)\r?\n/g, " ")
-  .split(/&&|\|\||[;|&\n(){}`]/)
-  .map((segment) => {
-    const words = segment.trim().split(/\s+/).filter(Boolean);
-    while (/^(\w+=.*|sudo|env|command|time|xargs|exec|eval|iex|then|do|else|\$)$/.test(words[0] ?? "")) words.shift();
-    words[0] = (words[0] ?? "").replace(/^.*[\\/]/, "").replace(/\.(exe|cmd)$/i, "").toLowerCase();
-    return words;
-  });
+const segments = shellSegments(raw);
 
 // Drops options that come before the subcommand, with their values.
 const afterOptions = (words, withValue) => {
@@ -56,6 +37,14 @@ const afterOptions = (words, withValue) => {
   return words.slice(index);
 };
 const has = (args, pattern) => args.some((arg) => pattern.test(arg));
+
+// `git checkout README.md` discards edits like `git restore` does; `git checkout main` does not.
+const checksOutFiles = (args) => {
+  if (has(args, /^(--|\.|-f|--force|-B)$/)) return true;
+  if (has(args, /^(-b|--orphan|--detach|-t|--track)$/)) return false;
+  const names = args.filter((arg) => !/^(-|\d?>)/.test(arg));
+  return names.length > 1 || (names.length === 1 && (existsSync(names[0]) || /\.[a-z]\w{0,4}$/i.test(names[0])));
+};
 
 const REBUILT =
   /(^|[\\/])(node_modules|\.next|coverage|test-results|playwright-report|\.playwright-mcp|__pycache__|\.(pytest|ruff|mypy)_cache)([\\/]|$)|^\/tmp\/.|[\\/]AppData[\\/]Local[\\/]Temp[\\/]./i;
@@ -68,17 +57,17 @@ for (const words of segments) {
 
   if (program === "git") {
     const [sub, ...args] = afterOptions(words, ["-C", "-c", "--git-dir", "--work-tree"]);
-    if (sub === "push" || sub === "send-pack") denied.push("Push yalnızca kullanıcıya aittir.");
+    if (/^(push|send-pack)$/.test(sub ?? "") || (/^(subtree|lfs)$/.test(sub ?? "") && args[0] === "push")) denied.push("Push yalnızca kullanıcıya aittir.");
     if (has(args, /^--no-verify$/) || (sub === "commit" && has(args, /^-[a-ln-zA-EG-Z]*n/)))
       denied.push("Git hook'ları atlanmaz.");
     if (has(words, /^(-c)?core\.hookspath=/i)) denied.push("Git hook'ları atlanmaz.");
     const destructive =
       (sub === "reset" && has(args, /^--(hard|merge|keep)$/)) ||
       (sub === "clean" && !has(args, /^(-\w*n\w*|--dry-run)$/)) ||
-      (sub === "checkout" && has(args, /^(--|\.|-f|--force|-B)$/)) ||
+      (sub === "checkout" && checksOutFiles(args)) ||
       (sub === "switch" && has(args, /^(-f|--force|--discard-changes|-C)$/)) ||
       (sub === "restore" && (!has(args, /^(--staged|-S)$/) || has(args, /^(--worktree|-W)$/))) ||
-      (sub === "branch" && has(args, /^(-D|-[dfM]|--delete|--force)$/)) ||
+      (sub === "branch" && has(args, /^(-D|-[fM]|--force)$/)) || // Git itself refuses -d on unmerged work.
       (sub === "tag" && has(args, /^(-d|--delete|-f|--force)$/)) ||
       (sub === "stash" && /^(drop|clear)$/.test(args[0] ?? "")) ||
       (sub === "worktree" && args[0] === "remove") ||
@@ -121,9 +110,16 @@ for (const words of segments) {
     if (!targets.length || targets.some((target) => target.includes("..") || !REBUILT.test(target)))
       asked.push("Özyinelemeli silme geri alınamaz.");
   }
+  if (program === "find" && has(words, /^(-delete|rm)$/)) asked.push("Toplu silme geri alınamaz.");
 }
 
-if (/\b(psql|asyncpg|sqlalchemy|execute)\b/i.test(raw) && /\b(drop\s+(table|database|schema)|truncate\s+(table\s+)?\w|delete\s+from)\b/i.test(raw))
+// Searching for SQL text is not running it.
+const runsSql = segments.some(
+  (words) =>
+    (!/^(rg|grep|git|find|ls|cat|echo)$/.test(words[0]) && has(words, /^psql(\.exe)?$/i)) ||
+    (/^(python3?|py|uv|node)$/.test(words[0]) && /\b(asyncpg|psycopg|sqlalchemy|execute)\b/i.test(raw)),
+);
+if (runsSql && /\b(drop\s+(table|database|schema)|truncate\s+(table\s+)?\w|delete\s+from)\b/i.test(raw))
   asked.push("SQL komutu veri siler.");
 
 if (denied.length) decide("deny", [...new Set(denied)].join(" "));
