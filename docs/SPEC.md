@@ -88,12 +88,12 @@ erDiagram
 | Kayıt | Temel alanlar ve oluşturulma anı |
 |---|---|
 | `Invite` | Davet oluşturulurken token özeti ve son kullanım tarihi saklanır. Kullanımda `used_at` ve `user_id` atanır. |
-| `User` | İlk katılımda kalıcı `id`, görünen ad ve rol oluşturulur. Pilot listesi başlangıçta sabitlenir. |
+| `User` | İlk katılımda kalıcı `id`, görünen ad ve rol oluşturulur. Pilot başlarken başlangıç zamanı ve üyeler ayrı kayıtlarda birlikte sabitlenir. |
 | `Card` | Gönderimde `id`, `author_id`, kategori, form alanları, görsel anahtarı, durum, gönderim numarası ve oluşturulma zamanı yazılır. Yayın ve arşiv zamanları ilgili işlemde eklenir. |
 | `Review` | Her onay, ret ve kapatmada kart, gönderim numarası, inceleyen kişi, karar, gerekçe ve zaman kaydedilir. Kart durumu aynı işlemde güncellenir. |
 | `Trial` | Gönderimde `id`, `card_id`, `user_id`, `outcome`, not, opsiyonel görsel anahtarı, `request_id` ve zaman kaydedilir. |
 | `Bookmark` | Kaydetmede kullanıcı, kart ve zaman tutulur. Kullanıcı-kart çifti benzersizdir. Kayıttan çıkarmada yalnızca bu ilişki silinir. |
-| `CardView` | Kullanıcı kart detayını açtığında kullanıcı, kart ve zaman kaydedilir. Akış önizlemesi ve otomatik ön yükleme sayılmaz. |
+| `CardView` | Pilot üyesi başka bir üyenin yayındaki kartını görünür sekmede ilk kez açtığında pilot, kullanıcı, kart ve zaman kaydedilir. Tekrar açma, akış önizlemesi ve otomatik ön yükleme kayıt oluşturmaz. |
 
 **Örnek** — Ece’nin kartına Can iki ayrı sonuç, Ece bir sonuç ekler. Veritabanında üç deneme bulunur. Pilot raporunda iki bağımsız deneme kaydı, bir benzersiz deneyen ve bir kaynak kart sayılır.
 
@@ -108,16 +108,16 @@ erDiagram
 
 ## 5. Pilot ölçümü ve karar kuralı
 
-Pilot başlangıcında katılımcı kimlikleri ve başlangıç zamanı sabitlenir. Test hesapları hariçtir. Sunucu zamanıyla başlangıç dahil, 14 gün sonraki bitiş anı hariçtir. Önceden yayımlanmış pilot kartları uygundur. Pilot öncesi denemeler sayılmaz.
+Pilot başlangıcında katılımcı kimlikleri ve başlangıç zamanı sabitlenir. Test hesapları hariçtir. Sunucu zamanıyla başlangıç dahil, 14 gün sonraki bitiş anı hariçtir. Önceden yayımlanmış pilot kartları uygundur. Pilot öncesi denemeler sayılmaz. Pilotu yalnız sunucuya erişen işletmen [başlatır ve raporlar](../README.md#pilot-ölçümü). Davet ekranı, ilk açılışların kaydedildiğini katılmadan önce söyler.
 
 | Metrik | Hesaplama | Hedef |
 |---|---|---:|
-| Aktif kullanıcı | Başkasına ait yayımlanmış kartın detayını açan farklı katılımcılar | ≥ 30 |
+| Aktif kullanıcı | Başka bir üyenin yayımlanmış kartının detayını açan farklı katılımcılar. Kaybolan açılış görülemediği için en az değerdir. | ≥ 30 |
 | Benzersiz deneyen | Başkasının kartına geçerli sonuç gönderen farklı aktif katılımcılar | ≥ 10 |
 | Denenen kart | Aynı geçerli bağımsız sonuçların farklı kaynak kartları | ≥ 5 |
 | Dönüşüm | 100 × benzersiz deneyen / aktif kullanıcı. Payda sıfırsa hesaplanmaz. | Raporlanır |
 
-Geçerli bağımsız sonuç için kart yazarı ve deneyen farklı pilot katılımcıları olmalı, kart gönderim anında yayında bulunmalıdır. Sonradan arşivleme geçmiş sayımı değiştirmez. Eksik görüntüleme kaydı varsa rapor kesinleştirilmeden ölçüm tutarsızlığı incelenir.
+Geçerli bağımsız sonuç için kart yazarı ve deneyen farklı pilot katılımcıları olmalı, kart gönderim anında yayında bulunmalıdır. Sonradan arşivleme geçmiş sayımı değiştirmez. Eksik görüntüleme kaydı varsa rapor kesinleştirilmeden ölçüm tutarsızlığı incelenir. Rapor eksikleri kullanıcı ve kart kimliğiyle listeler, hiçbirini doldurmaz. Pilot bittikten sonra kalan her eksiğe proje sahibi karar verir ve kararı pilot sonucuyla kaydeder.
 
 Üç sayısal hedef 14 gün içinde birlikte karşılanırsa sonraki aşama için erken kanıt vardır. Aktif kişi sayısı yetersizse katılımı, diğer eşikler eksikse deneme maliyetini ve içerik çeşitliliğini incele. Sonuç paylaşmayanlara pilot sonunda “Bir fikri denedin mi? Denemeyi veya paylaşmayı ne zorlaştırdı?” diye sor. Yanıtları sayısal hedeflere ekleme.
 

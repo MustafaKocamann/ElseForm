@@ -576,7 +576,7 @@ The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make 
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-28
-- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](docs/reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28.
+- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](docs/reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28. All five steps are implemented. The [test policy](docs/TESTING.md#pilot-ölçümleri--4d) maps the evidence.
 
 ## 4D Overview
 

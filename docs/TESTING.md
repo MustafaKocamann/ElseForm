@@ -76,6 +76,19 @@ Kontrolü kullanıcı izole test ortamında yaptı. Uygulama kodu `85d83c0` ile 
 | Arşiv diyaloğu | Başlık ve sonuçları okunur, ilk seçenek “Vazgeç” olur. Kapanınca odak kaybolmaz. | Geçti. Duyulan metin kaydedilmedi. Sunucu arşiv isteğine 200 döndü, kart “Arşivlendi” oldu. Yarım kalan ilk denemede sunucu kapalıyken diyalog açık kaldı ve “Arşivleme doğrulanamadı. Tekrar dene.” gösterdi. |
 | Kapatma diyaloğu | Uyarı ve zorunlu gerekçe okunur. Başarıda “Kart kapatıldı” başlığı odak alır. | Geçti. Duyulan metin kaydedilmedi. |
 
+### Pilot ölçümleri · 4D
+
+| [Kabul ölçütü](PLAN.md#4d-acceptance-evidence) | Kanıt |
+|---|---|
+| Başlatma | [test_pilot.py](../backend/tests/test_pilot.py) onaylanan üyelerin önizlemeyle aynı olduğunu, önizlemenin kayıt yazmadığını, değişen listenin, bilinmeyen kimliğin ve ikinci açık pilotun reddedildiğini sınar. İki eşzamanlı komuttan biri pilot açar. |
+| Açılış kaydı | `test_pilot.py` sayılmayan her durumu, arşiv ve kapatma sonrasındaki tekrarı ve iki eşzamanlı isteği sınar. [pilot.test.tsx](../frontend/tests/pilot.test.tsx) gizli sekmeyi, tek isteği, tek tekrarı ve sessiz hatayı, [pilot-views.spec.ts](../frontend/e2e/pilot-views.spec.ts) gizli sekmeyi ve yeniden açmayı gerçek sunucuyla sınar. |
+| Rapor | `test_pilot.py` eşikleri, başlangıç ve bitiş sınırlarını, sonradan arşiv ve kapatmayı, üç durumu, eksik görüntülemeleri ve dönüşümü sabit zamanlarla sınar. |
+| Ölçüm akışı bekletmez | `pilot-views.spec.ts` kayıt isteği başarısızken ve hiç yanıt almazken kartı okur ve deneme paylaşır. |
+| İstek bütçesi | [network.spec.ts](../frontend/e2e/network.spec.ts) pilot üyesinin akışında tam 5, iki ek sayfayla 7 veri isteği bekler. Adresleri ve sırayı da karşılaştırır. |
+| Şema | [test_migrations.py](../backend/tests/test_migrations.py) boş veritabanını, dolu `0004` şemasından geçişi, bileşik anahtarları ve reddedilen geri dönüşü sınar. |
+
+Pilot testleri için üye daveti `docker exec elseform-e2e-api-1 python -m tests.seed --pilot-member` ile yalnız izole ortamda üretilir. Bu komut açık pilot yoksa başlatır.
+
 ## Pilot sayımı
 
 Sabit saat ve sentetik veriler kullan. 14 günlük pencerede 30 aktif kullanıcı, 10 farklı bağımsız deneyen ve 5 farklı kart birlikte yeterlidir. Her eşiğin bir altını ayrı test et. Yazarın kendi denemesi, test hesapları ve bitiş anındaki kayıtlar sayılmaz.

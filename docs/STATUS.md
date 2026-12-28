@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · 5/5 · Doğrulama ve belgeler**
+
+4D’nin beş adımı da `phase-4d/pilot-metrics` dalında tamamlandı. CI’daki tüm kontroller yerelde geçti. Dal push edilmedi, GitHub’daki CI henüz çalışmadı.
+
+- **Doğrulama** · pytest 163/163, tek parçada, önceki zaman aşımları yinelenmedi. Vitest 209/209, Chromium 84/84, iki işçiyle ve sıfırdan kurulan ortamda. CI birim testleri 5/5, hook testleri 7/7. uv kilidi, Ruff, ty, ESLint, Prettier, tip kontrolü, üretim derlemesi, `uv audit` ve `npm audit` geçti. Trivy iki imajda yüksek veya kritik bulgu vermedi, Gitleaks dalı temiz buldu.
+- **Kabul ölçütleri** · Beş hedefin kanıtı [TESTING](TESTING.md#pilot-ölçümleri--4d) içinde testlere bağlandı.
+- **README** · [Pilot ölçümü](../README.md#pilot-ölçümü) başlatmayı, raporu, erken katılanlara bildirimi, erişim günlüğünü, yayına almayı ve geri dönüşü anlatıyor. Geçiş, `report`, açık pilotta reddedilen `start` ve günlük komutları izole ortamda denendi. Geri dönüş denenmedi.
+- **Düzeltilen bilgi** · İstemci sözleşmesi kalıcı kayıt hatasının metriklerde izlendiğini söylüyordu. Böyle bir izleme yok. Hata sessiz kalır, kaybolan açılışı yalnız ardından deneme geldiyse rapor gösterir.
+- **Günlük sınırı** · Konteyner yeniden oluşturulunca erişim günlüğü silinir. Pilot sürerken güncellemeden önce günlükleri kaydet.
+- **Yollar** · [README](../README.md), [SECURITY](../SECURITY.md), [SPEC](SPEC.md), [veri](data/architecture_spec.md), [istemci](client/client_architecture_spec.md), [ürün tasarımı](design/PRODUCT_DESIGN_SPEC.md), [tehdit modeli](security/threat-model.md), [fark analizi](security/security-gap-analysis.md), [TESTING](TESTING.md), [PLAN](PLAN.md) Revizyon 15. Kod ve testler değişmedi.
+- **Etki** · Dokümantasyon, veri modeli, API, güvenlik ve gizlilik, test ve kabul ölçütleri `Impact Resolved`. Ajan ve hafıza ile PoC kapsamı `No Impact`. Açılış kayıtlarının silinme yöntemi ve tarihi `Decision Required`, Faz 5’te. Davet cümlesinin ekran okuyucuyla okunması `Not Verified`.
+- **Sırada** · Dal için kod incelemesi, kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5. Gerçek pilotu bu sürüm yayına alınmadan ve Faz 5 bitmeden başlatma.
+
 **28 Aralık 2026 · Boştaki bağlantıda aralıklı 500 hatası düzeltildi**
 
 Yaklaşık 5 saniye bekledikten sonra gönderilen istek artık kaybolmuyor. API boştaki bağlantıyı 5 yerine 65 saniye açık tutuyor. Düzeltme, API imajı yeniden derlenince geçerli olur.
