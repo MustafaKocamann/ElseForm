@@ -1,7 +1,8 @@
 // PreToolUse hook for Bash and PowerShell: enforces "Yetki sınırları" and "Yerel commit düzeni"
 // in AGENTS.md.
-//   deny: publishing, which belongs to the user, and skipping Git hooks.
-//   ask:  destructive or shared-state commands, which need the user's explicit approval.
+//   deny: push and other uploads, which belong to the user, and skipping Git hooks.
+//   ask:  PRs, merges, releases, destructive and shared-state commands, which need the user's
+//         explicit approval.
 // It reads the command text, so it catches ordinary use, not deliberate evasion.
 import { readFileSync } from "node:fs";
 
@@ -91,14 +92,12 @@ for (const words of segments) {
   if (program === "gh") {
     const [group = "help", ...args] = words.slice(1);
     const action = args[0] ?? "list";
-    const published = (group === "pr" && /^(create|merge)$/.test(action)) || (group === "release" && !/^(list|view|download)$/.test(action));
     const readsOnly =
       group === "api"
         ? !has(args, /^(-X|--method|-[fF]|--field|--raw-field|--input)/)
         : /^(search|status|help|auth|browse|config|-.*)$/.test(group) ||
           /^(list|view|status|checks|diff|watch|checkout|clone|download)$/.test(action);
-    if (published) denied.push("PR, birleştirme ve sürüm yayını kullanıcıya aittir.");
-    else if (!readsOnly) asked.push(`\`gh ${group}\` GitHub'daki paylaşılan durumu değiştirebilir.`);
+    if (!readsOnly) asked.push(`\`gh ${group}\` GitHub'daki paylaşılan durumu değiştirebilir.`);
   }
 
   if (program === "docker") {
