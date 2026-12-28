@@ -1,14 +1,17 @@
 # ElseForm — Proje durumu
 
-**28 Aralık 2026 · 4D · Tasarım onaylandı, inceleme sırada**
+**28 Aralık 2026 · 4D · İnceleme tamamlandı, son onay bekleniyor**
 
 4D pilotun başlangıcını, üyelerini ve kartların ilk açılışını kaydedecek, sayımı sunucu komutuyla raporlayacak. Uygulama kodu yazılmadı.
 
 - **Kararlar** · Davet ekranı ilk açılışların kaydedildiğini tek cümleyle söyleyecek. Pilotu yalnız işletmen başlatır ve raporu yalnız o okur. Eksik görüntüleme kaydı tamamlanmaz, raporda listelenir.
 - **Sonuçlar** · SPEC §5 gereği üye listesi başlangıçta sabitlenir, sonradan katılan ve üye olmayan yazarın kartı sayılmaz. Pilot, 30’dan belirgin biçimde fazla kişi katıldıktan sonra başlatılmalı.
+- **Goldfish** · Üç bağımsız inceleyici engelleyici sorun bulmadı. 29 bulgu 14 düzeltmeye indi ve hepsi plana işlendi. En önemlisi, başlatma onayı artık toplam sayıyı değil üye listesinin kendisini doğruluyor. Ayrıntı [raporda](reviews/4d/goldfish_review_report.md).
+- **Bilinen sınır** · Açılış kaydı kaybolan ve deneme de göndermeyen kişi raporda görünmez. Rapor aktif kullanıcı sayısını en az değer olarak sunacak.
+- **Doğrulama** · Belge bağlantıları ve iki metnin eşliği kontrol edildi. Uygulama testi çalıştırılmadı.
 - **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](../design_draft.md#4d--pilot-measurement).
 - **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, istemci, güvenlik ve testler için uygulama bekliyor, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
-- **Sırada** · Bağımsız Goldfish incelemesi, düzeltmeler ve son uygulama onayı.
+- **Sırada** · Kullanıcının son uygulama onayı, ardından 1. adım (tablolar ve kayıt rotası).
 
 **27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
