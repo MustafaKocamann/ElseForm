@@ -13,7 +13,13 @@ from app.routers.cards import (
     upload_responses,
     upload_schema,
 )
-from app.schemas import TrialInput, TrialPhotoInput, TrialView, ValidationResponse
+from app.schemas import (
+    RecordId,
+    TrialInput,
+    TrialPhotoInput,
+    TrialView,
+    ValidationResponse,
+)
 from app.services import images
 from app.services.cards import readable
 from app.services.trials import submit
@@ -34,7 +40,7 @@ router = APIRouter(prefix="/api/cards")
     },
 )
 def create(
-    card_id: int,
+    card_id: RecordId,
     body: TrialInput,
     request: Request,
     response: Response,
@@ -52,7 +58,7 @@ def create(
     responses=upload_responses(),
 )
 async def create_with_photo(
-    card_id: int, request: Request, response: Response, db: Database, actor: Actor
+    card_id: RecordId, request: Request, response: Response, db: Database, actor: Actor
 ) -> TrialView:
     try:
         await run_in_threadpool(db.rollback)
@@ -90,7 +96,7 @@ async def create_with_photo(
     },
 )
 def photo(
-    card_id: int, trial_id: int, request: Request, db: Database, actor: Actor
+    card_id: RecordId, trial_id: RecordId, request: Request, db: Database, actor: Actor
 ) -> PhotoResponse:
     try:
         key = db.scalar(

@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -10,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import open_engine
 from app.routers import bookmarks, cards, invites, pilot, reviews, trials
 from app.schemas import (
+    UNSTORABLE,
     CardInput,
     DecisionInput,
     ResubmissionInput,
@@ -71,6 +75,8 @@ VALIDATION_CODES = {
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
+    if any(error["type"] == UNSTORABLE for error in exc.errors()):
+        return await http_exception_handler(request, HTTPException(404))
     fields = VALIDATION_FIELDS.get(request.scope["endpoint"])
     if fields is None:
         return await request_validation_exception_handler(request, exc)

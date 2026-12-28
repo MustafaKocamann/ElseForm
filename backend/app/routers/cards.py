@@ -17,6 +17,7 @@ from app.schemas import (
     Detail,
     Page,
     Preview,
+    RecordId,
     ResubmissionInput,
     TrialPhotoInput,
     TrialView,
@@ -50,7 +51,7 @@ def feed(
 
 
 @router.get("/{card_id}")
-def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail:
+def detail(card_id: RecordId, request: Request, db: Database, actor: Actor) -> Detail:
     card = find(db, card_id, readable(actor, request.state.reviewer))
     author = db.get_one(User, card.author_id)
     saved = db.scalar(
@@ -82,7 +83,7 @@ def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail
 
 @router.get("/{card_id}/trials")
 def history(
-    card_id: int,
+    card_id: RecordId,
     request: Request,
     db: Database,
     actor: Actor,
@@ -125,7 +126,9 @@ class PhotoResponse(StreamingResponse):
         503: {"description": "Temporary storage failure"},
     },
 )
-def photo(card_id: int, request: Request, db: Database, actor: Actor) -> PhotoResponse:
+def photo(
+    card_id: RecordId, request: Request, db: Database, actor: Actor
+) -> PhotoResponse:
     card = find(db, card_id, photo_readable(actor, request.state.reviewer))
     try:
         return PhotoResponse(images.open_photo(card.photo_key))
@@ -235,7 +238,7 @@ async def create(
     responses=upload_responses(),
 )
 async def resubmit(
-    card_id: int, request: Request, response: Response, db: Database, actor: Actor
+    card_id: RecordId, request: Request, response: Response, db: Database, actor: Actor
 ) -> AuthorCard:
     try:
         await run_in_threadpool(db.rollback)

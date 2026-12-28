@@ -43,9 +43,6 @@ def count_view(db: Session, actor: int, card_id: int) -> bool:
 
 
 def record_view(db: Session, actor: int, card_id: int) -> None:
-    # PostgreSQL raises an error for a number that does not fit the column.
-    if not 0 < card_id < 2**31:
-        raise HTTPException(404)
     added = db.scalar(
         insert(CardView)
         .from_select(

@@ -1,8 +1,9 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -10,6 +11,19 @@ from pydantic import (
     field_validator,
 )
 from pydantic_core import PydanticCustomError
+
+UNSTORABLE = "unstorable_id"
+
+
+def storable(value: int) -> int:
+    # PostgreSQL raises an error for a number that does not fit the column.
+    if not 0 < value < 2**31:
+        raise PydanticCustomError(UNSTORABLE, "No record has this ID")
+    return value
+
+
+# A path ID outside the column is missing, so it is answered with 404.
+RecordId = Annotated[int, AfterValidator(storable)]
 
 
 class Acceptance(BaseModel):
