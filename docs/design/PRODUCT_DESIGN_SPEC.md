@@ -160,7 +160,7 @@ Tarayıcı aynı origin üzerindeki `/api` yolunu kullanır. Kimlik, yetki ve do
 
 Next.js App Router ilk HTML’yi ve aynı sonuçla TanStack Query önbelleğini hazırlar. React etkileşimini gerekli kontrollerle sınırla. Filtre URL’de, form React Hook Form ve Zod ile yerelde, sunucu verisi oturuma ayrılmış sorgularda kalır. İş kurallarını istemcide ikinci kez tanımlama. Alan sınırlarını ve izinleri FastAPI sözleşmesiyle doğrula.
 
-Tema değerlerini tek bir anlamsal CSS değişkeni kümesinden Tailwind’e bağla. Paylaşılan CardPreview, CardDetail ve TrialForm için ekran veya tema başına kopya üretme. shadcn/ui ve Radix UI içinden gereken kontrol ve diyalog davranışlarını al. Basit geçişlerde CSS yeterli. Motion for React yalnız gerekli olduğunda kullanılabilir. Yeni global durum katmanı, tasarım sistemi paketi veya sürekli izleme servisi gerekmez.
+Tema değerlerini tek bir anlamsal CSS değişkeni kümesinden Tailwind’e bağla. Paylaşılan CardPreview, CardDetail ve TrialForm için ekran veya tema başına kopya üretme. Gereken kontrol ve diyalog davranışlarını Radix UI’dan, gerekirse shadcn/ui’dan al. Basit geçişlerde CSS yeterli. Motion for React yalnız gerekli olduğunda kullanılabilir. Yeni global durum katmanı, tasarım sistemi paketi veya sürekli izleme servisi gerekmez.
 
 Kural değiştiğinde ilgili belirteci, kullanan bileşenin iki temasını ve aşağıdaki kabul satırını birlikte gözden geçir. R1–R8 değişikliği ürün kararına, ağ ve yaşam döngüsü değişikliği ilgili mimari belgeye geri gider. Sistem değerlerini yalnız [DESIGN.md](../../DESIGN.md) içinde güncelle.
 

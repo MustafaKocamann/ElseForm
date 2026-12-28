@@ -37,7 +37,7 @@ flowchart TD
 | Alan | Seçilen araçlar | Kullanım sınırı |
 |---|---|---|
 | Web | Next.js App Router, React, TypeScript, Node.js, npm | İlk sayfa sunucuda, etkileşimler gerekli istemci bileşenlerinde. |
-| Arayüz | Tailwind CSS, shadcn/ui, Radix UI, Motion for React | Gerekli bileşenleri ekle. Overlay için odak yönetimini ve azaltılmış hareket tercihini koru. |
+| Arayüz | Tailwind CSS, Radix UI. Gerekirse shadcn/ui, Motion for React | Son ikisi kurulu değil, yalnız gereken bileşeni ekle. Overlay için odak yönetimini ve azaltılmış hareket tercihini koru. |
 | Durum ve form | TanStack Query, React Hook Form, Zod | Sunucu verisi sorgu önbelleğinde, filtre URL’de, form durumu yerelde. Redux veya Zustand başlangıçta yok. |
 | API | Python, uv, FastAPI, Pydantic, Uvicorn | Tek backend içinde davet, kart, deneme, kayıt ve moderasyon modülleri. |
 | Veri | PostgreSQL, SQLAlchemy, Psycopg 3, Alembic | İşlem sınırları uygulama servislerinde. Şema değişiklikleri gözden geçirilmiş migration ile yapılır. |

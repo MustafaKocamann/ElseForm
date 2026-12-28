@@ -262,7 +262,7 @@ Bileşenlerdeki her `{colors.light.X}` başvurusunu önce `var(--ef-X)` olarak b
 
 ### Tailwind CSS ve shadcn/ui
 
-[TECH_STACK](docs/TECH_STACK.md) paket sürümü sabitlemez. Aşağıdaki adlar [Tailwind tema değişkenleri](https://tailwindcss.com/docs/theme) ve [shadcn/ui renk çiftleri](https://ui.shadcn.com/docs/theming) için eşlemedir. shadcn değişkeni sağdaki `--ef-*` değişkenine başvurur. Tailwind'in CSS tabanlı tema biçiminde bu değişkenleri `@theme inline` ile `--color-*` adlarına bağla. Örneğin `bg-primary text-primary-foreground` her durumda doğru çifti alır.
+[TECH_STACK](docs/TECH_STACK.md) paket sürümü sabitlemez. Aşağıdaki adlar [Tailwind tema değişkenleri](https://tailwindcss.com/docs/theme) ve [shadcn/ui renk çiftleri](https://ui.shadcn.com/docs/theming) için eşlemedir. shadcn/ui kurulu değil, bu eşleme eklenirse geçerlidir. shadcn değişkeni sağdaki `--ef-*` değişkenine başvurur. Tailwind'in CSS tabanlı tema biçiminde bu değişkenleri `@theme inline` ile `--color-*` adlarına bağla. Örneğin `bg-primary text-primary-foreground` her durumda doğru çifti alır.
 
 | shadcn/ui | ElseForm rolü |
 |---|---|
