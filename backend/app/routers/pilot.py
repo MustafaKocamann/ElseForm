@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.auth import Actor, Database
 from app.routers.cards import auth_parameters
-from app.schemas import ValidationResponse, ViewState
+from app.schemas import RecordId, ValidationResponse, ViewState
 from app.services.pilot import record_view
 
 router = APIRouter(prefix="/api/me/pilot")
@@ -18,6 +18,6 @@ router = APIRouter(prefix="/api/me/pilot")
         422: {"model": ValidationResponse},
     },
 )
-def view(card_id: int, db: Database, actor: Actor) -> ViewState:
+def view(card_id: RecordId, db: Database, actor: Actor) -> ViewState:
     record_view(db, actor, card_id)
     return ViewState(is_viewed=True)

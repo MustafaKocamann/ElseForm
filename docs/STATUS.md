@@ -1,11 +1,25 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · Sınır dışı kimlikler artık 404**
+
+Kimlik alan rotaların hepsi PostgreSQL integer sınırının dışındaki kimlikte, olmayan kimlikteki gibi 404 döndürüyor. OpenAPI belgesi bayt bayt aynı kaldı. Veri şeması, yetki ve mevcut testler de değişmedi. Uygulama böyle kimlik üretmediği için önem düşük.
+
+- **Önceki durum** · 2³¹, −2³¹−1 ve 2⁶³ ile gerçek PostgreSQL’e gönderilen istekler. Kart ayrıntısı, deneme geçmişi, kart fotoğrafı, kaydetme ve kaydı kaldırma 500 verdi. Deneme fotoğrafı (kart ya da deneme kimliği), iki deneme rotası, düzeltme, karar, arşiv ve kapatma, `SQLAlchemyError` yakalandığı için 503 verdi. Pilot açılışı zaten 404 veriyordu.
+- **Neden** · SQLAlchemy’nin psycopg sürücüsü değeri `::INTEGER` dönüşümüyle gönderiyor. PostgreSQL sığmayan sayıda `NumericValueOutOfRange` hatası veriyor.
+- **Karar** · Ortak `RecordId` tipi kimliği sorgudan önce `0 < id < 2³¹` aralığında denetliyor. Doğrulama hatasını yakalayan mevcut işleyici bu hatayı 404’e çeviriyor. Pydantic `AfterValidator` şemayı değiştirmediği için OpenAPI aynı kaldı. Kimlik ve yetki bağımlılıkları önce çalıştığından 401 ve 403 sırası korundu. Pilot servisindeki ayrı denetim kaldırıldı, rota aynı tipi kullanıyor. Gövdesi geçersiz ve kimliği sınır dışı istek 422 yerine 404 alır. Olmayan ama sığan kimlikte 422 sürer.
+- **İmleçler** · Beş liste rotası imleçteki sınır dışı kimliği zaten 422 ile reddediyordu. Bu artık testle korunuyor.
+- **Testler** · [test_large_ids.py](../backend/tests/test_large_ids.py) 14 rotayı üç değerle, beş imleci ve yetki sırasını sınar. Düzeltmeden önce 39 durum kaldı, pilot ve imleç durumları geçti.
+- **Doğrulama** · Tam pytest 215/215, tek parçada. Ruff ve ty geçti. Windows’ta `tmp_path` dizinine erişim reddedildiği için koşular `--basetemp` ile yapıldı.
+- **Yollar** · [schemas.py](../backend/app/schemas.py), [main.py](../backend/app/main.py), [routers/](../backend/app/routers/), [services/pilot.py](../backend/app/services/pilot.py).
+- **Etki** · API davranışı ve testler `Impact Resolved`. API sözleşmesi, veri modeli, güvenlik, ajan ve hafıza, belgeler ve PoC kapsamı `No Impact`.
+- **Sırada** · Kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5.
+
 **28 Aralık 2026 · 4D · Kod incelemesi ve düzeltmeler**
 
 `reviewer` ajanı dalın tamamını inceledi ve birleştirmeye engel bulmadı. Altı düşük önemde bulgu koda karşı doğrulandı ve düzeltildi. Veri şeması, yetki ve onaylı API sözleşmesi değişmedi.
 
 - **Dışlama** · `start --exclude 1 --exclude 7` yalnız 7’yi dışlıyordu ve test hesabı 1 üye olabiliyordu. Artık yinelenen seçenekler birleşiyor.
-- **Kart kimliği** · Açılış rotası tamsayı sınırını aşan kimlikte 500 yerine planda yazan 404’ü döndürüyor. Eski kart, kaydetme, deneme ve inceleme rotaları bu değişikliğin dışında.
+- **Kart kimliği** · Açılış rotası tamsayı sınırını aşan kimlikte 500 yerine planda yazan 404’ü döndürüyor. Eski kart, kaydetme, deneme ve inceleme rotaları sonradan düzeltildi, yukarıdaki kayda bak.
 - **Belgeler** · Eksik açılış yalnız kart hâlâ yayındaysa tamamlanabilir. README ayrıca nihai raporun bitişten birkaç dakika sonra alınmasını istiyor, çünkü bitişten hemen önce gönderilen deneme o sırada hâlâ kaydediliyor olabilir.
 - **Testler** · Kayıtlı açılışın yalnız kendi kartı için 200 verdiği ve Strict Mode’da tek istek gittiği artık sınanıyor. İki test de bilerek yerleştirilen hatayı yakaladı. Dışlama ve kimlik testleri düzeltmeden önce kaldı.
 - **Doğrulama** · İlgili backend testleri 71/71, Vitest 210/210, Ruff, ty, ESLint, Prettier ve tip kontrolü geçti. Tam pytest, derleme, Chromium ve Trivy bu düzeltmelerden sonra yinelenmedi, PR’daki CI çalıştıracak.
@@ -90,7 +104,7 @@ Sunucu artık pilotu, üyelerini ve her üyenin bir kartı ilk açışını sakl
 - **Doğrulama** · pytest 143/143 (Linux fotoğraf testi dahil), iki parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi ve geçici PostgreSQL 17’de `alembic check` geçti. Yeni testler koddan önce kaldı. Servis koşullarına bilerek yerleştirilen 13 hatanın hepsi yakalandı.
 - **Değişen testler** · `test_migrations.py` içinde yalnız planda yazan iki geri dönüş mesajı.
 - **2. adım için** · `start` komutunda açık pilot kontrolü kilitten sonra ve `clock_timestamp()` ile yapılmalı. Servisteki `OPEN` koşulu `now()` kullanır. Bu, işlemin başladığı andır. Kilitte bekleyen ikinci bir `start` bu koşulla yeni açılan pilotu göremez.
-- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyordu, inceleme sonrasında düzeltildi. Kart detayı ve kaydetme rotaları eskiden beri böyle. Uygulama böyle bir kimlik üretmiyor.
+- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyordu, inceleme sonrasında düzeltildi. Kart detayı ve kaydetme rotaları eskiden beri böyleydi, sonradan tüm kimlikli rotalarda düzeltildi. Uygulama böyle bir kimlik üretmiyor.
 - **Yollar** · [models.py](../backend/app/models.py), [services/pilot.py](../backend/app/services/pilot.py), [routers/pilot.py](../backend/app/routers/pilot.py), [0005_pilot.py](../backend/migrations/versions/0005_pilot.py), [test_pilot.py](../backend/tests/test_pilot.py).
 - **Etki** · Veri modeli, API, yetki ve testler `Impact Resolved`. İstemci, README ve sözleşme belgeleri 3. ve 5. adımda, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
 - **Sırada** · 2. adım, `python -m app.pilot start` ve `report`. Kalıcı veritabanı değişmedi, push yapılmadı.

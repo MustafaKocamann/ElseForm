@@ -8,6 +8,7 @@ from app.schemas import (
     DecisionInput,
     Page,
     PendingCard,
+    RecordId,
     ReviewView,
     ValidationResponse,
 )
@@ -46,7 +47,7 @@ def pending(
     responses=WRITE_RESPONSES,
 )
 def decide(
-    card_id: int, body: DecisionInput, db: Database, actor: Reviewer
+    card_id: RecordId, body: DecisionInput, db: Database, actor: Reviewer
 ) -> ReviewView:
     return reviews.decide(db, actor, card_id, body)
 
@@ -56,7 +57,7 @@ def decide(
     openapi_extra=WRITE_PARAMETERS,
     responses=WRITE_RESPONSES,
 )
-def archive(card_id: int, db: Database, actor: Actor) -> AuthorCard:
+def archive(card_id: RecordId, db: Database, actor: Actor) -> AuthorCard:
     return reviews.archive(db, actor, card_id)
 
 
@@ -65,5 +66,7 @@ def archive(card_id: int, db: Database, actor: Actor) -> AuthorCard:
     openapi_extra=WRITE_PARAMETERS,
     responses=WRITE_RESPONSES,
 )
-def close(card_id: int, body: CloseInput, db: Database, actor: Reviewer) -> ReviewView:
+def close(
+    card_id: RecordId, body: CloseInput, db: Database, actor: Reviewer
+) -> ReviewView:
     return reviews.close(db, actor, card_id, body.reason)
