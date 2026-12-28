@@ -45,7 +45,7 @@ docker compose exec -T api python -m app.pilot start --exclude <test-hesabı-kim
 docker compose exec -T api python -m app.pilot report
 ```
 
-**Rapor** · En yeni pilotu sayar. “Ara sonuç” pilotun sürdüğünü, “Kesinleşmedi” eksik görüntülemeyle bittiğini, “Kesin” eksik görülmeden bittiğini gösterir. Eksik görüntüleme, denemesi olan ama açılış kaydı olmayan kullanıcı ve kart çiftidir. Pilot sürerken üye kartı yeniden açarsa kayıt tamamlanır, bittikten sonra tamamlanamaz. Kalan her eksiği inceleyip kararınızı pilot sonucuyla birlikte kaydedin.
+**Rapor** · En yeni pilotu sayar. Nihai raporu bitişten birkaç dakika sonra alın, çünkü bitişten hemen önce gönderilen bir deneme o sırada hâlâ kaydediliyor olabilir. “Ara sonuç” pilotun sürdüğünü, “Kesinleşmedi” eksik görüntülemeyle bittiğini, “Kesin” eksik görülmeden bittiğini gösterir. Eksik görüntüleme, denemesi olan ama açılış kaydı olmayan kullanıcı ve kart çiftidir. Pilot sürerken üye hâlâ yayındaki kartı yeniden açarsa kayıt tamamlanır. Kart arşivlendikten, kapatıldıktan veya pilot bittikten sonra tamamlanamaz. Kalan her eksiği inceleyip kararınızı pilot sonucuyla birlikte kaydedin.
 
 **Erişim günlüğü** · Yalnız kart okuyan birinin kayıt istekleri başarısız olduysa rapor bunu göremez, aktif kullanıcı sayısı bu yüzden “en az” diye yazılır. Az farkla kaçan bir hedefi kabul etmeden önce iki günlüğe bakın. İlk komut API’nin kaydetmediği istekleri, ikincisi web sunucusunun API’ye ulaştıramadığı istekleri gösterir. 404, sayılmayan bir açılıştır ve tek başına hata değildir. Hiç sunucuya ulaşmayan istek iki günlükte de görünmez.
 

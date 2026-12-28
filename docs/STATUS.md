@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · Kod incelemesi ve düzeltmeler**
+
+`reviewer` ajanı dalın tamamını inceledi ve birleştirmeye engel bulmadı. Altı düşük önemde bulgu koda karşı doğrulandı ve düzeltildi. Veri şeması, yetki ve onaylı API sözleşmesi değişmedi.
+
+- **Dışlama** · `start --exclude 1 --exclude 7` yalnız 7’yi dışlıyordu ve test hesabı 1 üye olabiliyordu. Artık yinelenen seçenekler birleşiyor.
+- **Kart kimliği** · Açılış rotası tamsayı sınırını aşan kimlikte 500 yerine planda yazan 404’ü döndürüyor. Eski kart, kaydetme, deneme ve inceleme rotaları bu değişikliğin dışında.
+- **Belgeler** · Eksik açılış yalnız kart hâlâ yayındaysa tamamlanabilir. README ayrıca nihai raporun bitişten birkaç dakika sonra alınmasını istiyor, çünkü bitişten hemen önce gönderilen deneme o sırada hâlâ kaydediliyor olabilir.
+- **Testler** · Kayıtlı açılışın yalnız kendi kartı için 200 verdiği ve Strict Mode’da tek istek gittiği artık sınanıyor. İki test de bilerek yerleştirilen hatayı yakaladı. Dışlama ve kimlik testleri düzeltmeden önce kaldı.
+- **Doğrulama** · İlgili backend testleri 71/71, Vitest 210/210, Ruff, ty, ESLint, Prettier ve tip kontrolü geçti. Tam pytest, derleme, Chromium ve Trivy bu düzeltmelerden sonra yinelenmedi, PR’daki CI çalıştıracak.
+- **Yollar** · [app/pilot.py](../backend/app/pilot.py), [services/pilot.py](../backend/app/services/pilot.py), [test_pilot.py](../backend/tests/test_pilot.py), [pilot.test.tsx](../frontend/tests/pilot.test.tsx), [README](../README.md#pilot-ölçümü).
+- **Etki** · Pilot sayımı, API davranışı, testler ve dokümantasyon `Impact Resolved`. Veri modeli, güvenlik ve gizlilik, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · Kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5.
+
 **28 Aralık 2026 · 4D · 5/5 · Doğrulama ve belgeler**
 
 4D’nin beş adımı da `phase-4d/pilot-metrics` dalında tamamlandı. CI’daki tüm kontroller yerelde geçti. Dal push edilmedi, GitHub’daki CI henüz çalışmadı.
@@ -11,7 +24,7 @@
 - **Günlük sınırı** · Konteyner yeniden oluşturulunca erişim günlüğü silinir. Pilot sürerken güncellemeden önce günlükleri kaydet.
 - **Yollar** · [README](../README.md), [SECURITY](../SECURITY.md), [SPEC](SPEC.md), [veri](data/architecture_spec.md), [istemci](client/client_architecture_spec.md), [ürün tasarımı](design/PRODUCT_DESIGN_SPEC.md), [tehdit modeli](security/threat-model.md), [fark analizi](security/security-gap-analysis.md), [TESTING](TESTING.md), [PLAN](PLAN.md) Revizyon 15. Kod ve testler değişmedi.
 - **Etki** · Dokümantasyon, veri modeli, API, güvenlik ve gizlilik, test ve kabul ölçütleri `Impact Resolved`. Ajan ve hafıza ile PoC kapsamı `No Impact`. Açılış kayıtlarının silinme yöntemi ve tarihi `Decision Required`, Faz 5’te. Davet cümlesinin ekran okuyucuyla okunması `Not Verified`.
-- **Sırada** · Dal için kod incelemesi, kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5. Gerçek pilotu bu sürüm yayına alınmadan ve Faz 5 bitmeden başlatma.
+- **Sırada** · Dal için kod incelemesi (yapıldı, yukarıdaki kayıtta), kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5. Gerçek pilotu bu sürüm yayına alınmadan ve Faz 5 bitmeden başlatma.
 
 **28 Aralık 2026 · Boştaki bağlantıda aralıklı 500 hatası düzeltildi**
 
@@ -77,7 +90,7 @@ Sunucu artık pilotu, üyelerini ve her üyenin bir kartı ilk açışını sakl
 - **Doğrulama** · pytest 143/143 (Linux fotoğraf testi dahil), iki parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi ve geçici PostgreSQL 17’de `alembic check` geçti. Yeni testler koddan önce kaldı. Servis koşullarına bilerek yerleştirilen 13 hatanın hepsi yakalandı.
 - **Değişen testler** · `test_migrations.py` içinde yalnız planda yazan iki geri dönüş mesajı.
 - **2. adım için** · `start` komutunda açık pilot kontrolü kilitten sonra ve `clock_timestamp()` ile yapılmalı. Servisteki `OPEN` koşulu `now()` kullanır. Bu, işlemin başladığı andır. Kilitte bekleyen ikinci bir `start` bu koşulla yeni açılan pilotu göremez.
-- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyor. Kart detayı ve kaydetme rotaları eskiden beri böyle. Uygulama böyle bir kimlik üretmiyor.
+- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyordu, inceleme sonrasında düzeltildi. Kart detayı ve kaydetme rotaları eskiden beri böyle. Uygulama böyle bir kimlik üretmiyor.
 - **Yollar** · [models.py](../backend/app/models.py), [services/pilot.py](../backend/app/services/pilot.py), [routers/pilot.py](../backend/app/routers/pilot.py), [0005_pilot.py](../backend/migrations/versions/0005_pilot.py), [test_pilot.py](../backend/tests/test_pilot.py).
 - **Etki** · Veri modeli, API, yetki ve testler `Impact Resolved`. İstemci, README ve sözleşme belgeleri 3. ve 5. adımda, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
 - **Sırada** · 2. adım, `python -m app.pilot start` ve `report`. Kalıcı veritabanı değişmedi, push yapılmadı.

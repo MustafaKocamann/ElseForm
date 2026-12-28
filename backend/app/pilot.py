@@ -78,7 +78,7 @@ def main(arguments: Sequence[str] | None = None) -> None:
     parser = ArgumentParser(prog="python -m app.pilot")
     commands = parser.add_subparsers(dest="command", required=True)
     starting = commands.add_parser("start")
-    starting.add_argument("--exclude", type=int, nargs="+", default=[])
+    starting.add_argument("--exclude", type=int, nargs="+", action="extend", default=[])
     starting.add_argument("--confirm")
     commands.add_parser("report")
     options = parser.parse_args(arguments)

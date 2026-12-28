@@ -5,6 +5,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -16,6 +17,7 @@ import { InviteGate } from "../components/auth/InviteGate";
 import { CardDetail } from "../components/cards/CardDetail";
 import { Feed } from "../components/cards/Feed";
 import { ApiError } from "../lib/api";
+import { usePilotView } from "../lib/pilot";
 import { demo } from "./fixtures/demo";
 
 let visibility: DocumentVisibilityState;
@@ -110,6 +112,18 @@ it("sends one request in Strict Mode and after a new read of the detail", async 
   await screen.findByText("Kayıt değişikliği reddedildi.");
   await settle();
   expect(api.detail).toHaveBeenCalledTimes(2);
+  expect(api.view.mock.calls).toEqual([[37]]);
+});
+
+it("sends one request when Strict Mode repeats the effect of a loaded card", async () => {
+  const api = member();
+  const card = await api.detail(37);
+  renderHook(() => usePilotView(card), {
+    // React repeats effects on mount only when Strict Mode is at the root.
+    reactStrictMode: true,
+    wrapper: ({ children }) => <Providers api={api}>{children}</Providers>,
+  });
+  await settle();
   expect(api.view.mock.calls).toEqual([[37]]);
 });
 

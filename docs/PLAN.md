@@ -1103,7 +1103,7 @@ The report reads trials before openings, so an opening saved during the report c
 
 The report prints one state. “Ara sonuç” means the pilot is still open. “Kesinleşmedi” means it ended with missing openings, and “Kesin” that it ended without any. The three targets and whether each is met appear in every state.
 
-A gap can also appear without any failure. Someone may open a card just before the start and send the trial just after it. Reopening the card during the pilot repairs it. After the end no gap can be repaired.
+A gap can also appear without any failure. Someone may open a card just before the start and send the trial just after it. Reopening the card during the pilot repairs it while the card is still published. After the end no gap can be repaired.
 
 ###### 4D Rollout and rollback
 

@@ -128,6 +128,18 @@ def test_card_that_is_not_published_cannot_be_opened_first(client, db, status):
     assert views(db) == {}
 
 
+# The last two do not fit the column of the card ID.
+@pytest.mark.parametrize("other", [999, 2**31, -(2**31) - 1])
+def test_a_stored_opening_answers_only_for_its_own_card(client, db, other):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    pilot = start(db, author, reader)
+    login(client, db, reader)
+    assert open_card(client, card).status_code == 200
+    assert client.put(f"{VIEWS}/{other}").status_code == 404
+    assert list(views(db)) == [(pilot, reader, card.id)]
+
+
 def test_each_pilot_stores_its_own_first_opening(client, db):
     author, reader = member(db), member(db)
     card = published(db, author)
@@ -283,6 +295,13 @@ def test_confirmed_start_saves_exactly_the_previewed_members(db, capsys):
     pilot = db.scalars(select(Pilot)).one()
     assert before < pilot.starts_at < after
     assert members(db) == [(pilot.id, 2), (pilot.id, 3)]
+
+
+def test_a_repeated_exclude_option_leaves_out_everyone_named(db, capsys):
+    db.add_all(User(name=name) for name in "ABC")
+    db.commit()
+    lines, _ = preview(capsys, "--exclude", "1", "--exclude", "3")
+    assert lines == ["2\tparticipant\t'B'", "Toplam: 1"]
 
 
 def test_start_refuses_a_list_that_differs_from_the_preview(db, capsys):

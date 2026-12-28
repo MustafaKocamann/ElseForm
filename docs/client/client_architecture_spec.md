@@ -164,7 +164,7 @@ Açık form, sonucu belirsiz gönderimin kırpılmış alanlarını ve özgün `
 
 - **Gönderim** — [usePilotView](../../frontend/lib/pilot.ts), `count_view` `true` ise açılış başına tek PUT gönderir. Diyalog ve tam sayfa aynı kodu kullanır. Detayın yeniden okunması yeni istek üretmez.
 - **Gizli sekme** — Sekme görünür olana kadar bekler. Kart önce kapanırsa istek gönderilmez.
-- **Hata** — Ağ hatası ve 5xx sonrasında hemen bir kez daha dener, sonra durur. 404 kartı kaldırmaz. 401 diğer isteklerdeki gibi oturumu bitirir. Eksik kalan kayıt, pilot sürerken kart yeniden açılınca tamamlanır.
+- **Hata** — Ağ hatası ve 5xx sonrasında hemen bir kez daha dener, sonra durur. 404 kartı kaldırmaz. 401 diğer isteklerdeki gibi oturumu bitirir. Eksik kalan kayıt, pilot sürerken hâlâ yayındaki kart yeniden açılınca tamamlanır.
 - **Bilgilendirme** — Davet ekranı kabul düğmesinin üstünde “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.” der.
 
 ## 3. Yoğun gün senaryosu · PoC sonrası
