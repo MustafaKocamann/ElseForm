@@ -44,7 +44,15 @@ Otomatik sonuçlar 28 Aralık 2026’daki tam Chromium koşusundan (90/90). Öl�
 
 Yazı dosyaları 131 KiB, sınır 160 KiB. CI küçük örneklerle ölçtüğü için bu sorunu göstermez. Tam koşunun sonunda kaydetme medyanı 187 ve 181 ms oldu, sınıra yakın.
 
-**Öneri** · Yüklemede ikinci bir küçük WebP (örneğin 720 px) üretip listelerde onu sunmak. Mevcut fotoğraflar için de üretilmesi gerekir. Etkisi ölçülmedi.
+**Küçük boy denemesi** · Uygulama değişmeden, yalnız örnek dosyalar küçültülerek ölçüldü.
+
+| Fotoğraf | Akış LCP | Detay LCP |
+|---|---|---|
+| 720 px, kalite 85, 115 KB | 3624 | 2880 |
+| 720 px, kalite 75, 77 KB | 2692 | Ölçülmedi |
+| 480 px, kalite 75, 46 KB | Güvenilir değil. Beş koşudan üçü 1432–1704, ikisi makine yavaşladığı için 5608 ve 11156 | Ölçülmedi |
+
+Tek başına 720 px bütçeyi tutturmuyor. Boyut ve yükleme sırası [High EGM](PLAN.md) içinde birlikte kararlaştırılacak.
 
 ## Yetki, geçiş ve geri yükleme
 
