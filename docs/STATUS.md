@@ -11,7 +11,8 @@ Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, b
 - **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. pytest, Vitest, derleme ve Playwright çalıştırılmadı.
 - **Yollar** · [.claude/](../.claude/settings.json), [AGENTS](../AGENTS.md), [PLAN](PLAN.md), [TECH_STACK](TECH_STACK.md).
 - **Etki** · Dokümantasyon ve test kuralları `Impact Resolved`. Veri modeli, API, ajan ve hafıza, ürün güvenliği ve PoC kapsamı `No Impact`.
-- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım.
+- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştıracak, Linux koşusu ilk PR’da görülecek.
+- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
 
 **28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
 
