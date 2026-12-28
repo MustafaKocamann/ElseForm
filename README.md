@@ -26,6 +26,46 @@ docker compose exec -T api python -m app.reviewers revoke <kullanıcı-kimliği>
 
 **Geri dönüş** · Yazmayı durdurun ve 4B.4 uygulamasına dönün. Yeni tabloyu ve sütunları koruyun. `0004` geri alınmayı reddeder, çünkü `closed` durumunun kalkması tehlikeli içeriği yeniden açabilir. Arşivlenen, reddedilen ve kapatılan kartlar eski uygulamada gizli kalır.
 
+## Pilot ölçümü
+
+Pilot, üyelerin başkasının fikrini gerçekten deneyip denemediğini 14 gün boyunca ölçer. Üyeler başlangıçta sabitlenir, sonradan katılanlar uygulamayı kullanır ama sayılmaz. Tarayıcı, bir üyenin başka bir üyenin yayındaki kartını ilk açışını kaydeder. Sayım kuralları ve hedefler [SPEC §5](docs/SPEC.md#5-pilot-ölçümü-ve-karar-kuralı) içindedir. Pilotu yalnız sunucuya erişen işletmen başlatır ve raporu yalnız o okur.
+
+**Başlatmadan önce**
+
+1. Aşağıdaki yayına alma adımlarını tamamlayın.
+2. 30’dan belirgin biçimde fazla kişinin katıldığını doğrulayın. Hedef 30 aktif kullanıcıdır ve üye listesi sonradan değişmez.
+3. Bu sürümden önce katılanlar davet ekranındaki bilgilendirmeyi görmedi. Onlara şunu iletin: “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.”
+4. Test hesaplarını belirleyin. Bir kart yalnız yazarı da üyeyse sayılır. Başlangıç kartlarını yazan hesabı dışlarsanız o kartların açılışları ve denemeleri sayılmaz.
+
+**Başlatma** · İlk komut üye olacakların kimliğini, rolünü ve adını, toplamı ve bir kod gösterir, hiçbir şey yazmaz. Listeyi kontrol edip aynı komutu kodla yineleyin. Pilot o anda başlar. Bu arada liste değiştiyse, dışlanan kimlik yoksa veya açık bir pilot varsa komut reddedilir. Başlayan pilot erken bitirilemez. Kimse dışlanmayacaksa `--exclude` yazmayın.
+
+```sh
+docker compose exec -T api python -m app.pilot start --exclude <test-hesabı-kimlikleri>
+docker compose exec -T api python -m app.pilot start --exclude <test-hesabı-kimlikleri> --confirm <kod>
+docker compose exec -T api python -m app.pilot report
+```
+
+**Rapor** · En yeni pilotu sayar. Nihai raporu bitişten birkaç dakika sonra alın, çünkü bitişten hemen önce gönderilen bir deneme o sırada hâlâ kaydediliyor olabilir. “Ara sonuç” pilotun sürdüğünü, “Kesinleşmedi” eksik görüntülemeyle bittiğini, “Kesin” eksik görülmeden bittiğini gösterir. Eksik görüntüleme, denemesi olan ama açılış kaydı olmayan kullanıcı ve kart çiftidir. Pilot sürerken üye hâlâ yayındaki kartı yeniden açarsa kayıt tamamlanır. Kart arşivlendikten, kapatıldıktan veya pilot bittikten sonra tamamlanamaz. Kalan her eksiği inceleyip kararınızı pilot sonucuyla birlikte kaydedin.
+
+**Erişim günlüğü** · Yalnız kart okuyan birinin kayıt istekleri başarısız olduysa rapor bunu göremez, aktif kullanıcı sayısı bu yüzden “en az” diye yazılır. Az farkla kaçan bir hedefi kabul etmeden önce iki günlüğe bakın. İlk komut API’nin kaydetmediği istekleri, ikincisi web sunucusunun API’ye ulaştıramadığı istekleri gösterir. 404, sayılmayan bir açılıştır ve tek başına hata değildir. Hiç sunucuya ulaşmayan istek iki günlükte de görünmez.
+
+```sh
+docker compose logs api | grep 'PUT /api/me/pilot/views/' | grep -v '" 200'
+docker compose logs web | grep 'Failed to proxy'
+```
+
+Konteyner yeniden oluşturulunca günlüğü silinir. Pilot sürerken güncelleme yapacaksanız önce iki günlüğü de özel bir yere kaydedin.
+
+**Yayına alma** · Veritabanını yedekleyin. Önce `0005` geçişini uygulayın, ardından API ile web uygulamasını yeniden derleyip birlikte güncelleyin. Geçiş üç yeni tablo ekler, mevcut tablolara dokunmaz. Pilot başlatılmadıkça hiçbir açılış kaydedilmez.
+
+```sh
+docker compose build
+docker compose run --rm -T api alembic upgrade head
+docker compose up -d --wait
+```
+
+**Geri dönüş** · 4C uygulamasına dönün ve yeni tabloları koruyun. `0005` geri alınmayı reddeder, çünkü tabloları silmek ölçümü yok eder. Pilot sürerken eski sürümde yapılan açılışlar kaybolur ve rapor bunları yalnız ardından deneme geldiyse gösterir. Bu 14 günde geri dönmekten kaçının. Zorunlu kalırsanız zamanını pilot sonucuyla birlikte kaydedin.
+
 ## Yerel kurulum
 
 Docker Compose ve Linux container desteği gerekir. Python 3.13, Node.js 24 ve PostgreSQL 17 serileri yerel geliştirme, imajlar ve CI için ortaktır. Aşağıdaki komutları depo kökünde çalıştırın.

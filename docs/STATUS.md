@@ -1,5 +1,100 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · Kod incelemesi ve düzeltmeler**
+
+`reviewer` ajanı dalın tamamını inceledi ve birleştirmeye engel bulmadı. Altı düşük önemde bulgu koda karşı doğrulandı ve düzeltildi. Veri şeması, yetki ve onaylı API sözleşmesi değişmedi.
+
+- **Dışlama** · `start --exclude 1 --exclude 7` yalnız 7’yi dışlıyordu ve test hesabı 1 üye olabiliyordu. Artık yinelenen seçenekler birleşiyor.
+- **Kart kimliği** · Açılış rotası tamsayı sınırını aşan kimlikte 500 yerine planda yazan 404’ü döndürüyor. Eski kart, kaydetme, deneme ve inceleme rotaları bu değişikliğin dışında.
+- **Belgeler** · Eksik açılış yalnız kart hâlâ yayındaysa tamamlanabilir. README ayrıca nihai raporun bitişten birkaç dakika sonra alınmasını istiyor, çünkü bitişten hemen önce gönderilen deneme o sırada hâlâ kaydediliyor olabilir.
+- **Testler** · Kayıtlı açılışın yalnız kendi kartı için 200 verdiği ve Strict Mode’da tek istek gittiği artık sınanıyor. İki test de bilerek yerleştirilen hatayı yakaladı. Dışlama ve kimlik testleri düzeltmeden önce kaldı.
+- **Doğrulama** · İlgili backend testleri 71/71, Vitest 210/210, Ruff, ty, ESLint, Prettier ve tip kontrolü geçti. Tam pytest, derleme, Chromium ve Trivy bu düzeltmelerden sonra yinelenmedi, PR’daki CI çalıştıracak.
+- **Yollar** · [app/pilot.py](../backend/app/pilot.py), [services/pilot.py](../backend/app/services/pilot.py), [test_pilot.py](../backend/tests/test_pilot.py), [pilot.test.tsx](../frontend/tests/pilot.test.tsx), [README](../README.md#pilot-ölçümü).
+- **Etki** · Pilot sayımı, API davranışı, testler ve dokümantasyon `Impact Resolved`. Veri modeli, güvenlik ve gizlilik, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · Kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5.
+
+**28 Aralık 2026 · 4D · 5/5 · Doğrulama ve belgeler**
+
+4D’nin beş adımı da `phase-4d/pilot-metrics` dalında tamamlandı. CI’daki tüm kontroller yerelde geçti. Dal push edilmedi, GitHub’daki CI henüz çalışmadı.
+
+- **Doğrulama** · pytest 163/163, tek parçada, önceki zaman aşımları yinelenmedi. Vitest 209/209, Chromium 84/84, iki işçiyle ve sıfırdan kurulan ortamda. CI birim testleri 5/5, hook testleri 7/7. uv kilidi, Ruff, ty, ESLint, Prettier, tip kontrolü, üretim derlemesi, `uv audit` ve `npm audit` geçti. Trivy iki imajda yüksek veya kritik bulgu vermedi, Gitleaks dalı temiz buldu.
+- **Kabul ölçütleri** · Beş hedefin kanıtı [TESTING](TESTING.md#pilot-ölçümleri--4d) içinde testlere bağlandı.
+- **README** · [Pilot ölçümü](../README.md#pilot-ölçümü) başlatmayı, raporu, erken katılanlara bildirimi, erişim günlüğünü, yayına almayı ve geri dönüşü anlatıyor. Geçiş, `report`, açık pilotta reddedilen `start` ve günlük komutları izole ortamda denendi. Geri dönüş denenmedi.
+- **Düzeltilen bilgi** · İstemci sözleşmesi kalıcı kayıt hatasının metriklerde izlendiğini söylüyordu. Böyle bir izleme yok. Hata sessiz kalır, kaybolan açılışı yalnız ardından deneme geldiyse rapor gösterir.
+- **Günlük sınırı** · Konteyner yeniden oluşturulunca erişim günlüğü silinir. Pilot sürerken güncellemeden önce günlükleri kaydet.
+- **Yollar** · [README](../README.md), [SECURITY](../SECURITY.md), [SPEC](SPEC.md), [veri](data/architecture_spec.md), [istemci](client/client_architecture_spec.md), [ürün tasarımı](design/PRODUCT_DESIGN_SPEC.md), [tehdit modeli](security/threat-model.md), [fark analizi](security/security-gap-analysis.md), [TESTING](TESTING.md), [PLAN](PLAN.md) Revizyon 15. Kod ve testler değişmedi.
+- **Etki** · Dokümantasyon, veri modeli, API, güvenlik ve gizlilik, test ve kabul ölçütleri `Impact Resolved`. Ajan ve hafıza ile PoC kapsamı `No Impact`. Açılış kayıtlarının silinme yöntemi ve tarihi `Decision Required`, Faz 5’te. Davet cümlesinin ekran okuyucuyla okunması `Not Verified`.
+- **Sırada** · Dal için kod incelemesi (yapıldı, yukarıdaki kayıtta), kullanıcının push’u ve PR. Ardından `design_draft.md` arşivi ve Faz 5. Gerçek pilotu bu sürüm yayına alınmadan ve Faz 5 bitmeden başlatma.
+
+**28 Aralık 2026 · Boştaki bağlantıda aralıklı 500 hatası düzeltildi**
+
+Yaklaşık 5 saniye bekledikten sonra gönderilen istek artık kaybolmuyor. API boştaki bağlantıyı 5 yerine 65 saniye açık tutuyor. Düzeltme, API imajı yeniden derlenince geçerli olur.
+
+- **Neden** · Next vekilinin kullandığı Node 24 bağlantı havuzu da uvicorn da boştaki bağlantıyı 5 saniyede bırakıyordu. İstek tam o anda giderse bağlantı kapanmış oluyor ve vekil 500 döndürüyordu.
+- **Karar** · Sunucu bağlantıyı vekilden belirgin biçimde uzun tutmalı. 65 saniye, yavaşlayan makinede de pay bırakır. Bedeli, boştaki bağlantıların biraz daha uzun açık kalması.
+- **Ölçüm** · Web konteynerinden, Node’un varsayılan ayarlarıyla 200 bağlantıda 1600 istek. Kayıp istek önce 8, sonra 0. Vekil üzerinden hata önce 960 istekte 1, sonra 220 istekte 0. Vekil oranı tek başına kanıt için çok seyrek.
+- **Regresyon testi** · [test_server.py](../backend/tests/test_server.py) Dockerfile’daki başlatma komutunu çalıştırır ve aynı bağlantıyı 7 saniye boşta tuttuktan sonra yeniden kullanır. Düzeltmeden önce bağlantı kapandığı için kaldı.
+- **Doğrulama** · Yeni imajla Chromium 84/84, web günlüğünde vekil hatası yok. pytest 163/163, üç parçada. Ruff, ty ve uv kilidi geçti. Önceki kayıttaki iki pytest zaman aşımı yinelenmedi.
+- **Yollar** · [backend/Dockerfile](../backend/Dockerfile), [test_server.py](../backend/tests/test_server.py). Mevcut testler değişmedi.
+- **Etki** · API çalışma ayarı ve testler `Impact Resolved`. Veri modeli, API sözleşmesi, ajan ve hafıza, güvenlik, belgeler ve PoC kapsamı `No Impact`.
+- **Sırada** · 4D 5. adım, tüm kontroller ve belgeler. Kalıcı veritabanı değişmedi, push yapılmadı.
+
+**28 Aralık 2026 · 4D · 4/5 · Açılış kaydı Chromium’da doğrulandı**
+
+Açılış kaydı artık gerçek tarayıcı, sunucu ve veritabanıyla birlikte sınanıyor. Kayıt isteği başarısız olsa da hiç yanıt almasa da kart okunuyor ve deneme paylaşılıyor. Uygulama kodu değişmedi. Gerçek pilotu 5. adım bitmeden ve bu sürüm yayına alınmadan başlatma.
+
+- **Açılış** · Liste kayıt göndermiyor. İlk açılış bir kez saklanıyor, diyalogda ve tam sayfada yeniden açmak yeni istek üretmiyor. Gizli sekme görünür olana kadar bekliyor.
+- **İstek bütçesi** · Pilot üyesinin ana akışı tam 5, iki ek sayfayla 7 veri isteği kullanıyor. Test yalnız sayıyı değil, isteklerin adresini ve sırasını da karşılaştırıyor.
+- **Test hesabı** · `python -m tests.seed --pilot-member` yalnız izole ortamda çalışır. Açık pilot yoksa açar, yayımlanmış kartların yazarlarını ve yeni bir konuğu üye yapar. Paralel iki davet tek pilot oluşturdu.
+- **Doğrulama** · Chromium 84/84, iki işçiyle, yeni kurulmuş ve ısıtılmış ortamda. Yeni 6 test seed seçeneğinden önce kaldı. İstemciye bilerek yerleştirilen 5 hatanın hepsi yakalandı. Koşu sonundaki `app.pilot report`, açılışı engellenen iki denemeyi eksik görüntüleme olarak listeledi. ESLint, Prettier, tip kontrolü, Ruff ve ty geçti.
+- **pytest** · Tam koşuda 160 test geçti, `test_archive.py` içindeki 2 test PostgreSQL bağlantısı zaman aşımına uğradığı için kaldı. O sırada aynı makinede lint ve tip kontrolü de çalışıyordu. Dosya tek başına iki kez 17/17 geçti. 5. adımdaki tam koşuyu başka iş yokken yap.
+- **Bulunan hata, sonradan düzeltildi** · Yaklaşık 5 saniye boşta kalan bağlantıda gönderilen istek bazen 500 alıyor. Web günlüğü `Failed to proxy … ECONNRESET` yazıyor, API isteği görmüyor. Olası neden, uvicorn’un varsayılan 5 saniyelik bağlantı süresi. Bir deneme gönderiminde ve bir fotoğrafta görüldü. Form notu koruyor ve tekrar denemeye izin veriyor. Düzeltme yukarıdaki kayıtta.
+- **Nedeni bilinmeyen** · `accessibility.spec.ts` içindeki koyu tema klavye testi bir kez kaldı. Kart kapanınca liste sunucudan yeniden okundu ve odak karta dönmedi. 24 tekrarda ve sonraki iki tam koşuda yinelenmedi. Hesap pilot üyesi değildi.
+- **Yavaş ortam** · Makinede yaklaşık 0,8 GB boş bellek varken API 9–18 saniye yanıt vermediği anlar oldu. Bir tam koşunun ilk testi de ilk davet üretilirken süreyi aştı. Test süreleri değiştirilmedi. Koşudan önce bir davet üretmek ilk gecikmeyi testlerin dışına aldı.
+- **Yollar** · [pilot-views.spec.ts](../frontend/e2e/pilot-views.spec.ts), [network.spec.ts](../frontend/e2e/network.spec.ts), [accounts.ts](../frontend/e2e/accounts.ts), [seed.py](../backend/tests/seed.py). Mevcut testler değişmedi.
+- **Etki** · Tarayıcı testleri `Impact Resolved`. README, gizlilik, test ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, güvenlik, PoC kapsamı `No Impact`.
+- **Sırada** · 5. adım, tüm kontroller ve belgeler. Kalıcı veritabanı değişmedi, push yapılmadı.
+
+**28 Aralık 2026 · 4D · 3/5 · Açılışlar tarayıcıdan kaydediliyor**
+
+Pilot üyesi başka bir üyenin kartını görünür sekmede açtığında tarayıcı bunu artık sunucuya bildiriyor. Davet ekranı bu kaydı katılmadan önce söylüyor. Gerçek pilotu 4. ve 5. adım bitmeden ve bu sürüm yayına alınmadan başlatma.
+
+- **Gönderim** · `usePilotView`, sunucu `count_view` için `true` döndürdüyse açılış başına tek `PUT` gönderir. Diyalog ve tam sayfa aynı kodu kullanır. Gizli sekmede sekme görünür olana kadar bekler, kart önce kapanırsa göndermez.
+- **Hata** · Ağ hatası ve 5xx sonrasında hemen bir kez daha dener, sonra durur. Ekranda mesaj çıkmaz, 404 kartı kaldırmaz. 401 diğer isteklerdeki gibi oturumu bitirir. Eksik kalan kayıt, kart yeniden açılınca tamamlanır.
+- **Davet** · “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.” cümlesi kabul düğmesinin üstünde.
+- **Doğrulama** · Vitest 209/209, ESLint, Prettier, tip kontrolü ve üretim derlemesi geçti. Yeni 18 testin 16’sı koddan önce kaldı, diğer ikisi istek gönderilmediğini sınıyor. Bilerek yerleştirilen 16 hatanın hepsi yakalandı. Davet ekranı Chromium’da 320 px açık ve 1024 px koyu temada görüntülendi, yatay taşma yok. pytest 162/162, Ruff, ty ve uv kilidi geçti. Sunucu kodu değişmedi.
+- **Açık** · Açılış isteği gerçek tarayıcı ve sunucuyla birlikte henüz sınanmadı. Bu, 4. adımın işi. Mevcut Playwright testleri bu adımda çalıştırılmadı.
+- **Yollar** · [pilot.ts](../frontend/lib/pilot.ts), [CardDetail.tsx](../frontend/components/cards/CardDetail.tsx), [InviteGate.tsx](../frontend/components/auth/InviteGate.tsx), [pilot.test.tsx](../frontend/tests/pilot.test.tsx). Mevcut testlerin beklentisi değişmedi, `demo.ts` yeni alanı ve yöntemi aldı.
+- **Etki** · İstemci ve birim testleri `Impact Resolved`. Tarayıcı testleri 4. adımda, README, gizlilik ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · 4. adım, Chromium’da açılış ve ağ bütçesi testleri. Kalıcı veritabanı değişmedi, push yapılmadı.
+
+**28 Aralık 2026 · 4D · 2/5 · Pilotu başlatma ve rapor komutları**
+
+İşletmen pilotu artık sunucudan başlatabiliyor ve sayımı okuyabiliyor. Tarayıcı açılışları henüz göndermiyor. 3. adım bitmeden gerçek pilot başlatma, yoksa açılışlar kaydolmaz.
+
+- **Başlatma** · `python -m app.pilot start --exclude 1 7` üyeleri, toplamı ve bir kod gösterir, hiçbir şey yazmaz. Aynı komut `--confirm <kod>` ile üyeleri ve başlangıcı birlikte kaydeder. Liste değiştiyse, dışlanan kimlik bilinmiyorsa veya açık pilot varsa reddeder.
+- **Yarış** · Açık pilot kontrolü kilitten sonra alınan `clock_timestamp()` ile yapılıyor. Aynı anda verilen iki `start` komutundan yalnız biri pilot açıyor.
+- **Rapor** · `python -m app.pilot report` en yeni pilotu SPEC §5’e göre sayar. Üç hedefi, dönüşümü, eksik görüntülemeleri ve durumu (“Ara sonuç”, “Kesinleşmedi”, “Kesin”) yazar. Pilot yoksa hatayla çıkar.
+- **Doğrulama** · pytest 162/162 (Linux fotoğraf testi dahil), üç parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi geçti. Yeni 19 test koddan önce kaldı. Bilerek yerleştirilen 17 hatanın hepsi yakalandı. Komutlar geçici PostgreSQL 17’de kabuktan da çalıştırıldı.
+- **Yollar** · [app/pilot.py](../backend/app/pilot.py), [services/pilot.py](../backend/app/services/pilot.py), [test_pilot.py](../backend/tests/test_pilot.py). Önceden var olan testlerin beklentisi değişmedi.
+- **Etki** · Pilot sayımı ve testler `Impact Resolved`. İstemci 3. adımda, README ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Sırada** · 3. adım, açılışı tarayıcıdan kaydetme ve davet ekranındaki cümle. Kalıcı veritabanı değişmedi, push yapılmadı.
+
+**28 Aralık 2026 · 4D · 1/5 · Pilot kayıtları ve açılış rotası**
+
+Sunucu artık pilotu, üyelerini ve her üyenin bir kartı ilk açışını saklayabiliyor. Pilotu başlatan komut ve tarayıcı isteği henüz yok, bu yüzden kullanıcı için görünen bir değişiklik yok.
+
+- **Veri** · `0005` geçişi `pilots`, `pilot_members` ve `card_views` tablolarını ekliyor, mevcut tablolara dokunmuyor. Geri alınmayı reddediyor. Ortak `id` ve `created_at` sütunları modelde `Record` sınıfına taşındı, şema aynı kaldı.
+- **Davranış** · Kart detayı `count_view` alanını döndürüyor. `PUT /api/me/pilot/views/{card_id}` yalnız sayılacak açılışı kaydediyor. Tekrar, arşivleme ve kapatma ilk zamanı değiştirmiyor.
+- **Süre** · Bitiş SQL’de `interval '336 hours'` ile hesaplanıyor. 14 günlük bir `timedelta` gün olarak gider ve oturumun saat dilimindeki saat değişiminde bir saat kayardı.
+- **Doğrulama** · pytest 143/143 (Linux fotoğraf testi dahil), iki parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi ve geçici PostgreSQL 17’de `alembic check` geçti. Yeni testler koddan önce kaldı. Servis koşullarına bilerek yerleştirilen 13 hatanın hepsi yakalandı.
+- **Değişen testler** · `test_migrations.py` içinde yalnız planda yazan iki geri dönüş mesajı.
+- **2. adım için** · `start` komutunda açık pilot kontrolü kilitten sonra ve `clock_timestamp()` ile yapılmalı. Servisteki `OPEN` koşulu `now()` kullanır. Bu, işlemin başladığı andır. Kilitte bekleyen ikinci bir `start` bu koşulla yeni açılan pilotu göremez.
+- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyordu, inceleme sonrasında düzeltildi. Kart detayı ve kaydetme rotaları eskiden beri böyle. Uygulama böyle bir kimlik üretmiyor.
+- **Yollar** · [models.py](../backend/app/models.py), [services/pilot.py](../backend/app/services/pilot.py), [routers/pilot.py](../backend/app/routers/pilot.py), [0005_pilot.py](../backend/migrations/versions/0005_pilot.py), [test_pilot.py](../backend/tests/test_pilot.py).
+- **Etki** · Veri modeli, API, yetki ve testler `Impact Resolved`. İstemci, README ve sözleşme belgeleri 3. ve 5. adımda, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · 2. adım, `python -m app.pilot start` ve `report`. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **28 Aralık 2026 · Ajan yapılandırması ve belgeler sadeleşti**
 
 Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, belgelerdeki eski bilgiler koda göre düzeltildi. Uygulama kodu ve gereksinimler değişmedi.
@@ -8,11 +103,12 @@ Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, b
 - **Hook’lar** · Push, paket yayını ve Git hook’larını atlamak reddediliyor. PR, sürüm, geçmişi yeniden yazma, veri ve toplu dosya silme onay istiyor. `.env` dosyalarına yazılamıyor. Oturum sonunda, commit edilmemiş değişikliği olan tarafta lint ve tip kontrolü çalışıyor. Hook’lar komut metnini okur, bilerek dolanmayı engellemez.
 - **Ajanlar** · `reviewer` kod farkını, `ui-check` çalışan ekranları istenince inceliyor.
 - **Belgeler** · Uygulanmış kararlar artık öneri olarak anlatılmıyor. PLAN içinde yinelenen komutlar README’ye bağlandı.
-- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. pytest, Vitest, derleme ve Playwright çalıştırılmadı.
+- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. PR #26’nın [CI koşusu](https://github.com/MustafaKocamann/ElseForm/actions/runs/52280676685) tamamen geçti: hook testleri Linux’ta 7/7, pytest 120/120, Vitest 191/191, Chromium 78/78, Gitleaks temiz.
 - **Yollar** · [.claude/](../.claude/settings.json), [AGENTS](../AGENTS.md), [PLAN](PLAN.md), [TECH_STACK](TECH_STACK.md).
 - **Etki** · Dokümantasyon ve test kuralları `Impact Resolved`. Veri modeli, API, ajan ve hafıza, ürün güvenliği ve PoC kapsamı `No Impact`.
-- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştıracak, Linux koşusu ilk PR’da görülecek.
-- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
+- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştırıyor.
+- **Birleşme** · PR #26 `main`’e girdi (`59ae6b9`).
+- **Sırada** · 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
 
 **28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
 

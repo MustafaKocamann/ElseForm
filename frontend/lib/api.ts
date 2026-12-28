@@ -215,6 +215,8 @@ export function createApi(
         "/me/bookmarks/" + id,
         saved ? "PUT" : "DELETE",
       ),
+    view: (id: number) =>
+      request<{ is_viewed: boolean }>("/me/pilot/views/" + id, "PUT"),
     trials: (id: number, cursor: string | null) =>
       request<Page<Trial>>("/cards/" + id + "/trials" + after(cursor)),
     submit: (id: number, input: TrialInput) => {

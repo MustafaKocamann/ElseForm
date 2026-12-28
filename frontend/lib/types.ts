@@ -87,4 +87,6 @@ export type Detail = Preview & {
   has_tried: boolean;
   status: "published" | "archived";
   can_close: boolean;
+  /** Whether opening this card now should be recorded for the pilot. */
+  count_view: boolean;
 };

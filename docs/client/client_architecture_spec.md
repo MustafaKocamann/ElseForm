@@ -4,7 +4,7 @@
 
 **Uyumluluk** — SPEC v0.3 · TECH_STACK v1.0 · 01 Veri v0.6 · 02 İstemci v0.7 · 03 Agent ve hafıza v0.6
 
-İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. PoC rotaları ve API adları uygulandı. Pilot görüntülemesi 4D’de eklenecek. PoC sonrası adlar öneridir.
+İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. PoC rotaları, API adları ve pilot görüntülemesi uygulandı. PoC sonrası adlar öneridir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
 
@@ -81,9 +81,9 @@ Tarayıcı rotaları §1’de, API istekleri aşağıda `/api` öneki atlanarak 
 |---|---|---|
 | Daveti kabul et | POST /invites/accept | Yalnızca kullanıcının kabulüyle çalışır. Bağlantı önizlemesi daveti tüketmez. |
 | Akış ve filtre | GET /cards?category=food&cursor=… | Özetler, küçük görsel, yazar, is_saved ve next_cursor birlikte gelir. Görünmeyen kategoriler veya kart başına kayıt durumu ayrıca çekilmez. |
-| Kartı aç | GET /cards/{id} | Detay, `status` (`published` veya `archived`), `can_close`, is_saved ve ilk deneme sayfası birlikte gelir. Kart önizlemesi tam detay sayılmaz. |
+| Kartı aç | GET /cards/{id} | Detay, `status` (`published` veya `archived`), `can_close`, `count_view`, is_saved ve ilk deneme sayfası birlikte gelir. `count_view`, açılış pilotta sayılacaksa ve henüz kaydedilmediyse `true` olur. Kart önizlemesi tam detay sayılmaz. |
 | Devamını göster | GET /cards/{id}/trials?cursor=… | Sonraki denemeler yalnızca kullanıcı isterse gelir. Kimliğe göre tekilleştir. |
-| Pilot görüntülemesi | PUT /me/pilot/views/{id} | Yalnızca etkin pilotta uygun kart detayı gerçekten görünür olduğunda. Sunucu üyelik, sahiplik ve yayın durumunu denetler. Aynı pilot-kullanıcı-kart ilk zamanı korunur. |
+| Pilot görüntülemesi | PUT /me/pilot/views/{id} | `count_view` `true` ise ve kart detayı gerçekten görünürse. Sunucu üyelik, sahiplik ve yayın durumunu yeniden denetler. Yeni veya kayıtlı açılış 200 ve `is_viewed: true`, sayılmayan açılış 404 döner. Aynı pilot-kullanıcı-kart ilk zamanı korunur. |
 | Kaydedilenler, Kartlarım | GET /me/bookmarks veya /me/cards | İlk sayfa sunucuda okunur. Devam sayfaları imleçle istenir. |
 | İnceleme kuyruğu | GET /reviews/pending?cursor=… | Yalnız inceleyen, katılımcı 403 alır. En eski önce, sayfa başına 12 kart. Kişinin kendi kartı gelmez. |
 | İnceleme | POST /cards/{id}/reviews | `submission`, `decision` ve rette zorunlu `reason`. Aynı kararın tekrarı 200 döner. Eski gönderim numarası veya başka bir karar 409 alır. |
@@ -116,14 +116,14 @@ Food seçenekleri **Beğendim / Kararsızım / Beğenmedim**, Life Hacks seçene
 - **Sorgu anahtarı** — Oturum nesli, kaynak, filtre veya kart kimliği ve cursor. Aynı anahtar için eş zamanlı okuma tek isteği paylaşır. Filtre değişince terk edilen isteği mümkünse iptal et. Geç sonuç etkin görünümü değiştiremez.
 - **Sayfalama** — Akışta (published_at, id) azalan sırada opak cursor kullan. Sayfa başına en fazla 12 kart getir. İlk sayfadan sonra en fazla iki ek sayfayı otomatik yükle. Kullanıcı kaydırarak listenin sonuna yaklaştığında ve next_cursor varsa bir sayfa iste. Önceki yükleme bitmeden yenisini başlatma. Detay açıkken veya sekme görünmezken otomatik istek yok. İki başarılı ek sayfadan sonra yalnızca “Daha fazla göster” çalışır. Her dokunuş tek sayfa getirir. Son sayfada düğmeyi kaldır. Hata olursa otomatik döngüyü durdur ve aynı cursor için “Tekrar dene” sun. Bu kural yalnızca keşif akışındadır. Kartta ilk 5 denemeden sonrası kullanıcı isteğiyle gelir.
 - **Güncellik** — Yüklenmiş akışı sırf zaman geçtiği için tekrar çekme. Yeni filtre ilk sayfadan başlar. Detaya yeni girişte erişimi doğrula. Yerel kaydetme ve arşivleme sonuçlarını anında uygula. Yetki kaybı veya içerik kaldırma öğrenildiği anda açık ekranın sorgu istemcisindeki ilgili kartı, geçmişini ve liste kopyalarını temizle. Gecikmiş yanıtların kartı geri yazmasını önle. Açık not aynı oturumda çıkış onayına kadar salt okunur kalır. Diğer kullanıcıların değişiklikleri bir sonraki ilgili sunucu yanıtında öğrenilir. Her yazma sunucuda yeniden yetkilendirilir.
-- **Görüntüleme** — GET, ön yükleme ve liste kartı CardView yazmaz. Görünür detay ve etkin sekme koşulunda pilot PUT isteği ekranı bekletmeden gider. Yanıt kaybında aynı işlem güvenle yinelenebilir. Kalıcı hata metriklerde izlenir. Deneme paylaşımı engellenmez.
+- **Görüntüleme** — GET, ön yükleme ve liste kartı CardView yazmaz. Görünür detay ve etkin sekme koşulunda pilot PUT isteği ekranı bekletmeden gider. Yanıt kaybında aynı işlem güvenle yinelenebilir. Hata ekranda gösterilmez ve deneme paylaşımını engellemez. Kaybolan açılışı, ardından geçerli bir deneme geldiyse pilot raporu gösterir. Ayrıntılar [4D bölümünde](#4d--pilot-görüntülemesi).
 - **Hızlı kaydet/kaldır** — Kart başına tek yazma uçuşta olsun. Yeni dokunuşlarda ekranda son seçimi göster. Önceki yanıt gelince hâlâ fark varsa son seçimi gönder. Daha önce başlamış liste okuması bu işlemi geri alamaz.
 - **Yeniden deneme** — Okuma hatasında geçici ağ sorunu için en fazla bir otomatik tekrar önerilir. Yetki veya doğrulama hatasında tekrar yok. Kart ve deneme gönderiminde aynı mantıksal işlem aynı request_id ile tekrarlanır. Kart oluşturma için de sunucuda tekilleştirme gerekir. Sonucu belirsiz gönderimi yeni kimlikle otomatik tekrarlama.
 - **Hata ayrımı** — 401 oturumu yenileme yoluna götürür. Kart veya geçmiş okumasında 403/404, kaydetme ve deneme yazmasında 404 ilgili veriyi kaldırır. Yazma 403 yanıtı Origin veya CSRF reddi de olabilir. Yazmayı tekrarlamadan yalnız kartı doğrula. Deneme 409 yanıtında güncel detayı kontrol et ve içerik değişene kadar gönderimi kapat. Deneme 422 yanıtındaki `detail` listesinden yalnız izinli `field` ve `code` değerlerini yerel hata metnine çevir. 429 sunucunun bekleme süresine uyar. Ağ kesilince form korunur. Kesin kaydetme hatasında geri al, belirsiz sonuçta yalnız ilgili kartı doğrula.
 
 ### 2.3 Başarılı akışta tarayıcı istek bütçesi
 
-İlk açılış oturumlu, filtre önbellekte yok, detay pilot için uygun ve kullanıcı ilk sayfadan çıkmadan detayı açıp mevcut akışa döner. HTML, statik dosya ve medya istekleri JSON ve form çağrılarından ayrı ölçülür. Bunlar test hedefidir.
+İlk açılış oturumlu, filtre önbellekte yok, detay pilot için uygun ve kullanıcı ilk sayfadan çıkmadan detayı açıp mevcut akışa döner. HTML, statik dosya ve medya istekleri JSON ve form çağrılarından ayrı ölçülür. [network.spec.ts](../../frontend/e2e/network.spec.ts) pilot üyesinin 5 ve 7 isteklik akışlarını Chromium’da adres ve sırayla sınar.
 
 | Eylem | Ek veri isteği | Gereksiz çağrı kontrolü |
 |---|---:|---|
@@ -159,6 +159,13 @@ Açık form, sonucu belirsiz gönderimin kırpılmış alanlarını ve özgün `
 - **Arşiv** — Deneme veya kaydetme 404 alırsa detay bir kez okunur. Kart arşivlenmişse salt okunur gösterilir ve gönderilmemiş not “Kart arşivlendi. Notun paylaşılmadı.” iletisiyle kalır. Sonucu bilinmeyen deneme aynı kimlikle yeniden gönderilebilir. Arşiv erişimi olmayan kişi yalnız “İçerik artık erişilebilir değil” görür.
 - **Kapatma** — Başarıda detayın yerinde “Kart kapatıldı” başlığı odak alır. 403, 409, 503 veya yanıt kaybında diyalog ve gerekçe kalır. Geç yanıtlar kapatılan veya arşivlenen kartı listelere geri getiremez.
 - **Bağlantı** — **İnceleme** yalnız `X-Reviewer: 1` başlığı alan kişiye görünür. Başlık yetki vermez, sunucu her istekte rolü veritabanından okur.
+
+### 4D · Pilot görüntülemesi
+
+- **Gönderim** — [usePilotView](../../frontend/lib/pilot.ts), `count_view` `true` ise açılış başına tek PUT gönderir. Diyalog ve tam sayfa aynı kodu kullanır. Detayın yeniden okunması yeni istek üretmez.
+- **Gizli sekme** — Sekme görünür olana kadar bekler. Kart önce kapanırsa istek gönderilmez.
+- **Hata** — Ağ hatası ve 5xx sonrasında hemen bir kez daha dener, sonra durur. 404 kartı kaldırmaz. 401 diğer isteklerdeki gibi oturumu bitirir. Eksik kalan kayıt, pilot sürerken hâlâ yayındaki kart yeniden açılınca tamamlanır.
+- **Bilgilendirme** — Davet ekranı kabul düğmesinin üstünde “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.” der.
 
 ## 3. Yoğun gün senaryosu · PoC sonrası
 

@@ -238,6 +238,6 @@ Aşağıdakiler [planın](../PLAN.md) kabul noktalarıdır. Mevcut açık sayıs
 | 4A | Davet teslimi ve cihaz iptali için GA-04–05. |
 | 4B | [Taslak izolasyonu](../client/client_architecture_spec.md#L63) ve [görsel yaşam döngüsü](../data/architecture_spec.md#L49). [SPEC §4](../SPEC.md#L105) yükleme sınırları öneri düzeyinde. Mevcut fotoğraf okuma testi yükleme kanıtı sağlamaz. |
 | 4C | Uygulandı. Rol ayrımı, karar ve yayın işlemi, arşiv ve güvenlik kapatması [kabul kanıtlarıyla](../TESTING.md#i̇nceleme-ve-arşiv--4c) sınandı. Kalıcı silme ve bildirim sorumluları pilot öncesi [açık kararlardır](../design/PRODUCT_DESIGN_SPEC.md). |
-| 4D | [Pilot sayımı](../SPEC.md#L111) ve [CardView](../data/architecture_spec.md#L54) için sabit zaman, üyelik, tekillik ve hariç tutma testleri. [Ajan belleği](../agent/memory_architecture_spec.md#L9) PoC dışında. |
+| 4D | Uygulandı. [Pilot sayımı](../SPEC.md#5-pilot-ölçümü-ve-karar-kuralı) ve [CardView](../data/architecture_spec.md#yazma-ve-okuma) için sabit zaman, üyelik, tekillik ve hariç tutma [kabul kanıtlarıyla](../TESTING.md#pilot-ölçümleri--4d) sınandı. Açılış kayıtlarının silinme yöntemi pilot öncesi açık karardır. [Ajan belleği](../agent/memory_architecture_spec.md#L9) PoC dışında. |
 
 **Kapanış.** [Test politikasına](../TESTING.md) göre düzeltmeyi önce başarısız olan regresyonla gösterin. İlgili ID’ye sürümü, ortamı, beklenen ve gözlenen sonucu ve doğrulayan kişiyi ekleyin. [Faz 5](../PLAN.md) için eksik zorunlu kabul kanıtı veya kritik bulgu varken pilot açılmaz.

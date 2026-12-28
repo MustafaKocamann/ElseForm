@@ -36,13 +36,13 @@ Her tabloda aksi belirtilmedikçe birincil anahtar `id` ve sunucunun ürettiği 
 | Kayıt | Kaynak ve alanlar | Kural |
 |---|---|---|
 | User / Invite | Davet kabulünde görünen ad, rol ve kullanıcı kimliği. Davette token özeti, son geçerlilik, kullanım zamanı ve kullanıcı bağlantısı | Kullanım ve hesap bağlama aynı işlemde. Yeni erişim bağlantısı aynı hesabı açar. |
-| Pilot | id, starts_at. 14 günlük bitiş başlangıçtan hesaplanır. | Zaman aralığı başlangıç dahil, bitiş hariçtir. Başlangıç sonradan değiştirilmez. |
-| PilotMember | pilot_id, user_id | Bileşik anahtar. Başlangıçta sabitlenir. Test hesapları dışarıda kalır. |
+| Pilot | id, starts_at. Bitiş başlangıçtan tam 336 saat sonradır ve saklanmaz. | Zaman aralığı başlangıç dahil, bitiş hariçtir. Başlangıç sonradan değiştirilmez. Aynı anda en çok bir pilot açıktır. |
+| PilotMember | pilot_id, user_id | Bileşik anahtar. Pilotla aynı işlemde yazılır ve sabit kalır. İşletmen test hesaplarını dışlar. |
 | Card | Yazar, request_id, kategori, başlık, farklılık, malzeme, adımlar, süre, görsel anahtarı, özgün dosya özeti, eşdeğerlik beyanı, alternatif metin, durum, gönderim numarası, son yeniden gönderimde dosya olup olmadığı, yayın ve arşiv zamanı | Food veya Life Hacks. Malzeme ve süre opsiyonel. Görsel zorunlu. |
 | Review | Kart, gönderim numarası, inceleyen, karar (`approved`, `rejected`, `closed`), gerekçe, zaman | Kendi kartına onay veya ret verilemez. Bir gönderimde en çok bir onay veya ret, bir kartta en çok bir kapatma bulunur. Gerekçe onayda boş, diğerlerinde 1–500 karakterdir. Karar ve durum birlikte yazılır. |
 | Trial | Kart, deneyen, sonuç, not, request_id ve isteğe bağlı fotoğraf anahtarı, açıklama, eşdeğerlik beyanı, özgün dosya özeti | Sonuç positive, mixed veya negative. İki gönderim yolu kullanıcı ve request_id tekilliğini paylaşır. |
 | Bookmark | Kullanıcı, kart, kayıt zamanı | Kullanıcı ve kart çifti benzersiz. Kaldırınca yalnızca bu ilişki silinir. |
-| CardView | pilot_id, user_id, card_id, first_viewed_at | Pilot, kullanıcı ve kart başına ilk gerçek detay açılışı. Tekrarda yeni satır yok. Ön yükleme ve kendi kartı hariç. |
+| CardView | pilot_id, user_id, card_id, first_viewed_at | Pilot, kullanıcı ve kart başına ilk gerçek detay açılışı. Bileşik anahtar. Tekrarda yeni satır yok, ilk zaman değişmez. Ön yükleme ve kendi kartı hariç. Üyeliğe yabancı anahtarla bağlıdır, üye olmayan için satır yazılamaz. |
 
 ### Yazma ve okuma
 
@@ -57,7 +57,7 @@ Yarışı kaybeden işlem kesin geri alma sonrası yalnız kendi dosyasını yen
 3. Kart oluşturma ve deneme gönderiminde (kullanıcı, işlem türü, request_id) isteği tekilleştirir. Aynı içerikle tekrarda önceki işlem sonucu erişim kontrolünden sonra döner. Farklı gövde aynı anahtarla gönderilirse 409 döner. Yeni deneme yeni anahtar alır. Düzeltilmiş kart aynı satırda kalır, `request_id` değişmez ve isteği gönderim numarası tanır. Aynı düzeltmenin tekrarı kartın güncel durumunu, farklı içerik 409 döndürür. Tekrar gönderim yalnızca rejected durumundan pending durumuna geçer. Reddedilen metin ve değiştirilen fotoğraf sonradan gösterilemez. Eski dosyayı [bakım](../../README.md#özel-fotoğraf-deposu) siler. Kaydetme ve kaldırma işlemleri kullanıcı-kart çifti üzerinden istenen son durumu uygular. Her yeni deneme ve kaydetme işleminde yayın durumu aynı işlem içinde doğrulanır.
 4. Arşivlenen kart akıştan, kaydedilenlerden, aramadan ve agent önerilerinden çıkar. Geçmiş sonuçlar korunur. Salt okunur erişim yazar, arşivden önce deneyenler ve inceleyenlerle sınırlıdır. Güvenlik nedeniyle kapatma, yazar ve inceleyenler dahil herkesin erişimini keser. [Erişim tablosu](../PLAN.md#who-can-read-what) her durumu listeler.
 
-**Ölçüm sınırı** — CardView yalnızca açık pilot penceresinde, pilot üyesi başka bir üyenin yayındaki kartını açtığında oluşur. Kullanıcı ve kart bazında eksik görüntülemeyi araştırmaya yeterlidir. Tekrar ziyaret ve oturum süresi bu özetten çıkarılamaz. Bu bilinçli kısıt pilotta gereksiz izlemeyi önler. Pilot sonuçları hesaplanırken bugünkü yayın durumu filtrelenmez. Kaynak daha sonra arşivlense de olay anındaki geçerlilik korunur.
+**Ölçüm sınırı** — 4D’de [0005](../../backend/migrations/versions/0005_pilot.py) yalnız Pilot, PilotMember ve CardView tablolarını ekler ve geri alınmayı reddeder. CardView yalnızca açık pilot penceresinde, pilot üyesi başka bir üyenin yayındaki kartını açtığında oluşur. Uygunluk koşulu ve ilk zaman aynı veritabanı saatini kullanır. Kullanıcı ve kart bazında eksik görüntülemeyi araştırmaya yeterlidir. Tekrar ziyaret ve oturum süresi bu özetten çıkarılamaz. Bu bilinçli kısıt pilotta gereksiz izlemeyi önler. Pilot sonuçları hesaplanırken bugünkü yayın durumu filtrelenmez. Kaynak daha sonra arşivlense veya kapatılsa da olay anındaki geçerlilik korunur. Sayımlar saklanmaz, [rapor](../../backend/app/services/pilot.py) her seferinde Trial ve CardView kayıtlarından hesaplar. Açılışı bulunmayan geçerli deneme eksik görüntüleme olarak listelenir ve doldurulmaz.
 
 **Durum ve geçmiş** — İnceleme kararı ve zamanının kaynağı Review’dur. 4C’den önce yayımlanmış kartların onay kaydı yoktur, [0004](../../backend/migrations/versions/0004_reviews.py) onlara karar uydurmaz. Card.status ve published_at listeleme için aynı işlemde tutulan sınırlı istisnalardır. Ayrı yazma yolu yoktur. Onay, yayın zamanı ve durum uyuşmazsa işlem geri alınır. Güvenlik nedeniyle kapatma arşivden önceliklidir.
 
@@ -163,5 +163,5 @@ FROM ranked WHERE rn = 1;
 - Zaman kontrollü testte 30 gün dolmadan bir saniye önce olay kullanılabilir. Tam sınırda elenir. Temizlik işinin gecikmesi, yeni tıklama veya izin yenileme eski olayı geri getirmez.
 - Kaydetme ve deneme, geçerli izin ve zaman aralığıyla kendi kaynak kayıtlarından okunur. Bir denemenin olumlu sonucu ikinci bir etkileşim kaydı üretmez. Otomatik yükleme, sayfalama ve pilot görüntülemesi Signal üretmez.
 - Sunucuda otomatik kaydedilmiş taslak, bekleyen ve reddedilen kart agent aramasına, embedding ve öneri işlemlerine girmez. İndeksleme işi çalışmadan önce kart yayından kalkarsa işlem atlanır. Taslağa sahibinin formu dışından erişim reddedilir.
-- Arşivlenen, reddedilen ve kapatılan içerik ile tüm kararlar pilot sonuna kadar saklanır.
-- Karar bekleyenler: pilot sonrası kalıcı silmenin yöntemi ve tarihi, toplu sayıların görünürlük eşiği ve yedek temizleme süresi. Davranış verisi için 30 günlük kullanım sınırı kesindir.
+- Arşivlenen, reddedilen ve kapatılan içerik, tüm kararlar ve pilot kayıtları pilot sonuna kadar saklanır.
+- Karar bekleyenler: açılış kayıtları dahil pilot sonrası kalıcı silmenin yöntemi ve tarihi, toplu sayıların görünürlük eşiği ve yedek temizleme süresi. Davranış verisi için 30 günlük kullanım sınırı kesindir.

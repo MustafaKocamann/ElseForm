@@ -11,4 +11,4 @@ COPY migrations/ migrations/
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 RUN mkdir -p /app/photos/v1 && chown -R 10001 /app/photos && chmod 700 /app/photos /app/photos/v1
 USER 10001
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "65"]

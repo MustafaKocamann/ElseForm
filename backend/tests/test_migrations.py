@@ -113,7 +113,7 @@ def test_legacy_trials_survive_photo_upgrade(legacy_engine):
         digest = bytes(range(32))
         conn.exec_driver_sql(update, (digest,))
 
-    with pytest.raises(RuntimeError, match="retain the review records"):
+    with pytest.raises(RuntimeError, match="retain the pilot records"):
         command.downgrade(config, "0002")
     command.current(config, check_heads=True)
     with legacy_engine.begin() as conn:
@@ -133,6 +133,13 @@ def test_trial_photo_downgrade_is_still_refused(legacy_engine):
     command.upgrade(config, "0003")
     with pytest.raises(RuntimeError, match="Suspend trial writes"):
         command.downgrade(config, "0002")
+
+
+def test_review_downgrade_is_still_refused(legacy_engine):
+    config = Config("alembic.ini")
+    command.upgrade(config, "0004")
+    with pytest.raises(RuntimeError, match="retain the review records"):
+        command.downgrade(config, "0003")
 
 
 CARD = """INSERT INTO cards
@@ -182,7 +189,7 @@ def test_legacy_cards_survive_review_upgrade(legacy_engine):
             ):
                 conn.exec_driver_sql(statement)
 
-    with pytest.raises(RuntimeError, match="retain the review records"):
+    with pytest.raises(RuntimeError, match="retain the pilot records"):
         command.downgrade(config, "0003")
     command.current(config, check_heads=True)
 
@@ -237,3 +244,100 @@ def test_review_upgrade_stops_on_an_unknown_role(legacy_engine):
         conn.exec_driver_sql("UPDATE users SET role='reviewer'")
     command.upgrade(config, "head")
     command.check(config)
+
+
+PILOT_KEYS = {
+    "pilots": ["id"],
+    "pilot_members": ["pilot_id", "user_id"],
+    "card_views": ["pilot_id", "user_id", "card_id"],
+}
+
+
+def test_pilot_tables_store_only_the_planned_columns(legacy_engine):
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    command.check(config)
+    schema = inspect(legacy_engine)
+    extra = {"pilots": ["starts_at"], "card_views": ["first_viewed_at"]}
+    for table, keys in PILOT_KEYS.items():
+        assert schema.has_table(table)
+        columns = schema.get_columns(table)
+        assert [column["name"] for column in columns] == keys + extra.get(table, [])
+        assert not any(column["nullable"] for column in columns)
+        assert schema.get_pk_constraint(table)["constrained_columns"] == keys
+
+
+def test_legacy_rows_survive_pilot_upgrade(legacy_engine):
+    config = Config("alembic.ini")
+    command.upgrade(config, "0004")
+    with legacy_engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO users(name,role) VALUES ('A','participant'),('B','reviewer')"
+        )
+        conn.exec_driver_sql(CARD, ("published",))
+        conn.exec_driver_sql("""INSERT INTO trials
+            (user_id,card_id,request_id,outcome,note)
+            VALUES (2,1,gen_random_uuid(),'mixed','n')""")
+        conn.exec_driver_sql("INSERT INTO bookmarks(user_id,card_id) VALUES (2,1)")
+        conn.exec_driver_sql("""INSERT INTO reviews
+            (card_id,reviewer_id,submission,decision) VALUES (1,2,1,'approved')""")
+
+    def rows():
+        with legacy_engine.begin() as conn:
+            return [
+                conn.exec_driver_sql(query).mappings().all()
+                for query in (
+                    "SELECT * FROM users ORDER BY id",
+                    "SELECT * FROM cards",
+                    "SELECT * FROM trials",
+                    "SELECT * FROM bookmarks",
+                    "SELECT * FROM reviews",
+                )
+            ]
+
+    original = rows()
+    assert all(original)
+    command.upgrade(config, "head")
+    command.check(config)
+    assert rows() == original
+    with legacy_engine.begin() as conn:
+        assert not conn.exec_driver_sql("SELECT id FROM pilots").all()
+
+    with pytest.raises(RuntimeError, match="retain the pilot records"):
+        command.downgrade(config, "0004")
+    command.current(config, check_heads=True)
+
+
+def test_pilot_keys_refuse_repeats_and_unknown_people(legacy_engine):
+    command.upgrade(Config("alembic.ini"), "head")
+    member = "INSERT INTO pilot_members(pilot_id,user_id) VALUES (%s,%s)"
+    view = """INSERT INTO card_views(pilot_id,user_id,card_id,first_viewed_at)
+        VALUES (%s,%s,%s,now())"""
+    with legacy_engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO users(name,role) VALUES "
+            "('A','participant'),('B','participant'),('C','participant')"
+        )
+        for _ in range(2):
+            conn.exec_driver_sql(CARD, ("published",))
+            conn.exec_driver_sql("INSERT INTO pilots(starts_at) VALUES (now())")
+        for values in ((1, 1), (1, 2), (2, 2)):
+            conn.exec_driver_sql(member, values)
+        for values in ((1, 2, 1), (1, 2, 2), (2, 2, 1)):
+            conn.exec_driver_sql(view, values)
+
+        def refused(statement, constraint, *values):
+            with (
+                pytest.raises(IntegrityError, match=constraint),
+                conn.begin_nested(),
+            ):
+                conn.exec_driver_sql(statement, values)
+
+        refused(member, "pk_pilot_members", 1, 2)
+        refused(member, "fk_pilot_member_pilot", 3, 1)
+        refused(member, "fk_pilot_member_user", 1, 4)
+        refused(view, "pk_card_views", 1, 2, 1)
+        # Person 3 is in no pilot, and person 1 is only in the first one.
+        refused(view, "fk_card_view_member", 1, 3, 1)
+        refused(view, "fk_card_view_member", 2, 1, 1)
+        refused(view, "fk_card_view_card", 1, 2, 3)
