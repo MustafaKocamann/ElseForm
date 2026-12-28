@@ -77,7 +77,7 @@ Yazma başarısız olursa istemci eski kaydı silmeyi dener ve yeni metni açık
 
 Tarayıcı rotaları §1’de, API istekleri aşağıda `/api` öneki atlanarak gösterilmiştir. İlk doğrudan açılışta erişim denetimi ve o rotanın ilk sorgusu sunucuda çalışır. Ekran açılır açılmaz aynı sorgu tekrarlanmaz. Kişisel HTML ve JSON ortak önbelleğe girmez. Tarayıcı `/api` yoluyla FastAPI’ye erişir. İlk SSR sorgusu sunucu tarafında doğrudan FastAPI’ye gider.
 
-| İşlem | Önerilen istek | Başarı ve hata davranışı |
+| İşlem | İstek | Başarı ve hata davranışı |
 |---|---|---|
 | Daveti kabul et | POST /invites/accept | Yalnızca kullanıcının kabulüyle çalışır. Bağlantı önizlemesi daveti tüketmez. |
 | Akış ve filtre | GET /cards?category=food&cursor=… | Özetler, küçük görsel, yazar, is_saved ve next_cursor birlikte gelir. Görünmeyen kategoriler veya kart başına kayıt durumu ayrıca çekilmez. |

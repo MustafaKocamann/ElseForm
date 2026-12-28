@@ -25,8 +25,8 @@ Yeni geliştirme oturumunda `docs/STATUS.md` başındaki güncel kaydı oku ve d
 ## Skill, MCP ve alt ajanlar
 
 - İstenen veya doğrudan yararlı araçları seç. Örtüşen araçları birlikte çalıştırma.
-- Yetki varsa yalnız büyük ve birbirinden bağımsız araştırma işlerini devret. Birkaç araç çağrısıyla bitecek işi ve kendi işinin kontrolünü kendin yap. EGM incelemeleri ve istenen kod incelemeleri bu sınırın dışındadır.
-- Devrederken soruyu, kaynakları, yetkiyi ve beklenen kanıtı tanımla. İnceleme salt okunur olsun. Paralel düzenlemelerde dosya sahipliğini ayır. Kanıtları ana ajan doğrular ve teknik kararı o verir.
+- Yetki varsa yalnız büyük ve birbirinden bağımsız araştırma işlerini devret. Birkaç araç çağrısıyla bitecek işi ve kendi işinin kontrolünü kendin yap. EGM incelemeleri ile istenen kod ve ekran incelemeleri bu sınırın dışındadır.
+- Devrederken soruyu, kaynakları, yetkiyi ve beklenen kanıtı tanımla. İnceleme salt okunur olsun. Paralel düzenlemelerde dosya sahipliğini ayır. Kanıtları ana ajan doğrular, eksikleri tamamlar veya bildirir, teknik kararı o verir.
 - `.claude/agents/` altındaki `reviewer` kod farkını, `ui-check` çalışan ekranları inceler. EGM incelemesinin yerini tutmazlar.
 
 ## Risk ve EGM
@@ -69,7 +69,7 @@ Claude Code’da EGM skill’lerini yalnız kullanıcı başlatabilir. Gerektiğ
 
 - Testi önce veya kodla birlikte yaz. Test yazma ve değiştirme kuralları `docs/TESTING.md` içindedir.
 - Komutları yapılandırmadan doğrula. Küçük değişiklikte ilgili testleri, kilometre taşı sonunda tüm kontrolleri çalıştır. Yalnız belge değiştiyse bağlantıları, tutarlılığı ve `git diff --check` sonucunu kontrol et.
-- Ağır işleri kapasiteye göre sırala. Hataları teşhis et, gerekçesiz tekrar yapma. Hatayı gizlemek için testi veya süreleri değiştirme.
+- Ağır işleri kapasiteye göre sırala. Hataları teşhis et, gerekçesiz tekrar yapma. Testleri atlama, kaldırma, zayıflatma veya hatayı gizlemek için süreleri değiştirme.
 - Değişikliğinin yol açtığı zorunlu kontrol hatasını commit öncesi gider. Önceden varlığı kanıtlanan bağımsız hatayı bildir. Bu hata yerel commit’i engellemez. Eksik veya başarısız zorunlu kontrol birleştirmeyi engeller.
 - Optimizasyonu önce/sonra ölçümleri ve regresyon testleriyle doğrula. Güvenliği ve okunabilirliği koru. Maliyet ve karmaşıklık etkisini belirt.
 

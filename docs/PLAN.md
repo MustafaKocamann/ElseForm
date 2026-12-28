@@ -10,7 +10,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 
 ## PoC için çalışma sırası
 
-1–5. sıradaki işler tamamlandı ve `main` dalında. Sıradaki iş 4D. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+1–5. sıradaki işler tamamlandı ve GitHub’daki `main` dalında. Sıradaki iş 4D. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
 
 | Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
 |---|---|---|
@@ -27,7 +27,7 @@ Python 3.13 korunur. [Dependabot](../.github/dependabot.yml) haftalık Docker s�
 
 ## Başlangıç ve sınırlar
 
-Plan hazırlanırken depoda yalnızca Python 3.13 başlangıç dosyaları ve boş bir README vardı. Aşağıdaki dosyalar ve komutlar hedef yapıyı gösterir. Çalışan kurulum ve doğrulama adımları [README](../README.md) içindedir.
+Plan hazırlanırken depoda yalnızca Python 3.13 başlangıç dosyaları ve boş bir README vardı. Aşağıdaki dosyalar hedef yapıyı gösterir. Çalışan kurulum ve doğrulama adımları [README](../README.md) içindedir.
 
 [İstemci §1–2](client/client_architecture_spec.md) ve [veri §1–2](data/architecture_spec.md) uyarınca durumun sahibi her aşamada aynı kalır.
 
@@ -35,7 +35,7 @@ Plan hazırlanırken depoda yalnızca Python 3.13 başlangıç dosyaları ve bo�
 |---|---|
 | Kategori ve açık kart | URL. Listeye dönüş konumu ve odak tarayıcı geçmişinde. |
 | Form, seçili görsel, bekleyen gönderim | React Hook Form, Zod ve yerel React durumu. Aynı gönderimin `request_id` değeri korunur. |
-| Kart taslağı | Aynı hesap, sekme ve oturumla sınırlı metin. Önerilen `sessionStorage` kullanılamazsa bellek ve uyarı. Fotoğraf yalnız bellekte. |
+| Kart taslağı | Aynı hesap, sekme ve oturumla sınırlı metin. `sessionStorage` kullanılamazsa bellek ve uyarı. Fotoğraf yalnız bellekte. |
 | Sunucu verisi | Oturuma göre ayrılmış TanStack Query önbelleği. Next.js ilk HTML’yi ve önbelleği aynı sonuçla başlatır. |
 | Kimlik, yetki, doğrulama ve yazma | FastAPI. Tarayıcı aynı origin üzerindeki `/api` yolunu, Next.js sunucusu oturum bağlamıyla doğrudan FastAPI’yi kullanır. |
 | Kalıcı kayıtlar ve fotoğraflar | Tek PostgreSQL veritabanı ve yalnız backend’in erişebildiği özel görsel deposu kullanılır. Kart ve deneme satırları görsel anahtarını, alternatif metni, eşdeğerlik beyanını ve sunucuya özel özgün dosya özetini tutar. |

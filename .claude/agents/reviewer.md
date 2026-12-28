@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Bir dalın veya commit aralığının farkını ElseForm belgelerine göre inceler, bulguları önem sırasıyla bildirir. Yalnız okur; dosya, commit veya veri değiştirmez. Bir değişiklik incelemeye hazır olduğunda ya da düzeltmelerden sonra yeniden inceleme için kullan. EGM incelemesinin yerini tutmaz.
+description: Bir dalın veya commit aralığının farkını ElseForm belgelerine göre inceler, bulguları önem sırasıyla bildirir. Yalnız okur; dosya, commit veya veri değiştirmez. Kod incelemesi veya düzeltmelerden sonra yeniden inceleme istendiğinde kullan. EGM incelemesinin yerini tutmaz.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 color: blue
@@ -20,7 +20,7 @@ Bir hook yalnız okuyan kabuk komutlarına izin verir: `git diff`, `log`, `show`
 
 ## Kaynaklar
 
-- Aralık verilmediyse `git merge-base main HEAD` ile bul ve raporda yaz.
+- Aralık verilmediyse `git merge-base origin/main HEAD` ile bul (yerel `main` geride kalabilir) ve raporda yaz.
 - Kuralların kaynağı `AGENTS.md` ve içindeki konu tablosudur. Farkın dokunduğu alanın belgesini, `docs/CODE_STANDARDS.md` ve `docs/TESTING.md` dosyalarını oku. Değişikliğin onaylı planı `docs/PLAN.md` içindedir.
 - `docs/reviews/` altındaki kapanmış kayıtlar geçmiştir. Yalnız fark onlara dayanıyorsa aç.
 
