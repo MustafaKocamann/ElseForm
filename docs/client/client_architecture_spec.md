@@ -4,7 +4,7 @@
 
 **Uyumluluk** — SPEC v0.3 · TECH_STACK v1.0 · 01 Veri v0.6 · 02 İstemci v0.7 · 03 Agent ve hafıza v0.6
 
-İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. Rotalar ve API adları öneridir.
+İstemci, kullanıcının gördüğü durumu ve bekleyen işlemleri yönetir. Erişim, yayın, topluluk hesapları ve hafıza kararları sunucuda uygulanır. PoC rotaları ve API adları uygulandı. Pilot görüntülemesi 4D’de eklenecek. PoC sonrası adlar öneridir.
 
 **Onaylanan kararlar · PoC sonrası** — İzinli davranış sinyalleri için 30 günlük pencere, açık değişikliklerde doğrudan güncelleme ve belirsizlikte soru, Hot Path + Background Processing ve kullanıcı isteğiyle öneri açıklaması.
 
@@ -17,7 +17,7 @@
 | B → D · Kart taslağı | Oturum içinde koruma | Sunucuda otomatik taslak |
 | C → D · Yeni yayınlar | Manuel yenileme | “Yeni keşifler” bildirimi, dokununca yenileme |
 
-[Metin sınırları ve sayfalama](../SPEC.md#21-kullanıcı-akışı) onaylandı. Diğer sayısal sınırlar ve tarayıcı depolama yöntemi pilot için uygulama önerileridir.
+[Metin sınırları ve sayfalama](../SPEC.md#21-kullanıcı-akışı) ile [fotoğraf sınırları](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) onaylandı. Kart taslağı `sessionStorage` kullanır. Diğer sayısal sınırlar pilot için uygulama önerileridir.
 
 ## 0. Mimari karar ve sınırları
 
