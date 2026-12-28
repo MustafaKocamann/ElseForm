@@ -1,7 +1,7 @@
 # 4B.3 · Deneme fotoğrafı
 
 - **Author** Mustafa Kocaman
-- **Status** High EGM · Goldfish review complete · 21 approved edits applied · Final implementation approval pending
+- **Status** High EGM · Goldfish review complete · 21 approved edits applied · Implementation authorized on 2026-12-22 and completed
 - **Date** 2026-12-22
 
 ## Overview
@@ -567,5 +567,177 @@ The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make 
 | 6 | Each role gets 404 on detail, history, card photo and trial photo after closure, including URLs opened earlier. The API tests cover all roles, and one browser case covers an open photo URL. |
 
 **Dependency exception.** `uv audit --locked` reports `GHSA-rr9w-vmjp-9cg9` for Pillow 13.0.0 and no fixed version was listed on 2026-12-27. On the same day the author approved an exception for this advisory only. It is recorded in [SECURITY](SECURITY.md#i̇stisnalar) and ends when a fixed version is listed.
+
+*Drafted with EGM*
+
+---
+
+# 4D · Pilot Measurement
+
+- **Author** Mustafa Kocaman
+- **Date** 2026-12-28
+- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](docs/reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28.
+
+## 4D Overview
+
+The pilot asks whether people really try someone else's idea and report the result. This phase records who took part, when each member first opened another member's card, and prints the counts defined in [SPEC §5](docs/SPEC.md#5-pilot-ölçümü-ve-karar-kuralı). Until an operator starts a pilot, the only visible change is one sentence on the invitation screen.
+
+## 4D Problem
+
+Trials are stored, but three facts needed for the decision are missing. The database does not know when the pilot started, who its members were, or who opened a card without trying it. Without openings there is no active user count and no conversion rate.
+
+Two details make a simple page counter wrong.
+
+1. A `GET` can come from a background tab, and lists and prefetching show cards nobody opened. [SPEC](docs/SPEC.md#5-pilot-ölçümü-ve-karar-kuralı) and the [client contract](docs/client/client_architecture_spec.md) exclude all of these.
+2. An opening request can fail while the trial that follows it succeeds. The report must show that gap instead of hiding it.
+
+## 4D Author Decisions
+
+| Topic | Decision | Accepted cost |
+|---|---|---|
+| Participant notice | The invitation screen says that first openings are recorded. | Accounts that joined earlier do not see it. The operator tells them before starting the pilot. |
+| Report access | Only an operator with server access can start a pilot or read the counts. | No screen shows progress during the pilot. |
+| Missing openings | The report lists them and stays unconfirmed. Nothing fills them in. | The author judges each remaining gap by hand and records the judgement with the pilot result. |
+
+These consequences already follow from SPEC §5.
+
+- Members are fixed at the start. People who accept an invitation later can use the app but are not counted. Start only after clearly more than 30 people have joined, because the target is 30 active users.
+- A card counts only if its author is a member. If the account that wrote the starter cards is excluded, opening and trying those cards does not count.
+- A card that is archived or closed later keeps its past openings and trials in the count.
+
+## 4D Goals
+
+1. An operator starts a pilot with a fixed member list and start time in one step, after seeing the list. At most one pilot is open at a time.
+2. The first real opening of another member's published card during the pilot is stored once per member and card, with its first time. Repeats, own cards, lists, prefetching, hidden tabs and plain `GET` requests store nothing.
+3. The report applies the SPEC §5 rules, including the start inside and the end outside the 14 days. It shows the four metrics, the targets, missing openings and whether the result is final.
+4. Measurement never delays or blocks reading a card or sharing a trial, and a failed request changes nothing on screen. The one exception is a 401, which ends the session as on every other request.
+5. The network budget in [client §2.3](docs/client/client_architecture_spec.md#23-başarılı-akışta-tarayıcı-istek-bütçesi) holds in a real browser. For a pilot member the main flow uses 5 data requests including the opening, or 7 with two extra pages.
+
+## 4D Non-Goals
+
+- A statistics screen, repeat visits, time spent on a card and any tracking service.
+- Scheduling a future start, changing members after the start and stopping a pilot early.
+- Deleting opening records. [Phase 5](docs/PLAN.md#faz-5--pilot-hazırlığı) decides their deletion method and date together with the content.
+
+## 4D Technical Plan
+
+### Pilot records
+
+Migration `0005` follows `0004` and adds three tables. It changes no existing table.
+
+| Table | Columns and rules |
+|---|---|
+| `pilots` | `id`, `starts_at`. The end is `starts_at` plus 336 hours and is never stored. A fixed number of hours avoids a dependency on the session time zone. |
+| `pilot_members` | `pilot_id`, `user_id`. Composite primary key. |
+| `card_views` | `pilot_id`, `user_id`, `card_id`, `first_viewed_at`. Composite primary key on the first three. (`pilot_id`, `user_id`) references `pilot_members`, so the database refuses an opening by a non-member. `card_id` references `cards`. |
+
+`Base` in [models.py](backend/app/models.py) gives every table an `id` and `created_at`. Move both to an abstract `Record` class and let the existing models inherit from it. Their schema stays the same, which `alembic check` proves. Downgrade raises an error, as in `0004`, because dropping these tables would destroy the measurement.
+
+### Recording an opening
+
+One SQL condition in **new** `services/pilot.py` decides whether an opening counts. A pilot is open at the database time, the viewer and the card's author are different members of it, and the card is `published`. Two places use it.
+
+- **Card detail** gains `count_view`. It is true when the condition holds and no opening is stored yet. An archived card, a non-member and every request outside a pilot get false. A closed card has no detail at all.
+- **`PUT /api/me/pilot/views/{card_id}`** checks the condition again and writes with one `INSERT … SELECT … ON CONFLICT DO NOTHING`. If that adds no row, a second statement looks for this member's stored opening in the open pilot. A new or stored opening returns 200 with `{"is_viewed": true}`, even if the card was archived or closed in the meantime, and the first time never changes. Every other valid ID returns 404. An ID that is not a number returns 422 with the field `card_id`. Session, Origin and CSRF checks come from the existing `Actor` dependency.
+
+The condition and `first_viewed_at` use the same `now()`, so no opening can carry a time outside the pilot. The write does not lock the card itself. Its foreign key check may wait briefly for an archive or closure, but never for a trial. If the card is archived at the same moment, the statement either saw it published, which is a valid opening, or returns 404.
+
+A member can infer from these answers whether a card's author is in the pilot. This is an accepted cost. No response shows another person's openings.
+
+`trials.py` does not change. Submitting a trial already requires a published card and stores the server time.
+
+### Browser behavior
+
+**New** `lib/pilot.ts` exports `usePilotView(card)`, called by `AvailableDetail` in [CardDetail.tsx](frontend/components/cards/CardDetail.tsx). The dialog and the full page share that component. The hook accepts a card that has not loaded yet, because it must run before the component's early return.
+
+- One opening is one mount of `AvailableDetail` for one card. A ref marks it as sent, so a later read of the same detail does not send again.
+- With `count_view` true and `document.visibilityState` equal to `visible`, it sends one `PUT`. In a hidden tab it waits until the tab becomes visible. Leaving the card removes only this listener. A request already sent may finish.
+- After a network error or a 5xx it tries once more, immediately. After that it stops. The next opening reads `count_view` again and repairs the gap.
+- Errors stay silent. A 404 here does not remove the card, because the shared cleanup in `lib/queries.ts` is not called. A 401 ends the session, as on every other request.
+
+The invitation screen adds: “Pilot boyunca hangi kartları ilk ne zaman açtığın, fikri değerlendirmek için kaydedilir.”
+
+### Operator commands
+
+**New** `app/pilot.py` follows [reviewers.py](backend/app/reviewers.py).
+
+```sh
+python -m app.pilot start --exclude 1 7
+python -m app.pilot start --exclude 1 7 --confirm 3f9a1c2b
+python -m app.pilot report
+```
+
+Without `--confirm`, `start` prints the ID, role and escaped name of everyone who would become a member, the total and a short code. It writes nothing. The code is the first eight hexadecimal digits of the SHA-256 of the sorted member IDs. With `--confirm` the command writes only if the code still matches the members being saved. A mistyped exclusion or a person who joined after the preview therefore stops the start, even when the total is the same. It also refuses an unknown excluded ID and a second open pilot.
+
+The command first locks `pilots` with `SHARE ROW EXCLUSIVE`, which does not block readers, and then takes `starts_at` from `clock_timestamp()`. The start time and members are saved in one commit. Roles are visible in the preview, so the operator decides whether reviewers take part.
+
+`report` covers the latest pilot. Without one it exits with an error.
+
+### Report rules
+
+| Value | Rule |
+|---|---|
+| Valid trial | Author and trier are different members, and the trial time is inside the pilot. The current card status is not checked. |
+| Active users | Different users with an opening |
+| Triers | Different active users with a valid trial |
+| Tried cards | Different cards in those triers' valid trials |
+| Conversion | 100 × triers / active users. Not calculated when there are no active users. |
+| Missing openings | Valid trials whose user has no opening of that card, listed as user and card IDs |
+
+A lost opening can lower active users, triers and tried cards but never raise them. Conversion can become too high or too low. The report can only find a lost opening when a valid trial exists. If a member only read cards and every request failed, nothing shows it, so the output calls active users a minimum. Before accepting a narrow miss, check the API access log for failed `PUT /api/me/pilot/views` requests.
+
+The report reads trials before openings, so an opening saved during the report cannot look missing.
+
+The report prints one state. “Ara sonuç” means the pilot is still open. “Kesinleşmedi” means it ended with missing openings, and “Kesin” that it ended without any. The three targets and whether each is met appear in every state.
+
+A gap can also appear without any failure. Someone may open a card just before the start and send the trial just after it. Reopening the card during the pilot repairs it. After the end no gap can be repaired.
+
+### 4D Rollout and rollback
+
+Deploy `0005` first, then the API and web app. Before a pilot starts, `count_view` is always false. To roll back, return to the 4C application and keep the new tables. During an open pilot, openings made on the old version are lost, and the report shows them only where a trial followed. Avoid a rollback in those 14 days, and record it with the result if one is needed.
+
+## 4D Alternatives Considered
+
+### Send a request for every opening and let the server ignore the rest
+
+Rejected by author: It needs no new detail field, but every opening outside a pilot, by a non-member or of an own card would cost a useless write request.
+
+### Record openings while answering the detail request
+
+Rejected by author: It needs no extra request, but it counts background tabs and prefetching, which SPEC excludes.
+
+### Let the trial store a missing opening
+
+Rejected by author: The report would never show a gap, which also hides a broken measurement. SPEC asks to investigate gaps before the result is final.
+
+### Show the counts in the app
+
+Rejected by author: One person needs them, and a screen adds a permission surface for data about individual behavior.
+
+## 4D Detailed Implementation
+
+Each step starts with a failing test and ends in its own local commit.
+
+1. **Store pilots and openings.** Change `app/models.py`, `app/schemas.py`, `app/routers/cards.py` and `app/main.py`, including `VALIDATION_FIELDS` for the new route. Add **new** `migrations/versions/0005_pilot.py`, `app/services/pilot.py` and `app/routers/pilot.py`. Add **new** `tests/test_pilot.py` for each excluded case, 401, 403, 404, 422, a repeat, a repeat after archiving and two simultaneous requests. Route tests place `starts_at` clearly before, inside or after the pilot. Exact boundaries call the service inside one transaction, where `now()` does not change. Extend `tests/test_migrations.py` for an empty database, an upgrade from `0004` with rows, the composite keys and the refused downgrade.
+2. **Start and report.** Add **new** `app/pilot.py` and the report in `app/services/pilot.py`. Extend `tests/test_pilot.py` with stored fixed times for the thresholds and boundaries. The start test checks the saved members and that `starts_at` lies between two database times. Also cover a different list of the same size, a person who joins after the preview, all three states, conversion with and without active users, and the list of missing openings.
+3. **Record from the browser.** Add **new** `lib/pilot.ts` and change `components/cards/CardDetail.tsx`, `components/auth/InviteGate.tsx`, `lib/api.ts`, `lib/types.ts` and `tests/fixtures/demo.ts`. Add **new** `tests/pilot.test.tsx` for a visible and a hidden tab, one request per opening in Strict Mode and after a new read of the detail, one retry, leaving during the retry, a silent failure and a 404 that keeps the card.
+4. **Check in Chromium.** Extend `backend/tests/seed.py` with `--pilot-member`, which works only in the isolated stack. It locks `pilots`, opens a pilot if none is open, adds the authors of all published cards and one new guest as members, and commits this together with the invitation. Parallel workers then share one pilot. Extend `e2e/accounts.ts`. Add **new** `e2e/pilot-views.spec.ts` for the list, the first opening, reopening, a hidden tab, and a trial shared while the `PUT` fails and while it never answers. An init script overrides `document.visibilityState` for the hidden tab. Add **new** `e2e/network.spec.ts` for the 5 and 7 request flows of a member. The second flow loads both extra pages in **Tümü** before choosing Food, because Food has only one extra page in the sample data. Count `/api/` requests except photo addresses.
+
+   Both specs share trials only on “Zeytinli erişte salatası”, which no other spec uses, because `trials.spec.ts` and `journey.spec.ts` count or order the trials of their cards. Accounts in other specs are not members, so their requests do not change.
+5. **Verify and document.** Run every check in [CI](.github/workflows/ci.yml), with Chromium alone and two workers locally. Update `README.md` with the commands, the notice to earlier accounts, the access log check, rollout and rollback. Align `SECURITY.md`, `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md`, `docs/TESTING.md`, `docs/PLAN.md` and `docs/STATUS.md`.
+
+### 4D existing tests that must change
+
+In `test_migrations.py`, a downgrade from the latest revision now stops at `0005`, so two assertions expect its message instead of the one from `0004`. A separate case upgrades only to `0004` and still expects the original message. No other assertion changes. The new field in `frontend/tests/fixtures/demo.ts` is data, and its new method is a stub.
+
+### 4D acceptance evidence
+
+| Goal | Evidence required before 4D is complete |
+|---|---|
+| 1 | A confirmed start stores exactly the previewed members and one start time. The preview writes nothing. A different list of the same size, a member who joined later, an unknown ID and a second open pilot are refused. |
+| 2 | API tests for every excluded case, a repeat after archiving and two simultaneous requests, plus component and browser tests for a hidden tab and reopening. |
+| 3 | With fixed times, 30, 10 and 5 pass together, and 29, 9 and 4 each fail alone. Ten people trying one card fail. The exact start counts. The exact end and one microsecond before the start do not. Later archive or closure changes nothing. Each report state, the missing openings and conversion with and without active users are tested. |
+| 4 | In Chromium a card is read and a trial is shared while every opening request fails, and again while it never answers. |
+| 5 | A member's recorded browser requests are exactly 5 including one opening, and 7 with two extra pages. |
 
 *Drafted with EGM*

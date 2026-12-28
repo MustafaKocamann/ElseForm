@@ -6,7 +6,7 @@ Algoritmayı gereksinimlere göre seç. Sağlam, bakımı ve genişletilmesi kol
 
 - Mevcut testleri incele. Eksik kontroller için aynı kuralları izleyen yeni birim testleri yaz.
 - Değişen davranışı en dar uygun testle doğrula. Her hata düzeltmesinde hatayı önce yeniden üret, ardından regresyon testiyle kapat.
-- Mevcut testleri değiştirme, kaldırma, atlama veya zayıflatma. Gereksinimler çelişkili ya da uygulanamazsa veya bir test hatalıysa geçici çözüm üretmeden sorunu gerekçesiyle kullanıcıya bildir.
+- Mevcut testleri değiştirme, kaldırma, atlama veya zayıflatma. Onaylı planda adı ve yeni beklentisi yazılı testler hariçtir, onlarda yalnız planda yazan değişikliği yap. Gereksinimler çelişkili ya da uygulanamazsa veya bir test hatalıysa geçici çözüm üretmeden sorunu gerekçesiyle kullanıcıya bildir.
 
 ## Hangi test ne zaman çalışır?
 

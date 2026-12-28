@@ -116,4 +116,4 @@ Yerel web geliştirmesi için kökte `docker compose stop web` çalıştırıp `
 
 [GitHub Actions](.github/workflows/ci.yml) her PR'da Gitleaks çalıştırır. [Yol seçimi](.github/ci.py) paket kontrollerini ve Compose, Alembic, Playwright ve Trivy işini belirler. API kodu değişirse iki paket de doğrulanır. Trivy, API ve web imajlarında yüksek veya kritik önem dereceli bulgu saptarsa iş başarısız olur. [Dependabot](.github/dependabot.yml) haftalık kontrol için yapılandırılmıştır.
 
-Depo kökünde `python -m unittest discover -s .github` ile iş seçimini ve sonuç kontrolünü sınayın. **CI result** beklenen bir iş eksikse, atlanırsa veya başarısız olursa hata verir. Birleştirmeyi engellemesi için bu kontrolün GitHub dal kuralında zorunlu olması gerekir.
+Depo kökünde `python -m unittest discover -s .github` ile iş seçimini ve sonuç kontrolünü, `node --test .claude/hooks/hooks.test.mjs` ile ajan hook’larını sınayın. CI ikisini de her PR’da çalıştırır. **CI result** beklenen bir iş eksikse, atlanırsa veya başarısız olursa hata verir. Birleştirmeyi engellemesi için bu kontrolün GitHub dal kuralında zorunlu olması gerekir.

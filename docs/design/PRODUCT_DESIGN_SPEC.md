@@ -4,7 +4,7 @@
 
 **Deneme Defteri.** Bir katılımcı akışta bir fikir görür, uygulamak için gerekenleri öğrenir ve daha sonra aynı kartta ne olduğunu anlatır. Fotoğraf fikri tanıtır. Kartın asıl değeri, tarifin hemen altında biriken farklı deneyimlerden gelir.
 
-[Ürün niyeti](../INTENT.md) hedefi, [SPEC v0.3](../SPEC.md) R1–R8 ürün davranışını, [istemci v0.7](../client/client_architecture_spec.md) gezinti ve istek sınırlarını, [veri v0.6](../data/architecture_spec.md) kayıtların anlamını, [TECH_STACK v1.0](../TECH_STACK.md) araçları belirler. [DESIGN.md](../../DESIGN.md) onaylı görsel değerleri ve bileşen kurallarını tanımlar. K9–K10 hedefleri uygulamada doğrulanacak. Rotalar örnek adlardır. Onay, yeni bir API veya veri alanı tanımlamaz.
+[Ürün niyeti](../INTENT.md) hedefi, [SPEC v0.3](../SPEC.md) R1–R8 ürün davranışını, [istemci v0.7](../client/client_architecture_spec.md) gezinti ve istek sınırlarını, [veri v0.6](../data/architecture_spec.md) kayıtların anlamını, [TECH_STACK v1.0](../TECH_STACK.md) araçları belirler. [DESIGN.md](../../DESIGN.md) onaylı görsel değerleri ve bileşen kurallarını tanımlar. K9–K10 hedefleri uygulamada doğrulanacak. Onay, yeni bir API veya veri alanı tanımlamaz.
 
 ## A · Ürün tasarımı
 
@@ -128,9 +128,9 @@ Bu örnekte ikinci not ilkinden daha olumlu olsa da aynı ağırlıkta görünü
 
 **Paylaş** [tek sütunlu form](../../DESIGN.md#layout) kullanır. Kategori → başlık → tek fotoğraf → “Neyi farklı yaptın?” → “Neye ihtiyacın var?” (isteğe bağlı) → “Nasıl yaptın?” → tahmini dakika (isteğe bağlı) → “İncelemeye gönder”. Örnek “Kaset kutusunu telefon standına çevirdim.” Malzeme boşsa gerekenleri adımlarda belirtmeyi hatırlat.
 
-[SPEC §2](../SPEC.md) uyarınca başlık 1–80, farklılık 1–240, malzeme en çok 300, adımlar 1–800, deneme notu 1–500 karakter olmalı. Bu sınırları API ile eşleştir. Süre için pozitif tam sayı, fotoğraf için en fazla 5 MB boyutunda tek JPEG/PNG/WebP öneriliyor. Zorunlu metni kırpıp denetle. Gönderimle hataları göster, ilk hatalı alana git. Dosya hatasında metinler korunur. Kartta yeni fotoğraf gerekir, denemede kaldırıp devam edilebilir.
+[SPEC §2](../SPEC.md) uyarınca başlık 1–80, farklılık 1–240, malzeme en çok 300, adımlar 1–800, deneme notu 1–500 karakter olmalı. Bu sınırları API ile eşleştir. Süre pozitif tam sayıdır. Fotoğraf, [4B kararındaki](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) sınırlara uyan tek bir JPEG, PNG veya WebP dosyasıdır. Zorunlu metni kırpıp denetle. Gönderimle hataları göster, ilk hatalı alana git. Dosya hatasında metinler korunur. Kartta yeni fotoğraf gerekir, denemede kaldırıp devam edilebilir.
 
-**Taslak** aynı hesap, sekme ve oturumda tek kart içindir. Önerilen `sessionStorage` yalnız doğrulanmış oturumda metin, kategori ve süreyi geri verir. Fotoğraf bellektedir. Yenilemede “Metnin geri geldi. Fotoğrafı yeniden seç.” Depolama yoksa yalnız bellekte tut ve yenileme riskini bildir. Başarı, açık vazgeçme, hesap değişimi ve oturum sonunda temizle. Deneme notu için kalıcı taslak veya kurtarma sözü verme.
+**Taslak** aynı hesap, sekme ve oturumda tek kart içindir. `sessionStorage` yalnız doğrulanmış oturumda metin, kategori ve süreyi geri verir. Fotoğraf bellektedir. Yenilemede “Metnin geri geldi. Fotoğrafı yeniden seç.” Depolama yoksa yalnız bellekte tut ve yenileme riskini bildir. Başarı, açık vazgeçme, hesap değişimi ve oturum sonunda temizle. Deneme notu için kalıcı taslak veya kurtarma sözü verme.
 
 | Durum | Yazarın gördüğü | Diğer roller ve geçiş |
 |---|---|---|
@@ -160,7 +160,7 @@ Tarayıcı aynı origin üzerindeki `/api` yolunu kullanır. Kimlik, yetki ve do
 
 Next.js App Router ilk HTML’yi ve aynı sonuçla TanStack Query önbelleğini hazırlar. React etkileşimini gerekli kontrollerle sınırla. Filtre URL’de, form React Hook Form ve Zod ile yerelde, sunucu verisi oturuma ayrılmış sorgularda kalır. İş kurallarını istemcide ikinci kez tanımlama. Alan sınırlarını ve izinleri FastAPI sözleşmesiyle doğrula.
 
-Tema değerlerini tek bir anlamsal CSS değişkeni kümesinden Tailwind’e bağla. Paylaşılan CardPreview, CardDetail ve TrialForm için ekran veya tema başına kopya üretme. shadcn/ui ve Radix UI içinden gereken kontrol ve diyalog davranışlarını al. Basit geçişlerde CSS yeterli. Motion for React yalnız gerekli olduğunda kullanılabilir. Yeni global durum katmanı, tasarım sistemi paketi veya sürekli izleme servisi gerekmez.
+Tema değerlerini tek bir anlamsal CSS değişkeni kümesinden Tailwind’e bağla. Paylaşılan CardPreview, CardDetail ve TrialForm için ekran veya tema başına kopya üretme. Gereken kontrol ve diyalog davranışlarını Radix UI’dan, gerekirse shadcn/ui’dan al. Basit geçişlerde CSS yeterli. Motion for React yalnız gerekli olduğunda kullanılabilir. Yeni global durum katmanı, tasarım sistemi paketi veya sürekli izleme servisi gerekmez.
 
 Kural değiştiğinde ilgili belirteci, kullanan bileşenin iki temasını ve aşağıdaki kabul satırını birlikte gözden geçir. R1–R8 değişikliği ürün kararına, ağ ve yaşam döngüsü değişikliği ilgili mimari belgeye geri gider. Sistem değerlerini yalnız [DESIGN.md](../../DESIGN.md) içinde güncelle.
 
@@ -196,9 +196,9 @@ Bu satırlar uygulama için test hedefidir. [Test politikası](../TESTING.md) ve
 
 | Konu | İzlenen yol | Karar veya doğrulama |
 |---|---|---|
-| Deneme fotoğrafı | INTENT’teki önceki açık soru SPEC R2 ve veri §2 ile çözüldü. Denemede isteğe bağlı, kartta zorunlu. | INTENT eşitlendi. Metin sınırları ve sayfalama adetleri onaylandı. Fotoğraf sınırları Faz 4B öncesinde kesinleşir. |
-| Görsel referanslar | [Format belgesi](design-spec.md) dosya yapısını, [DESIGN.md](../../DESIGN.md) onaylı Deneme Defteri kimliğini tanımlar. | Font dosyaları ve cihaz performansı doğrulanmadı. |
+| Deneme fotoğrafı | INTENT’teki önceki açık soru SPEC R2 ve veri §2 ile çözüldü. Denemede isteğe bağlı, kartta zorunlu. | INTENT eşitlendi. Metin sınırları ve sayfalama adetleri onaylandı. Fotoğraf sınırları [4B’de kesinleşti](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin). |
+| Görsel referanslar | [Format belgesi](design-spec.md) dosya yapısını, [DESIGN.md](../../DESIGN.md) onaylı Deneme Defteri kimliğini tanımlar. | Font dosyaları Faz 2’de doğrulandı. Cihaz performansı doğrulanmadı. |
 | Dil ve gezinti | Türkçe arayüz, mevcut Food ve Life Hacks etiketleri. SPEC’teki “Kaydettiklerim” ve istemcideki “Kaydedilenler” aynı özel listedir. | Arayüzde “Kaydedilenler” kullanılır. Bu listeden açılan kart da diyalogda gösterilir. |
-| Fotoğrafa özgü bilgi | Veri sözleşmesinde ayrı alternatif metin alanı yok. Kart açıklaması veya deneme notu her görseli kendiliğinden karşılamaz. | [4B kararı](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar eşdeğerin eksik olduğunu bildirirse boş olmayan, en fazla 350 karakterlik alternatif metin zorunludur. Form ve API 4B.1 sonrasına aittir. Eşdeğer sağlanmadan ilgili içerik için AA beyanı yapılamaz. |
+| Fotoğrafa özgü bilgi | Kart açıklaması veya deneme notu her görseli kendiliğinden karşılamaz. Kart ve denemede ayrı alternatif metin alanı var. | [4B kararı](../PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar eşdeğerin eksik olduğunu bildirirse boş olmayan, en fazla 350 karakterlik alternatif metin zorunludur. Form ve API bunu uygular. Eşdeğer sağlanmadan ilgili içerik için AA beyanı yapılamaz. |
 | Arşiv ve güvenlik | Geçmişi kimin okuyacağını istemci belirlemez. Okuma, saklama ve kapatma yolu [4C’de kararlaştırıldı](../PLAN.md#4c-author-decisions) ve uygulandı. | Pilot öncesi inceleme sorumlusu ve yedeği, denemeleri bildirme kanalı ve kalıcı silme yöntemi netleşmeli. |
 | Pilot ve kalite | Hedef segment dağılımı, deneme motivasyonu ve gerçek cihaz sonuçları bilinmiyor. | K9–K10 bütçelerini ilk uygulamada sınayıp gözden geçir. Yeni analitik, izleme SDK’sı veya Lighthouse CI kurma. |

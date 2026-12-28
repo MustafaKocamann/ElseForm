@@ -1,19 +1,48 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · Ajan yapılandırması ve belgeler sadeleşti**
+
+Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, belgelerdeki eski bilgiler koda göre düzeltildi. Uygulama kodu ve gereksinimler değişmedi.
+
+- **Kararlar** · Proje sahibi bu projede superpowers’ı ve kullanılmayan skill’leri kapattı, EGM’yi açtı, onaysız yapılmaması gereken işlemler için hook istedi. Push kuralı aynı kaldı.
+- **Hook’lar** · Push, paket yayını ve Git hook’larını atlamak reddediliyor. PR, sürüm, geçmişi yeniden yazma, veri ve toplu dosya silme onay istiyor. `.env` dosyalarına yazılamıyor. Oturum sonunda, commit edilmemiş değişikliği olan tarafta lint ve tip kontrolü çalışıyor. Hook’lar komut metnini okur, bilerek dolanmayı engellemez.
+- **Ajanlar** · `reviewer` kod farkını, `ui-check` çalışan ekranları istenince inceliyor.
+- **Belgeler** · Uygulanmış kararlar artık öneri olarak anlatılmıyor. PLAN içinde yinelenen komutlar README’ye bağlandı.
+- **Doğrulama** · Hook testleri 7/7, uv kilidi, Ruff, ty, ESLint, Prettier, CI birim testleri 5/5 geçti. Belge bağlantılarında yeni kırık yok. Bağımsız inceleme yüksek önemde bulgu vermedi, geçerli bulgular düzeltildi. pytest, Vitest, derleme ve Playwright çalıştırılmadı.
+- **Yollar** · [.claude/](../.claude/settings.json), [AGENTS](../AGENTS.md), [PLAN](PLAN.md), [TECH_STACK](TECH_STACK.md).
+- **Etki** · Dokümantasyon ve test kuralları `Impact Resolved`. Veri modeli, API, ajan ve hafıza, ürün güvenliği ve PoC kapsamı `No Impact`.
+- **Sonradan onaylananlar** · Davranışı değiştirmeyen düzeltmeler High akışından çıktı. Onaylı planda adı geçen testler değiştirilebilir. claude-mem bu projede kapandı. shadcn/ui ve Motion isteğe bağlı olarak işaretlendi. CI hook testlerini her PR’da çalıştıracak, Linux koşusu ilk PR’da görülecek.
+- **Sırada** · Dalın birleştirilmesi proje sahibinde. Ardından 4D 1. adım. 4D bitince `design_draft.md` arşivlenecek.
+
+**28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
+
+4D pilotun başlangıcını, üyelerini ve kartların ilk açılışını kaydedecek, sayımı sunucu komutuyla raporlayacak. Uygulama kodu yazılmadı.
+
+- **Kararlar** · Davet ekranı ilk açılışların kaydedildiğini tek cümleyle söyleyecek. Pilotu yalnız işletmen başlatır ve raporu yalnız o okur. Eksik görüntüleme kaydı tamamlanmaz, raporda listelenir.
+- **Sonuçlar** · SPEC §5 gereği üye listesi başlangıçta sabitlenir, sonradan katılan ve üye olmayan yazarın kartı sayılmaz. Pilot, 30’dan belirgin biçimde fazla kişi katıldıktan sonra başlatılmalı.
+- **Goldfish** · Üç bağımsız inceleyici engelleyici sorun bulmadı. 29 bulgu 14 düzeltmeye indi ve hepsi plana işlendi. En önemlisi, başlatma onayı artık toplam sayıyı değil üye listesinin kendisini doğruluyor. Ayrıntı [raporda](reviews/4d/goldfish_review_report.md).
+- **Bilinen sınır** · Açılış kaydı kaybolan ve deneme de göndermeyen kişi raporda görünmez. Rapor aktif kullanıcı sayısını en az değer olarak sunacak.
+- **Doğrulama** · Belge bağlantıları ve iki metnin eşliği kontrol edildi. Uygulama testi çalıştırılmadı.
+- **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](../design_draft.md#4d--pilot-measurement).
+- **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, istemci, güvenlik ve testler için uygulama bekliyor, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Onay** · Kullanıcı güncel plana son uygulama onayını verdi.
+- **Sırada** · 1. adım (tablolar ve kayıt rotası).
+
 **27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
-4C’nin kodu ve belgeleri tamamlandı. Ekran okuyucu kontrolü geçti. Chromium paketinin tamamı bu adımda tek koşuda geçmedi, bunu PR’daki CI gösterecek.
+4C’nin kodu ve belgeleri tamamlandı. Ekran okuyucu kontrolü geçti. PR #25’in CI’ı tamamen geçti, Chromium paketi tek koşuda 78/78 oldu. 4C `main`’e birleşti.
 
 - **Bulunan hata** · Düzeltmenin ilk gönderimi kaydolup yanıtı kaybolur, sonraki deneme 403, 413 veya 422 alırsa formdan çıkınca Kartlarım eski “Reddedildi” satırını gösteriyordu. Kod incelemesi buldu, üç testle yeniden üretildi. Belirsizlik işaretini erken silen iki satır kaldırıldı (`85d83c0`). Artık başarısız her gönderimden sonra formdan çıkınca liste bir kez daha okunuyor.
 - **Geçen kontroller** · pytest 120/120 (Linux fotoğraf testi dahil), Vitest 191/191, ESLint, Prettier, tsc, Ruff, Windows ve Linux ty, uv kilidi, CI birim testleri 5/5, `npm audit`, iki imajın derlemesi ve boş veritabanında `0004` geçişi. Gitleaks 47 commit’te sızıntı, Trivy iki imajda HIGH veya CRITICAL bulgu görmedi.
-- **Chromium** · Dört tam koşunun hiçbiri 78/78 olmadı. Son kodla sıfırlanmış ortamda 70 test geçti, `responsive.spec.ts` içindeki bir kuyruk senaryosu 30 saniyeyi aştı, ona bağlı 7 yayın senaryosu çalışmadı. Bu 8 senaryo ardından ayrı çalıştırılınca geçti. Böylece 78 senaryonun hepsi son kodla en az bir kez geçti, ama tek koşuda değil.
-- **Süre aşımları** · Her koşuda başka testler kaldı. Kodu değişmeyen bir oturum testi 4,4 ile 28,8 saniye arasında oynadı. 7,4 GB belleğin yaklaşık 0,8 GB’ı boştu, sunucu günlüğünde hata yoktu. En olası neden bellek darlığı, kesin kanıtı CI koşusu verecek. Süre sınırı değiştirilmedi.
+- **Chromium** · [CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/52146552512) iki işçiyle 1,6 dakikada tek koşuda 78/78 geçti. Yereldeki dört tam koşunun hiçbiri 78/78 olmamıştı. Son kodla sıfırlanmış ortamda 70 test geçti, `responsive.spec.ts` içindeki bir kuyruk senaryosu 30 saniyeyi aştı, ona bağlı 7 yayın senaryosu çalışmadı. Bu 8 senaryo ardından ayrı çalıştırılınca geçti. Böylece 78 senaryonun hepsi son kodla en az bir kez geçti, ama tek koşuda değil.
+- **Süre aşımları** · Her koşuda başka testler kaldı. Kodu değişmeyen bir oturum testi 4,4 ile 28,8 saniye arasında oynadı. 7,4 GB belleğin yaklaşık 0,8 GB’ı boştu, sunucu günlüğünde hata yoktu. Aynı testler CI’da sorunsuz geçti. En olası neden yereldeki bellek darlığı, ayrıca ölçülmedi. Süre sınırı değiştirilmedi.
 - **Test hızı** · `openInQueue` bekleyen kartları tek tek tarayıcı isteğiyle atlıyordu. Artık sayfa içinde atlıyor. 72 bekleyen kartla ana senaryo 17,5 saniyeden 11 saniyeye indi. Kontroller aynı kaldı. README 8 GB bellekte iki işçi öneriyor.
 - **Pillow** · 13.0.0 hâlâ son sürüm ve GHSA-rr9w-vmjp-9cg9 için düzeltme yok. Açık yalnız `ImageMath` bölme ve mod işlemlerinde ve özel hazırlanmış TIFF ile tetikleniyor. ElseForm `ImageMath` kullanmıyor ve yalnız JPEG, PNG ve WebP kabul ediyor. Proje sahibi yalnız bu bulgu için istisnayı onayladı. CI `--ignore-until-fixed` kullanıyor, düzeltme çıkınca denetim yeniden başarısız olur. Kayıt [güvenlik politikasında](../SECURITY.md#i̇stisnalar).
 - **Belgeler** · README inceleyen komutlarını, yayına almayı ve geri dönüşü anlatıyor. SPEC, veri, istemci, tasarım, güvenlik ve plan belgeleri bitmiş koda göre eşitlendi. GA-09 kanıtı tamamlandı.
 - **Ekran okuyucu** · Kullanıcı kuyruğu, kapalı onay düğmesini, ret gerekçesini iki hesapla, arşiv ve kapatma diyaloglarını denedi, hepsi geçti. Sürümler ve duyulan metin bildirilmedi. Sonuçlar [TESTING](TESTING.md#i̇nceleme-ve-arşiv--4c) içinde.
-- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`. Chromium’un tek koşuda geçmesi `Not Verified`.
-- **Sırada** · Push ve PR’da CI. Kalıcı veritabanı değişmedi, push yapılmadı.
+- **Etki** · Dokümantasyon, istemci, güvenlik ve testler `Impact Resolved`. Veri modeli, API, ajan ve hafıza, PoC kapsamı `No Impact`.
+- **Paketler** · Birleşmeden sonra beş Dependabot güncellemesi de (PR #20–#24) `main`’e girdi. Son PR’ın [CI koşusu](https://github.com/MustafaKocamann/ElseForm/actions/runs/52148597421) beşini birlikte sınadı, Vitest 191/191 ve Chromium 78/78 geçti. `jsdom` 31, Node 24.15 veya üstünü istiyor.
+- **Sırada** · 4D planı. Kalıcı veritabanı değişmedi.
 
 **27 Aralık 2026 · 4C · 6/7 · İnceleme ekranı, kapatma ve arşiv görünümü**
 

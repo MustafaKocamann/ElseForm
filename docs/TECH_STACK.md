@@ -37,7 +37,7 @@ flowchart TD
 | Alan | Seçilen araçlar | Kullanım sınırı |
 |---|---|---|
 | Web | Next.js App Router, React, TypeScript, Node.js, npm | İlk sayfa sunucuda, etkileşimler gerekli istemci bileşenlerinde. |
-| Arayüz | Tailwind CSS, shadcn/ui, Radix UI, Motion for React | Gerekli bileşenleri ekle. Overlay için odak yönetimini ve azaltılmış hareket tercihini koru. |
+| Arayüz | Tailwind CSS, Radix UI. Gerekirse shadcn/ui, Motion for React | Son ikisi kurulu değil, yalnız gereken bileşeni ekle. Overlay için odak yönetimini ve azaltılmış hareket tercihini koru. |
 | Durum ve form | TanStack Query, React Hook Form, Zod | Sunucu verisi sorgu önbelleğinde, filtre URL’de, form durumu yerelde. Redux veya Zustand başlangıçta yok. |
 | API | Python, uv, FastAPI, Pydantic, Uvicorn | Tek backend içinde davet, kart, deneme, kayıt ve moderasyon modülleri. |
 | Veri | PostgreSQL, SQLAlchemy, Psycopg 3, Alembic | İşlem sınırları uygulama servislerinde. Şema değişiklikleri gözden geçirilmiş migration ile yapılır. |
@@ -47,12 +47,12 @@ flowchart TD
 
 ### Oturum ve erişim
 
-Davet tek kullanımlık ve sürelidir. Kullanıcı kimliği kalıcıdır. Önerilen uygulama FastAPI’nin yönettiği sunucu oturumu ve HttpOnly çerezdir. Pilot ortamında HTTPS ve Secure çerez kullanılır. Durum değiştiren isteklerde CSRF koruması uygulanır. İstemciden gelen kullanıcı kimliği yetki kanıtı sayılmaz. Auth.js ile ikinci bir oturum sistemi kurulmaz. Google ile giriş ileride değerlendirilebilir.
+Davet tek kullanımlık ve sürelidir. Kullanıcı kimliği kalıcıdır. FastAPI sunucu oturumunu yönetir ve HttpOnly çerez kullanır. Pilot ortamında HTTPS ve Secure çerez kullanılır. Durum değiştiren isteklerde CSRF koruması uygulanır. İstemciden gelen kullanıcı kimliği yetki kanıtı sayılmaz. Auth.js ile ikinci bir oturum sistemi kurulmaz. Google ile giriş ileride değerlendirilebilir.
 
 ### Bağımlılık ve sürüm politikası
 
-- Önerilen dizinler `backend/` ve `frontend/`. Python için `pyproject.toml` ve `uv.lock`, web için `package.json` ve `package-lock.json` esas alınır.
-- Başlangıçta desteklenen uyumlu Python, Node.js ve PostgreSQL sürümlerini seç. Runtime sürümlerini yerel ortam ve CI’da eşleştir. Lock dosyalarını repoya dahil et.
+- Dizinler `backend/` ve `frontend/`. Python için `pyproject.toml` ve `uv.lock`, web için `package.json` ve `package-lock.json` esas alınır.
+- Desteklenen ve birbiriyle uyumlu Python, Node.js ve PostgreSQL sürümlerini kullan. Runtime sürümlerini yerel ortam ve CI’da eşleştir. Lock dosyalarını repoda tut.
 - Yeni bağımlılık için çözdüğü problemi ve mevcut araçların neden yetmediğini belirt. Geliştirme bağımlılıklarını çalışma ortamından ayır.
 
 ## 4. Risk bazlı kalite kontrolleri
@@ -71,7 +71,7 @@ Davet tek kullanımlık ve sürelidir. Kullanıcı kimliği kalıcıdır. Öneri
 
 **Pull request** — GitHub Actions değişen yolları belirler. İlgili lint, format, tip, test ve build işlerini çalıştırır. API değişikliğinde iki tarafın sözleşmesini, migration değişikliğinde PostgreSQL’i, kritik akış değişikliğinde E2E’yi doğrular. Sır taraması her PR’da çalışır. Zorunlu sonuç işi beklenen bir kontrol başarısız veya eksikse birleşmeyi engellemelidir. Bunun için repo kuralı ayrıca yapılandırılır.
 
-**Pilot öncesi** — Kritik akışların tamamını, yetki sınırlarını, migration ve geri yükleme prosedürünü doğrula. Testler çalışmadan başarı beyan etme. Şu anda çalıştırılabilir proje scriptleri ve CI kurulumu bu belgenin kapsamı dışındadır.
+**Pilot öncesi** — Kritik akışların tamamını, yetki sınırlarını, migration ve geri yükleme prosedürünü doğrula. Testler çalışmadan başarı beyan etme. Çalıştırılabilir komutlar [README](../README.md), CI tanımı [iş akışı](../.github/workflows/ci.yml) içindedir.
 
 ## 5. Ertelenen kararlar ve geçiş koşulları
 

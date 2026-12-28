@@ -262,7 +262,7 @@ Bileşenlerdeki her `{colors.light.X}` başvurusunu önce `var(--ef-X)` olarak b
 
 ### Tailwind CSS ve shadcn/ui
 
-[TECH_STACK](docs/TECH_STACK.md) paket sürümü sabitlemez. Aşağıdaki adlar [Tailwind tema değişkenleri](https://tailwindcss.com/docs/theme) ve [shadcn/ui renk çiftleri](https://ui.shadcn.com/docs/theming) için eşlemedir. shadcn değişkeni sağdaki `--ef-*` değişkenine başvurur. Tailwind'in CSS tabanlı tema biçiminde bu değişkenleri `@theme inline` ile `--color-*` adlarına bağla. Örneğin `bg-primary text-primary-foreground` her durumda doğru çifti alır.
+[TECH_STACK](docs/TECH_STACK.md) paket sürümü sabitlemez. Aşağıdaki adlar [Tailwind tema değişkenleri](https://tailwindcss.com/docs/theme) ve [shadcn/ui renk çiftleri](https://ui.shadcn.com/docs/theming) için eşlemedir. shadcn/ui kurulu değil, bu eşleme eklenirse geçerlidir. shadcn değişkeni sağdaki `--ef-*` değişkenine başvurur. Tailwind'in CSS tabanlı tema biçiminde bu değişkenleri `@theme inline` ile `--color-*` adlarına bağla. Örneğin `bg-primary text-primary-foreground` her durumda doğru çifti alır.
 
 | shadcn/ui | ElseForm rolü |
 |---|---|
@@ -420,6 +420,6 @@ Next.js ilk HTML ve TanStack Query için aynı sonucu kullanır. Form React Hook
 
 - **Fikirle başla.** İlk kart önüne tur veya tanıtım koyma. Kaydı özel tut. Toplu kayıt sayısı, sohbet, hafıza, kişiselleştirme ve PoC dışı işlemler için yer ayırma.
 - **Görsel anlamı koru.** Yakındaki metin aynı bilgiyi eksiksiz veriyorsa tekrarlanan fotoğrafta `alt=""` kullan. Farklılık, adım veya notta görsele özgü bilgiyi anlatmaya yönlendir. Dosya adı veya “kart fotoğrafı” eşdeğer değildir.
-- **Karar sınırını koru.** [4B fotoğraf politikası](docs/PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar mevcut metni yetersiz bulursa en fazla 350 karakterlik boş olmayan alternatif metin gerekir. 4B.1 form veya API alanı eklemez. Arşiv okuma, saklama ve güvenlik kapatması [4C kararlarını](docs/PLAN.md#4c-author-decisions) izler. Denemeleri bildirme süreci [ürün tasarımı §D4](docs/design/PRODUCT_DESIGN_SPEC.md) kapsamında açıktır. Yeni alan, izin veya API varsayma. Metin sınırları ve sayfalama için [SPEC §2](docs/SPEC.md) geçerlidir. Taslak depolama yöntemi öneridir.
+- **Karar sınırını koru.** [4B fotoğraf politikası](docs/PLAN.md#fotoğraf-politikası-ve-alternatif-metin) uyarınca yazar mevcut metni yetersiz bulursa en fazla 350 karakterlik boş olmayan alternatif metin gerekir. Arşiv okuma, saklama ve güvenlik kapatması [4C kararlarını](docs/PLAN.md#4c-author-decisions) izler. Denemeleri bildirme süreci [ürün tasarımı §D4](docs/design/PRODUCT_DESIGN_SPEC.md) kapsamında açıktır. Yeni alan, izin veya API varsayma. Metin sınırları ve sayfalama için [SPEC §2](docs/SPEC.md) geçerlidir.
 - **İki temayı birlikte sına.** [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) hedefine göre klavye, ekran okuyucu, yüksek kontrast ve azaltılmış hareketi K6–K7 ile kontrol et. 320, 390, 768, 1024, 1440 CSS px ve her eşiğin iki yanında, %200 metin ve 1280 px'te %400 yakınlaştırma ile kayıp veya yatay sayfa taşması olmamalı. Renk hesabı tek başına uygunluk kanıtı sağlamaz.
 - **Kabul ölçütünü izle.** K1–K5 akış ve oturumu, K8 istek bütçesini, K9–K10 hız ve anlaşılabilirliği sınar. Pilot görüntülemesini yalnız uygun detay etkin sekmede gerçekten görünürken kaydet. Ölçüm yanıtı paylaşımı bekletmez.
