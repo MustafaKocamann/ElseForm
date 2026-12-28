@@ -1,4 +1,4 @@
-Status: resolved in the plan, awaiting final implementation approval
+Status: resolved, implementation approved on 2026-12-28
 
 # Goldfish Review Report · 4D
 

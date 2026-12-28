@@ -981,7 +981,7 @@ The [test policy](TESTING.md#test-yazarken) forbids changing tests to make code 
 
 ### 4D · Pilot ölçümleri
 
-**28 Aralık 2026 · High EGM · İnceleme tamamlandı, son uygulama onayı bekleniyor.** Kullanıcı davet ekranındaki bilgilendirme cümlesine karar verdi ve tasarımı onayladı. [Goldfish incelemesinin](reviews/4d/goldfish_review_report.md) R1–R14 düzeltmeleri aşağıdaki metne işlendi. Uygulama başlamadı. Aynı metin [taslakta](../design_draft.md#4d--pilot-measurement) da yer alır.
+**28 Aralık 2026 · High EGM · Uygulama onaylandı.** Kullanıcı davet ekranındaki bilgilendirme cümlesine karar verdi ve tasarımı onayladı. [Goldfish incelemesinin](reviews/4d/goldfish_review_report.md) R1–R14 düzeltmeleri aşağıdaki metne işlendi. Kullanıcı aynı gün son uygulama onayını verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](../design_draft.md#4d--pilot-measurement) da yer alır.
 
 **Bitiş ve test.** Sabit saat ve sentetik verilerle başlangıç dahil, bitiş hariç 14 günü sına. 30 aktif katılımcı, 10 farklı bağımsız deneyen ve 5 farklı kaynak kart birlikte yeterlidir. Her eşiğin bir altını ayrı dene. Test hesapları ve yazarın kendi denemesi bağımsız sayımı artırmamalı. Tekrarlar benzersiz kişiyi, sonraki arşivleme geçmiş sayımı değiştirmemeli. Dönüşüm yalnız raporlanır. Eksik görüntüleme kaydı varsa raporu kesinleştirmeden araştır. Dosyalar ve ek kanıtlar [uygulama adımlarında](#4d-detailed-implementation).
 
@@ -989,7 +989,7 @@ The [test policy](TESTING.md#test-yazarken) forbids changing tests to make code 
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-28
-- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author's final approval comes before any application code.
+- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28.
 
 ##### 4D Overview
 

@@ -1,6 +1,6 @@
 # ElseForm — Proje durumu
 
-**28 Aralık 2026 · 4D · İnceleme tamamlandı, son onay bekleniyor**
+**28 Aralık 2026 · 4D · Plan onaylandı, uygulama sırada**
 
 4D pilotun başlangıcını, üyelerini ve kartların ilk açılışını kaydedecek, sayımı sunucu komutuyla raporlayacak. Uygulama kodu yazılmadı.
 
@@ -11,7 +11,8 @@
 - **Doğrulama** · Belge bağlantıları ve iki metnin eşliği kontrol edildi. Uygulama testi çalıştırılmadı.
 - **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](../design_draft.md#4d--pilot-measurement).
 - **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, istemci, güvenlik ve testler için uygulama bekliyor, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
-- **Sırada** · Kullanıcının son uygulama onayı, ardından 1. adım (tablolar ve kayıt rotası).
+- **Onay** · Kullanıcı güncel plana son uygulama onayını verdi.
+- **Sırada** · 1. adım (tablolar ve kayıt rotası).
 
 **27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
