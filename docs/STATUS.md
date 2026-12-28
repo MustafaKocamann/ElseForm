@@ -1,5 +1,21 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · 4/5 · Açılış kaydı Chromium’da doğrulandı**
+
+Açılış kaydı artık gerçek tarayıcı, sunucu ve veritabanıyla birlikte sınanıyor. Kayıt isteği başarısız olsa da hiç yanıt almasa da kart okunuyor ve deneme paylaşılıyor. Uygulama kodu değişmedi. Gerçek pilotu 5. adım bitmeden ve bu sürüm yayına alınmadan başlatma.
+
+- **Açılış** · Liste kayıt göndermiyor. İlk açılış bir kez saklanıyor, diyalogda ve tam sayfada yeniden açmak yeni istek üretmiyor. Gizli sekme görünür olana kadar bekliyor.
+- **İstek bütçesi** · Pilot üyesinin ana akışı tam 5, iki ek sayfayla 7 veri isteği kullanıyor. Test yalnız sayıyı değil, isteklerin adresini ve sırasını da karşılaştırıyor.
+- **Test hesabı** · `python -m tests.seed --pilot-member` yalnız izole ortamda çalışır. Açık pilot yoksa açar, yayımlanmış kartların yazarlarını ve yeni bir konuğu üye yapar. Paralel iki davet tek pilot oluşturdu.
+- **Doğrulama** · Chromium 84/84, iki işçiyle, yeni kurulmuş ve ısıtılmış ortamda. Yeni 6 test seed seçeneğinden önce kaldı. İstemciye bilerek yerleştirilen 5 hatanın hepsi yakalandı. Koşu sonundaki `app.pilot report`, açılışı engellenen iki denemeyi eksik görüntüleme olarak listeledi. ESLint, Prettier, tip kontrolü, Ruff ve ty geçti.
+- **pytest** · Tam koşuda 160 test geçti, `test_archive.py` içindeki 2 test PostgreSQL bağlantısı zaman aşımına uğradığı için kaldı. O sırada aynı makinede lint ve tip kontrolü de çalışıyordu. Dosya tek başına iki kez 17/17 geçti. 5. adımdaki tam koşuyu başka iş yokken yap.
+- **Bulunan hata, açık** · Yaklaşık 5 saniye boşta kalan bağlantıda gönderilen istek bazen 500 alıyor. Web günlüğü `Failed to proxy … ECONNRESET` yazıyor, API isteği görmüyor. Olası neden, uvicorn’un varsayılan 5 saniyelik bağlantı süresi. Bir deneme gönderiminde ve bir fotoğrafta görüldü. Form notu koruyor ve tekrar denemeye izin veriyor. İlgili ayarlar bu dalda değişmedi. Pilot başlamadan düzeltilmeli.
+- **Nedeni bilinmeyen** · `accessibility.spec.ts` içindeki koyu tema klavye testi bir kez kaldı. Kart kapanınca liste sunucudan yeniden okundu ve odak karta dönmedi. 24 tekrarda ve sonraki iki tam koşuda yinelenmedi. Hesap pilot üyesi değildi.
+- **Yavaş ortam** · Makinede yaklaşık 0,8 GB boş bellek varken API 9–18 saniye yanıt vermediği anlar oldu. Bir tam koşunun ilk testi de ilk davet üretilirken süreyi aştı. Test süreleri değiştirilmedi. Koşudan önce bir davet üretmek ilk gecikmeyi testlerin dışına aldı.
+- **Yollar** · [pilot-views.spec.ts](../frontend/e2e/pilot-views.spec.ts), [network.spec.ts](../frontend/e2e/network.spec.ts), [accounts.ts](../frontend/e2e/accounts.ts), [seed.py](../backend/tests/seed.py). Mevcut testler değişmedi.
+- **Etki** · Tarayıcı testleri `Impact Resolved`. README, gizlilik, test ve sözleşme belgeleri 5. adımda, `Action Required`. Veri modeli, API, ajan ve hafıza, güvenlik, PoC kapsamı `No Impact`.
+- **Sırada** · 5. adım, tüm kontroller ve belgeler. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **28 Aralık 2026 · 4D · 3/5 · Açılışlar tarayıcıdan kaydediliyor**
 
 Pilot üyesi başka bir üyenin kartını görünür sekmede açtığında tarayıcı bunu artık sunucuya bildiriyor. Davet ekranı bu kaydı katılmadan önce söylüyor. Gerçek pilotu 4. ve 5. adım bitmeden ve bu sürüm yayına alınmadan başlatma.

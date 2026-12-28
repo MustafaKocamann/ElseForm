@@ -7,11 +7,14 @@ from pathlib import Path
 from secrets import token_urlsafe
 from uuid import uuid4
 
-from sqlalchemy import select, text
+from sqlalchemy import literal, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth import digest
-from app.models import Card, Invite, Trial, User
+from app.models import Card, Invite, Pilot, PilotMember, Trial, User
+from app.services.pilot import ENDS_AT
+from app.services.reviews import now
 
 
 def issue(db: Session, user_id: int | None = None, days: int = 1) -> str:
@@ -101,6 +104,30 @@ def seed_cards(db: Session):
     db.commit()
 
 
+def pilot_member(db: Session) -> int:
+    """Add every published author and one new guest to a shared open pilot."""
+    # Parallel test workers wait here, so the second one finds the same pilot.
+    db.execute(text("LOCK TABLE pilots IN SHARE ROW EXCLUSIVE MODE"))
+    stamp = now(db)
+    pilot = db.scalar(select(Pilot).where(ENDS_AT > stamp).limit(1))
+    if pilot is None:
+        pilot = Pilot(starts_at=stamp)
+        db.add(pilot)
+    guest = User(name="Pilot üyesi")
+    db.add(guest)
+    db.flush()
+    db.add(PilotMember(pilot_id=pilot.id, user_id=guest.id))
+    authors = select(literal(pilot.id), Card.author_id).where(
+        Card.status == "published"
+    )
+    db.execute(
+        insert(PilotMember)
+        .from_select(["pilot_id", "user_id"], authors.distinct())
+        .on_conflict_do_nothing()
+    )
+    return guest.id
+
+
 if __name__ == "__main__":
     import os
     import sys
@@ -124,5 +151,8 @@ if __name__ == "__main__":
                 db.add(reviewer)
                 db.flush()
                 print(issue(db, reviewer.id))
+            elif target == "--pilot-member":
+                # The invitation commits the pilot and its members with it.
+                print(issue(db, pilot_member(db)))
             else:
                 print(issue(db, int(target)))

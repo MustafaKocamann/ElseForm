@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import type { AuthorCard } from "../lib/types";
 
-type Guest = number | "new" | "expired" | "reviewer";
+type Guest = number | "new" | "expired" | "reviewer" | "pilot-member";
 
 /** Every call starts Python in the container, so ask for all guests at once. */
 export function invitations(...guests: Guest[]) {
