@@ -1,5 +1,15 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · Tasarım onaylandı, inceleme sırada**
+
+4D pilotun başlangıcını, üyelerini ve kartların ilk açılışını kaydedecek, sayımı sunucu komutuyla raporlayacak. Uygulama kodu yazılmadı.
+
+- **Kararlar** · Davet ekranı ilk açılışların kaydedildiğini tek cümleyle söyleyecek. Pilotu yalnız işletmen başlatır ve raporu yalnız o okur. Eksik görüntüleme kaydı tamamlanmaz, raporda listelenir.
+- **Sonuçlar** · SPEC §5 gereği üye listesi başlangıçta sabitlenir, sonradan katılan ve üye olmayan yazarın kartı sayılmaz. Pilot, 30’dan belirgin biçimde fazla kişi katıldıktan sonra başlatılmalı.
+- **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](../design_draft.md#4d--pilot-measurement).
+- **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, istemci, güvenlik ve testler için uygulama bekliyor, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · Bağımsız Goldfish incelemesi, düzeltmeler ve son uygulama onayı.
+
 **27 Aralık 2026 · 4C · 7/7 · Doğrulama ve belgeler**
 
 4C’nin kodu ve belgeleri tamamlandı. Ekran okuyucu kontrolü geçti. PR #25’in CI’ı tamamen geçti, Chromium paketi tek koşuda 78/78 oldu. 4C `main`’e birleşti.
