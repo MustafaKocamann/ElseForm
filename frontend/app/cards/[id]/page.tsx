@@ -25,7 +25,7 @@ export default async function CardPage({
           <Link href="/" className="mb-4 inline-flex min-h-11 items-center">
             Keşfe dön
           </Link>
-          <p>İçerik artık erişilebilir değil</p>
+          <h1>İçerik artık erişilebilir değil</h1>
         </>
       )}
     </AppShell>
