@@ -37,7 +37,7 @@ Yeni geliştirme oturumunda `docs/STATUS.md` başındaki güncel kaydı oku ve d
 | Medium | Plan → `egm-lite` → Uygulama → Test |
 | High | `egm` ile Elephant → Goldfish → Resolve → İnsan onayı → Uygulama → Test |
 
-Mimari kararlar, veri modeli, kimlik doğrulama, yetkilendirme, ajan belleği ve veri izolasyonu daima High kapsamındadır.
+Mimari kararlar, veri modeli, kimlik doğrulama, yetkilendirme, ajan belleği ve veri izolasyonu daima High kapsamındadır. Bu alanlarda davranışı, yetkiyi, veri şemasını ve API sözleşmesini değiştirmeyen düzeltmeler hariçtir. Mevcut testler değiştirilmeden geçmelidir. Emin değilsen High uygula.
 
 Elephant tasarım ve planı hazırlar. Goldfish bağımsız bağlamda inceler. Elephant bulguları kanıt ve gereksinimlerle değerlendirip planı günceller. Kritik bulgular çözülmeden ve güncel plana açık insan onayı alınmadan uygulamaya geçme. Kod incelemesi ve testler ayrıca yapılır.
 
