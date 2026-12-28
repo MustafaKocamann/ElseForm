@@ -10,7 +10,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 
 ## PoC için çalışma sırası
 
-4A davet ve hesap ile 4B.1 özel fotoğraf deposu `main` dalında. Önce birleşik sürümü doğrula. Ardından katılımcının kart göndermesinden başka birinin o kartı deneyip sonucunu paylaşmasına kadar olan akışı tamamla. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+1–5. sıradaki işler tamamlandı ve `main` dalında. Sıradaki iş 4D. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
 
 | Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
 |---|---|---|
@@ -1211,42 +1211,17 @@ PoC’de Next.js istemcisini, modüler FastAPI uygulamasını, PostgreSQL’i ve
 
 ## Doğrulama stratejisi
 
-Aşağıdaki komutlar Faz 1 betiklerini ve araçlarını gösterir. Çalıştırmadan önce ilgili paket yapılandırması ve CI ile karşılaştır. Yerelde değişen davranışın testlerini, PR’da [TECH_STACK §4](TECH_STACK.md) ve [TESTING](TESTING.md) kapsamındaki zorunlu kontrolleri çalıştır. Yalnız belge değiştiğinde bağlantı, içerik tutarlılığı ve `git diff --check` yeterlidir.
+Kurulum ve kontrol komutları [README](../README.md) içindedir. Yerelde değişen davranışın testlerini, PR’da [TECH_STACK §4](TECH_STACK.md) ve [TESTING](TESTING.md) kapsamındaki zorunlu kontrolleri çalıştır.
 
 **Web · `frontend/`** — Kurulum ve CI için npm ile tek `package-lock.json` kullan. Test betiği bir kez çalışıp çıkmalı.
-
-```sh
-npm ci
-npm run lint
-npm run format:check
-npm run typecheck
-npm run test
-npm run build
-npm run test:e2e
-```
 
 pnpm kuruluysa aynı iki betiğin isteğe bağlı yerel karşılıkları `pnpm lint` ve `pnpm typecheck` olur. pnpm ile kurulum yapma veya ikinci bir kilit dosyası üretme.
 
 **Backend · `backend/`** — Migration denemelerini izole PostgreSQL üzerinde boş veritabanı ve varsa önceki şemayla çalıştır.
 
-```sh
-uv sync --frozen
-uv run ruff check .
-uv run ruff format --check .
-uv run ty check
-uv run pytest
-```
-
-Bağımsız PostgreSQL test örneğinde `POSTGRES_HOST`, `POSTGRES_PORT` ve `POSTGRES_PASSWORD` ayarlandıktan sonra `uv run alembic upgrade head` çalıştır. Compose kurulumu için aynı komutu aşağıdaki gibi API container’ında çalıştır.
+Bağımsız PostgreSQL test örneğinde `POSTGRES_HOST`, `POSTGRES_PORT` ve `POSTGRES_PASSWORD` ayarlandıktan sonra `uv run alembic upgrade head` çalıştır. Compose kurulumunda aynı komutu API container’ında çalıştır.
 
 **Altyapı · Depo kökü** — Servis gerektiren kontrollerden önce Compose yapılandırmasını doğrula ve servislerin hazır olduğunu denetle.
-
-```sh
-docker compose config --quiet
-docker compose up --build -d --wait
-docker compose ps
-docker compose exec -T api alembic upgrade head
-```
 
 ### Rota düzeyinde tarayıcı kontrolleri
 
@@ -1304,5 +1279,3 @@ Faz 2 öncesinde Node.js ve `@types/node` 24 serisinde kalır. Geçiş zamanı g
 3. Etkilenen commit’leri bağımlılıkların ters sırasıyla `git revert` kullanarak geri al. Uygulanmış migration geçmişini ve veriyi koru. Gerekirse düzeltici migration hazırla.
 4. Yıkıcı migration, veri silme veya geri yükleme için açık onay al. Standart geri alma adımlarında `git reset --hard` ve Docker volume temizliği kullanma.
 5. Etkilenen lint, tip, test, build ve rota kontrollerini yeniden çalıştır. Sonucu ve kalan engelleri [STATUS](STATUS.md) içinde kaydet.
-
-**İlk teslimin sınırı.** Bu plan, `docs/TECH_STACK.md` §6 bağlantısı ve `docs/STATUS.md` kaydı tek bir yerel dokümantasyon commit’i oluşturur. Dosya taşımaları ve Faz 1 kurulumu ayrı bir geliştirme işidir. Push kullanıcıya aittir.
