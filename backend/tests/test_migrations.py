@@ -1,10 +1,15 @@
+from datetime import UTC, datetime
 from secrets import token_hex
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from seed import issue, pilot_member, seed_cards
+from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models import Base, Bookmark, Card, CardView, Login, Pilot, Review, User
 
 
 def test_upgrade_initializes_an_empty_postgres_database(database):
@@ -341,3 +346,79 @@ def test_pilot_keys_refuse_repeats_and_unknown_people(legacy_engine):
         refused(view, "fk_card_view_member", 1, 3, 1)
         refused(view, "fk_card_view_member", 2, 1, 1)
         refused(view, "fk_card_view_card", 1, 2, 3)
+
+
+def test_backup_restores_every_row_and_keeps_working(database, legacy_engine):
+    """The commands match the backup steps in the README."""
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    with Session(legacy_engine) as db:
+        seed_cards(db)
+        reader = pilot_member(db)
+        issue(db, reader)
+        pilot = db.scalars(select(Pilot.id)).one()
+        card = db.scalars(select(Card).order_by(Card.id)).first()
+        assert card is not None
+        card.photo_alt, card.photo_sha256 = "Çığ, ışık ve öğütülmüş biber", bytes(32)
+        stamp = datetime.now(UTC)
+        db.add_all(
+            [
+                Bookmark(user_id=reader, card_id=card.id),
+                Review(
+                    card_id=card.id,
+                    reviewer_id=reader,
+                    submission=1,
+                    decision="approved",
+                ),
+                Login(digest="d", csrf="c", user_id=reader, expires_at=stamp),
+                CardView(
+                    pilot_id=pilot,
+                    user_id=reader,
+                    card_id=card.id,
+                    first_viewed_at=stamp,
+                ),
+            ]
+        )
+        db.commit()
+
+    def rows(engine):
+        with engine.connect() as conn:
+            return {
+                table.name: conn.execute(
+                    select(table).order_by(*table.primary_key)
+                ).all()
+                for table in Base.metadata.sorted_tables
+            }
+
+    def run(*arguments):
+        result = database.exec([arguments[0], "-U", "elseform", *arguments[1:]])
+        assert result.exit_code == 0, result.output.decode()
+
+    original = rows(legacy_engine)
+    assert all(original.values())
+    source = legacy_engine.url.database
+    restored = "restored_" + token_hex(8)
+    archive = f"/tmp/{restored}.dump"  # noqa: S108 - inside the test container
+    run("pg_dump", "-Fc", "-f", archive, source)
+    run("createdb", restored)
+    run("pg_restore", "-d", restored, "--exit-on-error", archive)
+
+    engine = create_engine(legacy_engine.url.set(database=restored))
+    try:
+        assert rows(engine) == original
+        with pytest.MonkeyPatch.context() as env:
+            env.setenv("POSTGRES_DB", restored)
+            command.current(config, check_heads=True)
+            command.check(config)
+        with Session(engine) as db:
+            # New rows continue after the restored ones, and repeats stay refused.
+            highest = db.scalar(select(func.max(User.id)))
+            user = User(name="Sonradan")
+            db.add(user)
+            db.flush()
+            assert highest is not None and user.id > highest
+            db.add(Bookmark(user_id=reader, card_id=original["cards"][0].id))
+            with pytest.raises(IntegrityError, match="user_id_card_id"):
+                db.flush()
+    finally:
+        engine.dispose()
