@@ -2,13 +2,13 @@
 
 Status: resolved
 
-**Target** [design_draft.md](design_draft.md) lines 1–158, synchronized with [the plan](docs/PLAN.md#4b3--deneme-fotoğrafı--teknik-plan). The original review used lines 1–152 at 61c85cf. All 21 edits were approved and applied to the design. Implementation awaits separate approval. Scope links point to the revised text.
+**Target** [design_draft.md](docs/reviews/design_draft.md) lines 1–158, synchronized with [the plan](docs/PLAN.md#4b3--deneme-fotoğrafı--teknik-plan). The original review used lines 1–152 at 61c85cf. All 21 edits were approved and applied to the design. Implementation awaits separate approval. Scope links point to the revised text.
 
 ## Prioritized Findings & AI Suggestions
 
 ### Z3 · 5 · Inventive catalyst · Major
 
-- **Scope** [Reads and errors](design_draft.md#L71)
+- **Scope** [Reads and errors](docs/reviews/design_draft.md#L71)
 - **Finding** Slow downloads can hold a database connection.
 - **Rationale** PhotoResponse closes the file while the request-scoped database dependency survives streaming. FastAPI routing.py sends the response within request_stack.
 - **Decision** APPLIED
@@ -16,7 +16,7 @@ Status: resolved
 
 ### C1 · 6 · Comprehension · Major
 
-- **Scope** [Submission and validation](design_draft.md#L48)
+- **Scope** [Submission and validation](docs/reviews/design_draft.md#L48)
 - **Finding** The author declaration is ambiguous.
 - **Rationale** The note is the nearby text under the 4B photo policy.
 - **Decision** APPLIED
@@ -24,7 +24,7 @@ Status: resolved
 
 ### C2 · 6 · Comprehension · Major
 
-- **Scope** [Transaction and retries](design_draft.md#L143)
+- **Scope** [Transaction and retries](docs/reviews/design_draft.md#L143)
 - **Finding** The barrier assumes compatible locks.
 - **Rationale** published uses with_for_update(read=True). The shared lock permits concurrent readers. An exclusive lock could stall the barrier.
 - **Decision** APPLIED
@@ -32,7 +32,7 @@ Status: resolved
 
 ### D1 · 7 · Design · Major
 
-- **Scope** [Transaction and retries](design_draft.md#L62)
+- **Scope** [Transaction and retries](docs/reviews/design_draft.md#L62)
 - **Finding** A hidden source could evict a visible target.
 - **Rationale** GA-02 in docs/security/security-implementation-plan.md lines 61–63 ties write 404 to eviction of the requested card. A replay for another card cannot return its data.
 - **Decision** APPLIED
@@ -40,7 +40,7 @@ Status: resolved
 
 ### D2 · 7 · Design · Major
 
-- **Scope** [Submission and validation](design_draft.md#L83)
+- **Scope** [Submission and validation](docs/reviews/design_draft.md#L83)
 - **Finding** The multipart contract omits the NUL failure path.
 - **Rationale** Detailed Implementation already rejects NUL. Add the API outcome and regression to protect the database.
 - **Decision** APPLIED
@@ -48,7 +48,7 @@ Status: resolved
 
 ### D3 · 7 · Design · Major
 
-- **Scope** [Submission and validation](design_draft.md#L44)
+- **Scope** [Submission and validation](docs/reviews/design_draft.md#L44)
 - **Finding** Buffered concurrent bodies escape the decoder limit.
 - **Rationale** read_body allocates before images.prepare acquires capacity. This proposal affects both multipart paths and needs approval.
 - **Decision** APPLIED
@@ -56,7 +56,7 @@ Status: resolved
 
 ### P1 · 7 · Style · Major
 
-- **Scope** [Schema and rollout](design_draft.md#L56)
+- **Scope** [Schema and rollout](docs/reviews/design_draft.md#L56)
 - **Finding** Partial rollback may let JSON bypass photo comparison.
 - **Rationale** The old submit function compares only outcome, note and card. Verification step 5 already requires suspension.
 - **Decision** APPLIED
@@ -64,7 +64,7 @@ Status: resolved
 
 ### A1 · 8 · Zoom out · Major
 
-- **Scope** [Detailed Implementation](design_draft.md#L142)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L142)
 - **Finding** Portable tests would depend on Linux publication.
 - **Rationale** images.py uses fcntl and RENAME_NOREPLACE. test_card_creation.py demonstrates seeded access.
 - **Decision** APPLIED
@@ -72,7 +72,7 @@ Status: resolved
 
 ### R1 · 9 · Readiness · Major
 
-- **Scope** [Detailed Implementation](design_draft.md#L133)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L133)
 - **Finding** Step 2 introduces HTTP tests before their endpoint exists.
 - **Rationale** The new response fields also require the mapper in step 3.
 - **Decision** APPLIED
@@ -80,7 +80,7 @@ Status: resolved
 
 ### K1 · 9 · Codebase · Major
 
-- **Scope** [Detailed Implementation](design_draft.md#L144)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L144)
 - **Finding** Real successful writes cannot run on Windows.
 - **Rationale** The Linux file publisher has no Windows fallback. A1 covers this without a second storage implementation.
 - **Decision** APPLIED
@@ -88,7 +88,7 @@ Status: resolved
 
 ### K2 · 9 · Codebase · Major
 
-- **Scope** [Detailed Implementation](design_draft.md#L134)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L134)
 - **Finding** The response schema can break intermediate commits.
 - **Rationale** Nullable fields without defaults are still required in the current Pydantic model.
 - **Decision** APPLIED
@@ -96,7 +96,7 @@ Status: resolved
 
 ### K3 · 9 · Codebase · Major
 
-- **Scope** [Detailed Implementation](design_draft.md#L139)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L139)
 - **Finding** The existing JSON OpenAPI operation is omitted.
 - **Rationale** routers/trials.py currently declares only 422 explicitly. Both write operations need the documented headers and status codes.
 - **Decision** APPLIED
@@ -104,7 +104,7 @@ Status: resolved
 
 ### T1 · 9 · Style · Major
 
-- **Scope** [Verification plan](design_draft.md#L154)
+- **Scope** [Verification plan](docs/reviews/design_draft.md#L154)
 - **Finding** Standalone Alembic could run against an unintended database.
 - **Rationale** The pytest fixture does not configure a subsequent shell process. backend/app/config.py defaults to the application database.
 - **Decision** APPLIED
@@ -112,7 +112,7 @@ Status: resolved
 
 ### Z1 · 5 · Zoom out · Nit
 
-- **Scope** [Detailed Implementation](design_draft.md#L135)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L135)
 - **Finding** The two OpenAPI definitions may drift.
 - **Rationale** The card helper already documents common constraints.
 - **Decision** APPLIED
@@ -120,7 +120,7 @@ Status: resolved
 
 ### Z2 · 5 · Zoom out · Nit
 
-- **Scope** [Transaction and retries](design_draft.md#L64)
+- **Scope** [Transaction and retries](docs/reviews/design_draft.md#L64)
 - **Finding** Rollback ownership is unclear.
 - **Rationale** services/cards.py rollback_photo already performs rollback and starts the cleanup transaction.
 - **Decision** APPLIED
@@ -128,7 +128,7 @@ Status: resolved
 
 ### C3 · 6 · Comprehension · Nit
 
-- **Scope** [Reads and errors](design_draft.md#L69)
+- **Scope** [Reads and errors](docs/reviews/design_draft.md#L69)
 - **Finding** Legacy photos need a response example.
 - **Rationale** Existing keys cannot recover original metadata.
 - **Decision** APPLIED
@@ -136,7 +136,7 @@ Status: resolved
 
 ### C4 · 6 · Comprehension · Nit
 
-- **Scope** [Verification plan](design_draft.md#L156)
+- **Scope** [Verification plan](docs/reviews/design_draft.md#L156)
 - **Finding** The advisory is unnamed.
 - **Rationale** The previous audit entry in docs/STATUS.md identifies the finding.
 - **Decision** APPLIED
@@ -144,7 +144,7 @@ Status: resolved
 
 ### S1 · 7 · Structure · Nit
 
-- **Scope** [Overview and Goals](design_draft.md#L15)
+- **Scope** [Overview and Goals](docs/reviews/design_draft.md#L15)
 - **Finding** Markdown line anchors may fail in rendered documents.
 - **Rationale** The permanent plan already uses a 4B heading. Use stable headings for the other Markdown references.
 - **Decision** APPLIED
@@ -152,7 +152,7 @@ Status: resolved
 
 ### P2 · 7 · Style · Nit
 
-- **Scope** [The Problem and Alternatives Considered](design_draft.md#L94)
+- **Scope** [The Problem and Alternatives Considered](docs/reviews/design_draft.md#L94)
 - **Finding** Two consequences are vague.
 - **Rationale** The client expects Trial directly.
 - **Decision** APPLIED
@@ -160,7 +160,7 @@ Status: resolved
 
 ### P3 · 7 · Style · Nit
 
-- **Scope** [Submission and validation](design_draft.md#L48)
+- **Scope** [Submission and validation](docs/reviews/design_draft.md#L48)
 - **Finding** The declaration needs an explicit definition.
 - **Rationale** Same text as C1 addresses the style concern.
 - **Decision** APPLIED
@@ -168,7 +168,7 @@ Status: resolved
 
 ### P4 · 7 · Style · Nit
 
-- **Scope** [Transaction and retries and Reads and errors](design_draft.md#L69)
+- **Scope** [Transaction and retries and Reads and errors](docs/reviews/design_draft.md#L69)
 - **Finding** Cleanup failure and ownership are ambiguous.
 - **Rationale** The cleanup result and author equality are explicit in services/cards.py.
 - **Decision** APPLIED
@@ -176,7 +176,7 @@ Status: resolved
 
 ### R2 · 9 · Readiness · Nit
 
-- **Scope** [Detailed Implementation](design_draft.md#L144)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L144)
 - **Finding** Reauthentication after recreation is unspecified.
 - **Rationale** The persistence harness consumes a single invitation.
 - **Decision** APPLIED
@@ -184,7 +184,7 @@ Status: resolved
 
 ### T2 · 9 · Style · Nit
 
-- **Scope** [Detailed Implementation](design_draft.md#L144)
+- **Scope** [Detailed Implementation](docs/reviews/design_draft.md#L144)
 - **Finding** The two retry orders are implicit.
 - **Rationale** The matrix defines cross-route behavior.
 - **Decision** APPLIED
@@ -192,7 +192,7 @@ Status: resolved
 
 ### T3 · 9 · Style · Nit
 
-- **Scope** [Verification plan](design_draft.md#L155)
+- **Scope** [Verification plan](docs/reviews/design_draft.md#L155)
 - **Finding** Missing Docker fails the test instead of skipping it.
 - **Rationale** The persistence harness asserts Docker exists.
 - **Decision** APPLIED
@@ -200,7 +200,7 @@ Status: resolved
 
 ### T4 · 9 · Style · Nit
 
-- **Scope** [Verification plan](design_draft.md#L156)
+- **Scope** [Verification plan](docs/reviews/design_draft.md#L156)
 - **Finding** The audit item lacks an identifier.
 - **Rationale** Same advisory as C4.
 - **Decision** APPLIED

@@ -1,25 +1,25 @@
 # 4B.3 · Deneme fotoğrafı
 
 - **Author** Mustafa Kocaman
-- **Status** High EGM · Goldfish review complete · 21 approved edits applied · Implementation authorized on 2026-12-22 and completed
+- **Status** High EGM · Goldfish review complete · 21 approved edits applied · Implementation authorized on 2026-12-22 and completed · Phases 4B.3–4D archived on 2026-12-28, the maintained text is in [PLAN](../PLAN.md)
 - **Date** 2026-12-22
 
 ## Overview
 
-Someone who tries a published card may want to show a result that is hard to describe in a short note. [Phase 4B.3](docs/PLAN.md#4b--fotoğraf-ve-kart-oluşturma) lets them attach one optional photo to that attempt. People who can read the card can see the result alongside the corresponding note, including when they load older attempts.
+Someone who tries a published card may want to show a result that is hard to describe in a short note. [Phase 4B.3](../PLAN.md#4b--fotoğraf-ve-kart-oluşturma) lets them attach one optional photo to that attempt. People who can read the card can see the result alongside the corresponding note, including when they load older attempts.
 
 ## The Problem
 
-The [trial endpoint](backend/app/routers/trials.py) accepts a result, a note and a request ID. The [model](backend/app/models.py) already has a photo key, but the [response](backend/app/schemas.py) carries no photo information. The [retry check](backend/app/services/trials.py) compares only the card, result and note. A changed photo could therefore be mistaken for a retry of the original submission.
+The [trial endpoint](../../backend/app/routers/trials.py) accepts a result, a note and a request ID. The [model](../../backend/app/models.py) already has a photo key, but the [response](../../backend/app/schemas.py) carries no photo information. The [retry check](../../backend/app/services/trials.py) compares only the card, result and note. A changed photo could therefore be mistaken for a retry of the original submission.
 
-The [client specification](docs/client/client_architecture_spec.md#2-ekran-ve-api-sözleşmesi) also describes a summary alongside the saved trial. The [current client](frontend/lib/api.ts#L88) expects the trial directly. Wrapping the trial in a summary object would break the client's direct `Trial` contract.
+The [client specification](../client/client_architecture_spec.md#2-ekran-ve-api-sözleşmesi) also describes a summary alongside the saved trial. The [current client](../../frontend/lib/api.ts#L88) expects the trial directly. Wrapping the trial in a summary object would break the client's direct `Trial` contract.
 
 ## Goals
 
 1. Keep the result and note mandatory. Accept existing photo-free JSON requests, preserve the direct trial response and keep older records readable.
 2. Return consistent photo information on submission, in the first five trials and on later pages. For a photo that adds information beyond the text, require a description of up to 350 characters. Require none for a trial without a photo.
 3. Check the card, trial and current access together on every photo read. A mismatched card or loss of access must prevent retrieval even with a previously valid URL. Keep storage keys and file digests private.
-4. For the same user and request ID, an identical retry leaves one trial and at most one permanent photo. A filename change alone is harmless. Adding, removing or changing photo bytes, including embedded metadata, returns 409 on an otherwise valid retry. A new request ID allows a [separate attempt](docs/SPEC.md#1-requirements).
+4. For the same user and request ID, an identical retry leaves one trial and at most one permanent photo. A filename change alone is harmless. Adding, removing or changing photo bytes, including embedded metadata, returns 409 on an otherwise valid retry. A new request ID allows a [separate attempt](../SPEC.md#1-requirements).
 5. Reject invalid uploads without publishing a partial result. After an uncertain write, a retry must preserve any committed photo and avoid duplicating the trial.
 
 ## Non-Goals
@@ -30,7 +30,7 @@ Photo selection, removal before submission, draft recovery and browser presentat
 
 ### Submission and validation
 
-Keep `POST /api/cards/{card_id}/trials` for JSON with the existing [TrialInput](backend/app/schemas.py) validation. Add `POST /api/cards/{card_id}/trials/with-photo` for multipart only. The author selected separate routes to preserve JSON parsing. Both routes share one request ID namespace and one comparison function. The server takes the user ID from the session. No client may set the key, digest or author.
+Keep `POST /api/cards/{card_id}/trials` for JSON with the existing [TrialInput](../../backend/app/schemas.py) validation. Add `POST /api/cards/{card_id}/trials/with-photo` for multipart only. The author selected separate routes to preserve JSON parsing. Both routes share one request ID namespace and one comparison function. The server takes the user ID from the session. No client may set the key, digest or author.
 
 ```text
 JSON       -> TrialInput ------------------------------------+
@@ -41,49 +41,49 @@ multipart  -> bounded parser -> fields + images.prepare -----+-> recheck access
 detail and history -> trial_view -> protected URL -> check card and trial -> WebP
 ```
 
-In [routers/trials.py](backend/app/routers/trials.py), use [Actor](backend/app/auth.py) before consuming uploads. Preserve session, Origin and CSRF checks. Release the authentication transaction before waiting for the body. Both card and trial multipart handlers must acquire a slot before reading the first body chunk. Use a shared, nonblocking two-slot guard per process in `card_form.py`. Reject a third upload immediately with 503 and `Retry-After: 1`. JSON trials bypass this guard. Keep the existing decoder limit independent.
+In [routers/trials.py](../../backend/app/routers/trials.py), use [Actor](../../backend/app/auth.py) before consuming uploads. Preserve session, Origin and CSRF checks. Release the authentication transaction before waiting for the body. Both card and trial multipart handlers must acquire a slot before reading the first body chunk. Use a shared, nonblocking two-slot guard per process in `card_form.py`. Reject a third upload immediately with 503 and `Retry-After: 1`. JSON trials bypass this guard. Keep the existing decoder limit independent.
 
 Read with a running limit of 5,100,000 bytes even without Content-Length. Run parsing, image preparation and synchronous database work in a worker thread. Reauthenticate after preparation and require the same actor before any write. Do not hold the card lock during upload or decoding. Release the slot in `finally` on success, error, disconnect or cancellation. If a worker has started, wait for it to exit before release. This bounds concurrent buffered uploads per process. Two slow clients can still occupy both slots. The guard sets no deadline or cluster-wide limit.
 
-Reuse the bounded reader and multipart parser in [card_form.py](backend/app/routers/card_form.py). Give the parser an explicit field allowlist per caller. Keep card field validation intact. A photo submission carries the three trial fields, exactly one `photo`, a literal `photo_equivalent` of `true` or `false`, and optional `photo_alt`. Reject duplicate or unknown parts, empty filenames, malformed boundaries and invalid UTF-8 text. Reject NUL in any decoded text field with 422 before image preparation. Validate outcome, UUID and trimmed note (1–500 characters) through TrialInput. Trim the description, map blank to null and enforce 350 characters. The trial author declares `photo_equivalent=true` when the note conveys all meaningful information in the photo. Retain any valid description supplied with true. With `false`, require a nonblank `photo_alt`. The server checks these fields without interpreting pixels. Persist the declaration independently. A photo-free JSON request carries neither field.
+Reuse the bounded reader and multipart parser in [card_form.py](../../backend/app/routers/card_form.py). Give the parser an explicit field allowlist per caller. Keep card field validation intact. A photo submission carries the three trial fields, exactly one `photo`, a literal `photo_equivalent` of `true` or `false`, and optional `photo_alt`. Reject duplicate or unknown parts, empty filenames, malformed boundaries and invalid UTF-8 text. Reject NUL in any decoded text field with 422 before image preparation. Validate outcome, UUID and trimmed note (1–500 characters) through TrialInput. Trim the description, map blank to null and enforce 350 characters. The trial author declares `photo_equivalent=true` when the note conveys all meaningful information in the photo. Retain any valid description supplied with true. With `false`, require a nonblank `photo_alt`. The server checks these fields without interpreting pixels. Persist the declaration independently. A photo-free JSON request carries neither field.
 
-Use [images.prepare](backend/app/services/images.py) once. Accept a single JPEG, PNG or WebP frame up to 5,000,000 bytes, 25 million pixels and 10,000 pixels per side. Retain the original byte digest and the processed WebP (longest edge at most 1,600 pixels). Discard original bytes, filenames and embedded metadata after processing. Reuse the shared capacity limit.
+Use [images.prepare](../../backend/app/services/images.py) once. Accept a single JPEG, PNG or WebP frame up to 5,000,000 bytes, 25 million pixels and 10,000 pixels per side. Retain the original byte digest and the processed WebP (longest edge at most 1,600 pixels). Discard original bytes, filenames and embedded metadata after processing. Reuse the shared capacity limit.
 
 ### Schema and rollout
 
-Extend [Trial](backend/app/models.py) and add `backend/migrations/versions/0003_trial_photo.py` after [0002](backend/migrations/versions/0002_card_photo.py). Reuse nullable `photo_key` and existing uniqueness on `(user_id, request_id)`. Add nullable `photo_alt varchar(350)`, `photo_equivalent boolean` and `photo_sha256 bytea` with a check for exactly 32 bytes when present. Keep these values on the trial so deletion removes the digest with the row.
+Extend [Trial](../../backend/app/models.py) and add `backend/migrations/versions/0003_trial_photo.py` after [0002](../../backend/migrations/versions/0002_card_photo.py). Reuse nullable `photo_key` and existing uniqueness on `(user_id, request_id)`. Add nullable `photo_alt varchar(350)`, `photo_equivalent boolean` and `photo_sha256 bytea` with a check for exactly 32 bytes when present. Keep these values on the trial so deletion removes the digest with the row.
 
 Migrate before enabling writes. Leave historical rows untouched. A processed image cannot reconstruct the original digest. For new photo-free rows all four values are null. Before reverting to a writer that ignores photo identity, suspend both JSON and multipart trial writes. Retain files and columns. Resume only with a compatible writer after verifying cross-route conflicts and referenced photos.
 
 ### Transaction and retries
 
-In [services/trials.py](backend/app/services/trials.py), route both inputs through one operation under READ COMMITTED.
+In [services/trials.py](../../backend/app/services/trials.py), route both inputs through one operation under READ COMMITTED.
 
 1. Call `published(db, card_id, lock=True)` before looking up the actor and request ID. A hidden or missing target yields 404, including for the owner. The PostgreSQL `FOR SHARE` lock permits concurrent submissions while blocking publication changes. If the actor's request ID belongs to another card, return an opaque 409 regardless of that card's visibility. Never load the source card details or return its view. This prevents GA-02 from evicting an accessible target. For the same card compare outcome, trimmed note, photo presence, declaration, normalized description and original digest. A photo without a verifiable digest cannot match. Return 409 for differences and the existing view with 200 for an exact match. Neither case writes a file.
 2. For a new photo use `closing(images.store(db, prepared))` and bind `created.key_for(db)` in the same transaction. Skip storage entirely for JSON. Use the existing insert with `ON CONFLICT (user_id, request_id) DO NOTHING RETURNING`. Construct the view before commit and only return 200 after commit succeeds.
-3. On a lost insert race or a definite pre-commit failure, call [rollback_photo](backend/app/services/cards.py) exactly once if a creation handle exists. It rolls back and only after success calls `discard_unbound` in a fresh transaction. Keep the handle open through cleanup. If `discard_unbound` returns false or raises, return 503. Without a handle call `db.rollback()` once. After successful cleanup of a lost race, reauthenticate the same actor, recheck target publication and compare the winner as in step 1, including the opaque cross-card 409. A missing winner means 503.
+3. On a lost insert race or a definite pre-commit failure, call [rollback_photo](../../backend/app/services/cards.py) exactly once if a creation handle exists. It rolls back and only after success calls `discard_unbound` in a fresh transaction. Keep the handle open through cleanup. If `discard_unbound` returns false or raises, return 503. Without a handle call `db.rollback()` once. After successful cleanup of a lost race, reauthenticate the same actor, recheck target publication and compare the winner as in step 1, including the opaque cross-card 409. A missing winner means 503.
 4. If commit or rollback is uncertain, return 503 without deleting anything. Always close the handle. Leave uncertain files to 4B.1 maintenance, which checks both card and trial references. A retry after a lost response uses the same UUID. A deliberate new attempt uses a fresh UUID.
 
 ### Reads and errors
 
-Extend `TrialView` and [trial_view](backend/app/services/cards.py) with nullable `photo`, `photo_alt` and `photo_equivalent`. Use the same mapping for POST, detail and paginated history. Preserve ordering and cursors. Set `is_owner` to true exactly when the trial author and card author have the same user ID. Return nulls without a key. For a legacy key on trial 9 of published card 7, return `photo=/api/cards/7/trials/9/photo`, `photo_alt=null` and `photo_equivalent=null`. Build the URL from row IDs only. Keep the digest and key out of responses, errors and logs.
+Extend `TrialView` and [trial_view](../../backend/app/services/cards.py) with nullable `photo`, `photo_alt` and `photo_equivalent`. Use the same mapping for POST, detail and paginated history. Preserve ordering and cursors. Set `is_owner` to true exactly when the trial author and card author have the same user ID. Return nulls without a key. For a legacy key on trial 9 of published card 7, return `photo=/api/cards/7/trials/9/photo`, `photo_alt=null` and `photo_equivalent=null`. Build the URL from row IDs only. Keep the digest and key out of responses, errors and logs.
 
-For `GET /api/cards/{card_id}/trials/{trial_id}/photo`, require Actor and select the key by joining the trial to the published card with both path IDs and a non-null key. Never inherit the pending-card author exception. Return 401 without a session and the same 404 for absent, mismatched, unpublished or missing photos. Copy the authorized key to a local variable and end the read transaction with `db.rollback()` before opening the file. Do not access ORM objects afterwards. Pass only the copied key to `images.open_photo`. Reuse [PhotoResponse](backend/app/routers/cards.py) for image/webp, ensure private no-store caching and close on disconnect. Return 503 for storage errors before headers. Abort a failed stream after headers.
+For `GET /api/cards/{card_id}/trials/{trial_id}/photo`, require Actor and select the key by joining the trial to the published card with both path IDs and a non-null key. Never inherit the pending-card author exception. Return 401 without a session and the same 404 for absent, mismatched, unpublished or missing photos. Copy the authorized key to a local variable and end the read transaction with `db.rollback()` before opening the file. Do not access ORM objects afterwards. Pass only the copied key to `images.open_photo`. Reuse [PhotoResponse](../../backend/app/routers/cards.py) for image/webp, ensure private no-store caching and close on disconnect. Return 503 for storage errors before headers. Abort a failed stream after headers.
 
-Extend [GA-01 validation mapping](backend/app/main.py) for the photo fields. Report safe field codes only. Document JSON, multipart, protected WebP, cookie and write headers in OpenAPI. Preserve 401 for invalid sessions or incorrect CSRF, 403 for invalid Origin or missing CSRF, 404 for lost access and 409 for valid conflicting retries. Return 413 for byte overflow, 422 for invalid fields or images, and 503 for unavailable storage or transaction failures. Capacity exhaustion adds `Retry-After: 1`.
+Extend [GA-01 validation mapping](../../backend/app/main.py) for the photo fields. Report safe field codes only. Document JSON, multipart, protected WebP, cookie and write headers in OpenAPI. Preserve 401 for invalid sessions or incorrect CSRF, 403 for invalid Origin or missing CSRF, 404 for lost access and 409 for valid conflicting retries. Return 413 for byte overflow, 422 for invalid fields or images, and 503 for unavailable storage or transaction failures. Capacity exhaustion adds `Retry-After: 1`.
 
 ### Integration and verification
 
-Register the new handler separately in `VALIDATION_FIELDS`. Reject JSON or missing files on the upload route and multipart on the JSON route with 422. Document both endpoints and the direct response in the [client contract](docs/client/client_architecture_spec.md). Update the [data lifecycle](docs/data/architecture_spec.md), [security plan](docs/security/security-implementation-plan.md), [test guide](docs/TESTING.md) and [storage instructions](README.md) alongside implementation. Keep the existing frontend JSON call unchanged.
+Register the new handler separately in `VALIDATION_FIELDS`. Reject JSON or missing files on the upload route and multipart on the JSON route with 422. Document both endpoints and the direct response in the [client contract](../client/client_architecture_spec.md). Update the [data lifecycle](../data/architecture_spec.md), [security plan](../security/security-implementation-plan.md), [test guide](../TESTING.md) and [storage instructions](../../README.md) alongside implementation. Keep the existing frontend JSON call unchanged.
 
 | Coverage to add | Required evidence |
 | --- | --- |
-| [Migration](backend/tests/test_migrations.py) | Upgrade from 0002 with existing rows. Confirm nulls, 32-byte constraint, removal with the trial and no Alembic model drift. |
-| [Trial API](backend/tests/test_trials.py) | Exercise both routes with missing session, Origin and CSRF, expired session during upload, unpublished card, two accounts and a forged author. On both routes verify hidden target → 404 and hidden source with a different published target → 409 without source data. Check safe errors and OpenAPI. |
+| [Migration](../../backend/tests/test_migrations.py) | Upgrade from 0002 with existing rows. Confirm nulls, 32-byte constraint, removal with the trial and no Alembic model drift. |
+| [Trial API](../../backend/tests/test_trials.py) | Exercise both routes with missing session, Origin and CSRF, expired session during upload, unpublished card, two accounts and a forged author. On both routes verify hidden target → 404 and hidden source with a different published target → 409 without source data. Check safe errors and OpenAPI. |
 | Multipart | Check NUL in photo_alt returns 422 before preparation or storage. Stall one upload on each route and verify immediate rejection of a third before body consumption. Verify capacity returns after disconnect, cancellation and parser errors. Test a second file, duplicate fields, malformed and animated files, exact byte limits and one byte over, chunked overflow, pixel limits, true without description, false with blanks and lengths 350/351. Retest the card parser. |
 | Replay and races | Check JSON then photo and photo then JSON with one UUID. Expect 409 and no new file. Race two database connections across routes and with identical photos. Check one row and only the winner's file. Vary filename, EXIF, description, declaration, card and actor independently. |
-| [Detail and history](backend/tests/test_cards.py) | Compare POST with both sides of the five-item page boundary. Check the protected URL as another authorized reader, with swapped IDs and after unpublishing, including for the owner. Check no-store and absence of private fields. |
-| [Storage](backend/tests/photo_cases.py) | Exercise Linux persistence, busy capacity, failed store, definite rollback, uncertain commit, failed cleanup and response loss. Verify retry and maintenance against actual file and row counts. |
+| [Detail and history](../../backend/tests/test_cards.py) | Compare POST with both sides of the five-item page boundary. Check the protected URL as another authorized reader, with swapped IDs and after unpublishing, including for the owner. Check no-store and absence of private fields. |
+| [Storage](../../backend/tests/photo_cases.py) | Exercise Linux persistence, busy capacity, failed store, definite rollback, uncertain commit, failed cleanup and response loss. Verify retry and maintenance against actual file and row counts. |
 
 ## Alternatives Considered
 
@@ -91,11 +91,11 @@ Register the new handler separately in `VALIDATION_FIELDS`. Reject JSON or missi
 
 A single URL would let clients submit either representation to the same endpoint. The handler would inspect Content-Type before choosing a parser. Both formats could share one route-level access policy.
 
-**Rejected by author:** The [existing handler](backend/app/routers/trials.py) lets FastAPI parse and validate a JSON body as `TrialInput`. Supporting streamed multipart at that URL would require dispatching by media type before that validation. A combined handler would have to preserve the current JSON validation errors and generated OpenAPI schema explicitly. The separate `/with-photo` route keeps the current parser and isolates upload limits and file errors.
+**Rejected by author:** The [existing handler](../../backend/app/routers/trials.py) lets FastAPI parse and validate a JSON body as `TrialInput`. Supporting streamed multipart at that URL would require dispatching by media type before that validation. A combined handler would have to preserve the current JSON validation errors and generated OpenAPI schema explicitly. The separate `/with-photo` route keeps the current parser and isolates upload limits and file errors.
 
 #### Cost of separate routes
 
-The client must select a route based on photo presence. A change to one handler could leave the other with different access or retry rules. Both must use the same authentication dependency, publication check and [submission service](backend/app/services/trials.py). Only the upload path needs a second session check after image preparation.
+The client must select a route based on photo presence. A change to one handler could leave the other with different access or retry rules. Both must use the same authentication dependency, publication check and [submission service](../../backend/app/services/trials.py). Only the upload path needs a second session check after image preparation.
 
 For example, if the photo response is lost, retrying the same UUID through JSON must return 409 and preserve the original trial and photo. Repeating the original upload must return that trial with 200. Run this check in both directions alongside the [shared access tests](#integration-and-verification). A client that deliberately starts another attempt must use a new UUID.
 
@@ -109,13 +109,13 @@ A separate upload would let someone correct an invalid note without sending the 
 
 A child table would support multiple ordered photos or a separate retention policy. Each photo could have its own description and digest.
 
-**Rejected by author:** Each trial has at most one photo and its metadata shares the trial's lifetime. [Trial already has a nullable photo key](backend/app/models.py#L88). Moving that key would require updating [storage cleanup](backend/app/services/images.py#L276) to find references in the new table before enabling writes. Missing that step could expose live files to deletion. Keeping the key and metadata together also lets detail and history read them without an extra join. Revisit this choice if trials gain multiple photos or independent deletion rules.
+**Rejected by author:** Each trial has at most one photo and its metadata shares the trial's lifetime. [Trial already has a nullable photo key](../../backend/app/models.py#L88). Moving that key would require updating [storage cleanup](../../backend/app/services/images.py#L276) to find references in the new table before enabling writes. Missing that step could expose live files to deletion. Keeping the key and metadata together also lets detail and history read them without an extra join. Revisit this choice if trials gain multiple photos or independent deletion rules.
 
 ### Compare retries using the processed WebP digest
 
 A digest of the stored WebP could verify the stored file against its recorded bytes. It would also treat two uploads that produce identical output as equivalent.
 
-**Rejected by author:** Two files that differ only in embedded EXIF metadata can produce identical WebP bytes. With the same request ID, that retry must return 409. [Image preparation](backend/app/services/images.py#L102) already computes SHA-256 over the original bytes before encoding. Keep that digest on the trial and discard the original file. Renaming an otherwise identical upload still returns 200. The original digest cannot verify the stored WebP or be recovered from it for older photos.
+**Rejected by author:** Two files that differ only in embedded EXIF metadata can produce identical WebP bytes. With the same request ID, that retry must return 409. [Image preparation](../../backend/app/services/images.py#L102) already computes SHA-256 over the original bytes before encoding. Keep that digest on the trial and discard the original file. Renaming an otherwise identical upload still returns 200. The original digest cannot verify the stored WebP or be recovered from it for older photos.
 
 ## Detailed Implementation
 
@@ -123,37 +123,37 @@ Start only after explicit implementation approval. Work in the order below. Writ
 
 | Step | File and action | Change and reason |
 | --- | --- | --- |
-| 1 | Modify [test_migrations.py](backend/tests/test_migrations.py) | Seed a user, a published card and one trial without a photo and one with a legacy key at 0002. Upgrade to head. Check the original values and null additions on both rows, accept a 32-byte digest, reject 31 and 33 bytes in isolated transactions and verify deletion removes the digest. Preserve the existing card upgrade test. |
-| 1 | Modify [models.py](backend/app/models.py) | Add the three nullable fields and named check `ck_trial_digest` to Trial as specified in [Schema and rollout](#schema-and-rollout). Keep the existing key and unique constraint so historical rows and retries retain their identity. |
+| 1 | Modify [test_migrations.py](../../backend/tests/test_migrations.py) | Seed a user, a published card and one trial without a photo and one with a legacy key at 0002. Upgrade to head. Check the original values and null additions on both rows, accept a 32-byte digest, reject 31 and 33 bytes in isolated transactions and verify deletion removes the digest. Preserve the existing card upgrade test. |
+| 1 | Modify [models.py](../../backend/app/models.py) | Add the three nullable fields and named check `ck_trial_digest` to Trial as specified in [Schema and rollout](#schema-and-rollout). Keep the existing key and unique constraint so historical rows and retries retain their identity. |
 | 1 | Create `backend/migrations/versions/0003_trial_photo.py` | Set revision 0003 and parent 0002. Mirror the model on trials only. Follow 0002's refusal of destructive downgrade to protect stored references. Run the migration tests and check Alembic for drift. |
-| 2 | Modify [test_trials.py](backend/tests/test_trials.py) | Unit-test the trial parser with generated inputs for the [multipart limits](#integration-and-verification), declaration, NUL rejection and invalid images. Prove invalid text never reaches image preparation. Run existing JSON tests after every step. |
-| 2 | Modify [schemas.py](backend/app/schemas.py) | Keep TrialInput strict. Derive TrialPhotoInput from it with required declaration and optional bounded description. Use the existing FieldIssue names to keep validation responses stable. |
-| 2 | Modify [card_form.py](backend/app/routers/card_form.py) | Define the shared two-slot admission guard separately from the decoder. Parameterize the parser with the allowed field names. Keep the card entry point and its transformations. Add `prepare_trial_form` returning validated trial fields and Prepared. Check the literal declaration before boolean conversion. Share image error mapping and reject NUL in text. Never pass card-only fields through the trial parser. |
-| 2 | Modify [test_card_creation.py](backend/tests/test_card_creation.py) | Send trial-only fields to the card endpoint and verify 422 without a write. The shared parser must keep the two field sets separate. |
-| 3 | Modify [test_trials.py](backend/tests/test_trials.py) | Cover the two request formats, missing or expired session, write headers, invalid fields, two accounts and source or target publication loss. Assert no storage call on JSON, invalid submissions or exact replay. Seed portable replay and conflict cases with existing rows. Verify a legacy key without digest yields 409. Check both handlers against a hidden source and accessible target. Use the Linux harness for new persistent writes. |
-| 3 | Modify [schemas.py](backend/app/schemas.py) | Add nullable photo, photo_alt and photo_equivalent to TrialView together with the mapper and route tests so intermediate commits remain valid. |
-| 3 | Modify [routers/cards.py](backend/app/routers/cards.py) | Use the shared guard around card body reading and processing. Parameterize upload_schema by input model. Reuse it for both multipart routes with distinct required fields. |
-| 3 | Modify [test_card_creation.py](backend/tests/test_card_creation.py) | Exercise saturation across both handlers, disconnect, cancellation while a worker is active and parser failure. Verify the guard releases exactly once and JSON submissions remain available. |
-| 3 | Modify [services/trials.py](backend/app/services/trials.py) | Extend submit with optional prepared photo and a session recheck callback for race recovery. Explicitly select insert values. Implement the [transaction sequence](#transaction-and-retries) with one comparison function for both routes. Let rollback_photo own rollback when a creation handle exists. Never call it following an attempted commit. |
-| 3 | Modify [services/cards.py](backend/app/services/cards.py) | Populate the public photo fields in trial_view so POST, detail and history agree. Preserve page size, ordering and author calculation. |
-| 3 | Modify [routers/trials.py](backend/app/routers/trials.py) | Retain the typed JSON handler. Add the multipart handler with the shared admission guard, bounded input and post-decode session check. Supply both handlers with the same actor recheck for a lost race. Add the protected GET using the joined lookup and existing PhotoResponse. Document both new operations in OpenAPI. Extend the existing JSON POST with the elseform cookie, Origin, X-CSRF-Token, TrialInput, 200 TrialView and 401, 403, 404, 409, 422 and 503 responses. |
-| 3 | Modify [main.py](backend/app/main.py) | Map the multipart handler to trial fields, photo and card_id in VALIDATION_FIELDS. Allow only card_id as a named path error on the photo GET, using the generic request error for a malformed trial ID. Retain the private response middleware. |
-| 3 | Modify [test_validation_responses.py](backend/tests/test_validation_responses.py) | Assert the JSON headers, cookie, body, direct result and every status listed above. Compare required fields across both multipart schemas. Assert status, media types, required properties, conditional description requirement and Retry-After in OpenAPI. Check that malformed bodies and path errors never echo submitted text, filenames, bytes or credentials. |
-| 3 | Modify [test_cards.py](backend/tests/test_cards.py) | Seed at least six rows with and without photos using fixture WebP files as in test_card_creation.py. Verify the legacy URL and null metadata, both pages, access by another member, wrong card, absent photo, lost publication, missing file and storage failure. Check private caching and WebP type on success. |
-| 4 | Modify [photo_cases.py](backend/tests/photo_cases.py) | Use two Linux database connections and a bounded barrier before insert under shared card locks. Separately race different published cards with one actor and UUID. Verify a publication change waits for the shared lock in a separate test without that barrier. Exercise identical uploads, competing payloads and mixed routes. Inject pre-commit failure, uncertain commit and cleanup failure separately. Check database references and directory contents before and after maintenance. |
-| 4 | Modify [test_photo_persistence.py](backend/tests/test_photo_persistence.py) | Run the Linux cases through the existing isolated Compose harness. Use real uploads on a published fixture and compare POST, detail and paginated history across the five-item boundary. Test JSON followed by multipart and multipart followed by JSON, keeping the actor and request_id fixed within each pair. Expect 409 on the second request with no extra row or file. Preserve the client cookie across API recreation, GET `/api/cards`, assert 200, refresh X-CSRF-Token from the response and read the same photo URL. Repeat the request and verify the same ID and file. |
-| 5 | Modify [client contract](docs/client/client_architecture_spec.md) and [data lifecycle](docs/data/architecture_spec.md) | Correct the client response description and document both routes, retry identity and nullable fields. Record ownership, digest lifetime, cleanup and legacy reads in the data specification. |
-| 5 | Modify [SECURITY.md](SECURITY.md) and [security plan](docs/security/security-implementation-plan.md) | Document publication checks and cross-account isolation in the threat table. Record the GA-01 allowlist and negative tests in the security plan. |
-| 5 | Modify [TESTING.md](docs/TESTING.md) and [README.md](README.md) | Map the acceptance matrix to the test modules. Explain migration order, private storage, recovery after an uncertain write and when to disable trial writes during rollback. |
-| 5 | Modify [PLAN.md](docs/PLAN.md) and [STATUS.md](docs/STATUS.md) | Link the approved decision from 4B.3 and mark the boundary with 4B.4. Record actual verification results, remaining blockers and the next step. |
+| 2 | Modify [test_trials.py](../../backend/tests/test_trials.py) | Unit-test the trial parser with generated inputs for the [multipart limits](#integration-and-verification), declaration, NUL rejection and invalid images. Prove invalid text never reaches image preparation. Run existing JSON tests after every step. |
+| 2 | Modify [schemas.py](../../backend/app/schemas.py) | Keep TrialInput strict. Derive TrialPhotoInput from it with required declaration and optional bounded description. Use the existing FieldIssue names to keep validation responses stable. |
+| 2 | Modify [card_form.py](../../backend/app/routers/card_form.py) | Define the shared two-slot admission guard separately from the decoder. Parameterize the parser with the allowed field names. Keep the card entry point and its transformations. Add `prepare_trial_form` returning validated trial fields and Prepared. Check the literal declaration before boolean conversion. Share image error mapping and reject NUL in text. Never pass card-only fields through the trial parser. |
+| 2 | Modify [test_card_creation.py](../../backend/tests/test_card_creation.py) | Send trial-only fields to the card endpoint and verify 422 without a write. The shared parser must keep the two field sets separate. |
+| 3 | Modify [test_trials.py](../../backend/tests/test_trials.py) | Cover the two request formats, missing or expired session, write headers, invalid fields, two accounts and source or target publication loss. Assert no storage call on JSON, invalid submissions or exact replay. Seed portable replay and conflict cases with existing rows. Verify a legacy key without digest yields 409. Check both handlers against a hidden source and accessible target. Use the Linux harness for new persistent writes. |
+| 3 | Modify [schemas.py](../../backend/app/schemas.py) | Add nullable photo, photo_alt and photo_equivalent to TrialView together with the mapper and route tests so intermediate commits remain valid. |
+| 3 | Modify [routers/cards.py](../../backend/app/routers/cards.py) | Use the shared guard around card body reading and processing. Parameterize upload_schema by input model. Reuse it for both multipart routes with distinct required fields. |
+| 3 | Modify [test_card_creation.py](../../backend/tests/test_card_creation.py) | Exercise saturation across both handlers, disconnect, cancellation while a worker is active and parser failure. Verify the guard releases exactly once and JSON submissions remain available. |
+| 3 | Modify [services/trials.py](../../backend/app/services/trials.py) | Extend submit with optional prepared photo and a session recheck callback for race recovery. Explicitly select insert values. Implement the [transaction sequence](#transaction-and-retries) with one comparison function for both routes. Let rollback_photo own rollback when a creation handle exists. Never call it following an attempted commit. |
+| 3 | Modify [services/cards.py](../../backend/app/services/cards.py) | Populate the public photo fields in trial_view so POST, detail and history agree. Preserve page size, ordering and author calculation. |
+| 3 | Modify [routers/trials.py](../../backend/app/routers/trials.py) | Retain the typed JSON handler. Add the multipart handler with the shared admission guard, bounded input and post-decode session check. Supply both handlers with the same actor recheck for a lost race. Add the protected GET using the joined lookup and existing PhotoResponse. Document both new operations in OpenAPI. Extend the existing JSON POST with the elseform cookie, Origin, X-CSRF-Token, TrialInput, 200 TrialView and 401, 403, 404, 409, 422 and 503 responses. |
+| 3 | Modify [main.py](../../backend/app/main.py) | Map the multipart handler to trial fields, photo and card_id in VALIDATION_FIELDS. Allow only card_id as a named path error on the photo GET, using the generic request error for a malformed trial ID. Retain the private response middleware. |
+| 3 | Modify [test_validation_responses.py](../../backend/tests/test_validation_responses.py) | Assert the JSON headers, cookie, body, direct result and every status listed above. Compare required fields across both multipart schemas. Assert status, media types, required properties, conditional description requirement and Retry-After in OpenAPI. Check that malformed bodies and path errors never echo submitted text, filenames, bytes or credentials. |
+| 3 | Modify [test_cards.py](../../backend/tests/test_cards.py) | Seed at least six rows with and without photos using fixture WebP files as in test_card_creation.py. Verify the legacy URL and null metadata, both pages, access by another member, wrong card, absent photo, lost publication, missing file and storage failure. Check private caching and WebP type on success. |
+| 4 | Modify [photo_cases.py](../../backend/tests/photo_cases.py) | Use two Linux database connections and a bounded barrier before insert under shared card locks. Separately race different published cards with one actor and UUID. Verify a publication change waits for the shared lock in a separate test without that barrier. Exercise identical uploads, competing payloads and mixed routes. Inject pre-commit failure, uncertain commit and cleanup failure separately. Check database references and directory contents before and after maintenance. |
+| 4 | Modify [test_photo_persistence.py](../../backend/tests/test_photo_persistence.py) | Run the Linux cases through the existing isolated Compose harness. Use real uploads on a published fixture and compare POST, detail and paginated history across the five-item boundary. Test JSON followed by multipart and multipart followed by JSON, keeping the actor and request_id fixed within each pair. Expect 409 on the second request with no extra row or file. Preserve the client cookie across API recreation, GET `/api/cards`, assert 200, refresh X-CSRF-Token from the response and read the same photo URL. Repeat the request and verify the same ID and file. |
+| 5 | Modify [client contract](../client/client_architecture_spec.md) and [data lifecycle](../data/architecture_spec.md) | Correct the client response description and document both routes, retry identity and nullable fields. Record ownership, digest lifetime, cleanup and legacy reads in the data specification. |
+| 5 | Modify [SECURITY.md](../../SECURITY.md) and [security plan](../security/security-implementation-plan.md) | Document publication checks and cross-account isolation in the threat table. Record the GA-01 allowlist and negative tests in the security plan. |
+| 5 | Modify [TESTING.md](../TESTING.md) and [README.md](../../README.md) | Map the acceptance matrix to the test modules. Explain migration order, private storage, recovery after an uncertain write and when to disable trial writes during rollback. |
+| 5 | Modify [PLAN.md](../PLAN.md) and [STATUS.md](../STATUS.md) | Link the approved decision from 4B.3 and mark the boundary with 4B.4. Record actual verification results, remaining blockers and the next step. |
 
-No file deletions, new dependencies or configuration changes are planned. The existing [JSON client](frontend/lib/api.ts) continues to submit photo-free trials. Form controls and rendering stay in 4B.4.
+No file deletions, new dependencies or configuration changes are planned. The existing [JSON client](../../frontend/lib/api.ts) continues to submit photo-free trials. Form controls and rendering stay in 4B.4.
 
 ### Verification plan
 
 1. In `backend`, run `uv run pytest tests/test_migrations.py` against a disposable database. The pytest fixture does not configure subsequent commands. Before standalone Alembic commands explicitly set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB` and `POSTGRES_PASSWORD` for a disposable local instance. Verify host, port and `current_database()` against the intended instance. Stop if isolation is missing or the target differs. Never log credentials. Only then run `uv run alembic upgrade head` and `uv run alembic check`. Confirm one head at 0003 and no schema differences.
 2. Run `uv run pytest tests/test_trials.py tests/test_card_creation.py tests/test_cards.py tests/test_validation_responses.py`, then `uv run pytest tests/test_photo_persistence.py` with Docker available. Require the [acceptance matrix](#integration-and-verification) to pass, including the Linux cases inside the persistence test. If the persistence test fails or does not run, storage verification remains open.
-3. Follow [CI](.github/workflows/ci.yml) from the configured directories. From the root run `python -m unittest discover -s .github`. In `backend` run `uv lock --check`, `uv sync --frozen`, `uv run ruff check . ../.github`, `uv run ruff format --check . ../.github`, `uv run ty check`, `uv run pytest` and `uv audit --locked`. Recheck Pillow `GHSA-rr9w-vmjp-9cg9` with `uv audit --locked` before merge. Record any unresolved result without suppressing it.
+3. Follow [CI](../../.github/workflows/ci.yml) from the configured directories. From the root run `python -m unittest discover -s .github`. In `backend` run `uv lock --check`, `uv sync --frozen`, `uv run ruff check . ../.github`, `uv run ruff format --check . ../.github`, `uv run ty check`, `uv run pytest` and `uv audit --locked`. Recheck Pillow `GHSA-rr9w-vmjp-9cg9` with `uv audit --locked` before merge. Record any unresolved result without suppressing it.
 4. In `frontend` run `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npm run build` and `npm audit`. Run `npm run test:e2e` with Chromium against the isolated migrated stack. Confirm the existing JSON submission still works. Complete the configured image and secret scans before merge.
 5. If migration or access checks fail, keep uploads disabled. If rollback would restore a writer that ignores photo identity, suspend both JSON and multipart trial writes until a compatible writer is available. Retain the database columns and private files. Verify referenced photos before resuming writes.
 
@@ -163,11 +163,11 @@ No file deletions, new dependencies or configuration changes are planned. The ex
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-22
-- **Status** The author approved the [Resolve edits](docs/reviews/4b4/goldfish_review_report.md) and the final technical plan on 2026-12-23. [Phase 4C](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) retains human review, rejection, resubmission, publication and archiving. See [verification status](docs/STATUS.md) and [screen reader checks](docs/TESTING.md#formlar-ve-kartlarım--4b4).
+- **Status** The author approved the [Resolve edits](4b4/goldfish_review_report.md) and the final technical plan on 2026-12-23. [Phase 4C](../PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) retains human review, rejection, resubmission, publication and archiving. See [verification status](../STATUS.md) and [screen reader checks](../TESTING.md#formlar-ve-kartlarım--4b4).
 
 ## Overview
 
-An author opens **Paylaş**, explains an idea, adds one photo and submits the card for review. **Kartlarım** shows the author where the submission stands. A reader who tries a published idea can share a result and a note, with or without a photo. These journeys use the existing [card and trial APIs](docs/client/client_architecture_spec.md).
+An author opens **Paylaş**, explains an idea, adds one photo and submits the card for review. **Kartlarım** shows the author where the submission stands. A reader who tries a published idea can share a result and a note, with or without a photo. These journeys use the existing [card and trial APIs](../client/client_architecture_spec.md).
 
 ## The Problem
 
@@ -175,7 +175,7 @@ The browser can submit a text trial today. It cannot submit a card, show the aut
 
 ## Goals
 
-Use only the K4 submission, confirmation and pending visibility cases and the K5 session isolation cases in [K4 and K5](docs/design/PRODUCT_DESIGN_SPEC.md) to verify these outcomes.
+Use only the K4 submission, confirmation and pending visibility cases and the K5 session isolation cases in [K4 and K5](../design/PRODUCT_DESIGN_SPEC.md) to verify these outcomes.
 
 1. A missing or invalid card photo keeps the author on the form with their text intact and focus on the first error. With a valid photo, submission leads to a pending confirmation and a link to **Kartlarım**. The author can find the card there while it remains absent from **Keşfet**.
 2. A reader can select, preview, replace or remove a trial photo before sharing. Removing it hides its description controls and leaves the result and note ready to send. The submitted trial appears once at the top of the card's results, including after a retry of the same submission following a lost response.
@@ -185,7 +185,7 @@ Use only the K4 submission, confirmation and pending visibility cases and the K5
 
 ## Non-Goals
 
-- [Phase 4C](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) covers moderation, resubmission after rejection and archiving.
+- [Phase 4C](../PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) covers moderation, resubmission after rejection and archiving.
 - This phase adds no server-side drafts, persistent trial notes in unfinished forms, saved photo recovery, publication changes or new API routes.
 - Drafts and photos stay out of agent memory and analytics.
 
@@ -193,7 +193,7 @@ Use only the K4 submission, confirmation and pending visibility cases and the K5
 
 ### Pages and data flow
 
-Keep full-page navigation. Enable **Paylaş** and **Kartlarım** in the signed-in [AppShell](frontend/components/layout/AppShell.tsx) pages, including direct card detail. Keep the guest and review links under their current rules. Follow [C4](docs/design/PRODUCT_DESIGN_SPEC.md) for field order, labels and focus.
+Keep full-page navigation. Enable **Paylaş** and **Kartlarım** in the signed-in [AppShell](../../frontend/components/layout/AppShell.tsx) pages, including direct card detail. Keep the guest and review links under their current rules. Follow [C4](../design/PRODUCT_DESIGN_SPEC.md) for field order, labels and focus.
 
 ```text
 Browser request with session cookie
@@ -209,9 +209,9 @@ Published card -> TrialForm -> no file -> POST /api/cards/{id}/trials
               <- TrialList <- returned TrialView, once per ID
 ```
 
-Use [initialQuery](frontend/lib/session.ts) for the authenticated read. On the form route discard the list server-side and pass only session context to [Providers](frontend/app/providers.tsx). This costs one private server read on entry because the API has no session-only GET. Save no draft on the server. On /mine hydrate the first page once. Follow SavedList for loading and retries. Give author rows their own rendering and `['mine']` key. Skip `visiblePage`, which filters public previews. Use the server's order, 12 per page, with an explicit load-more button. Preserve loaded rows on a page error, offer retry and distinguish an empty result from a failed first read.
+Use [initialQuery](../../frontend/lib/session.ts) for the authenticated read. On the form route discard the list server-side and pass only session context to [Providers](../../frontend/app/providers.tsx). This costs one private server read on entry because the API has no session-only GET. Save no draft on the server. On /mine hydrate the first page once. Follow SavedList for loading and retries. Give author rows their own rendering and `['mine']` key. Skip `visiblePage`, which filters public previews. Use the server's order, 12 per page, with an explicit load-more button. Preserve loaded rows on a page error, offer retry and distinguish an empty result from a failed first read.
 
-In [types.ts](frontend/lib/types.ts) model AuthorCard separately from Preview. Pending cards have no publication time. Render their content and status inside MyCards without a public detail link or bookmark control. Link published rows to their detail. Read nullable photo fields from [the existing schemas](backend/app/schemas.py) on both card and trial responses. No new route on the API, database change or library is required.
+In [types.ts](../../frontend/lib/types.ts) model AuthorCard separately from Preview. Pending cards have no publication time. Render their content and status inside MyCards without a public detail link or bookmark control. Link published rows to their detail. Read nullable photo fields from [the existing schemas](../../backend/app/schemas.py) on both card and trial responses. No new route on the API, database change or library is required.
 
 ### Draft lifetime and account changes
 
@@ -225,15 +225,15 @@ Extend the current session abort signal and account-change broadcast to draft wr
 
 ### Forms and accessible photos
 
-CardForm uses the existing React Hook Form and Zod conventions. Match [the card contract](docs/client/client_architecture_spec.md) after trimming, counting Unicode code points. Require a category, title (1–80), difference (1–240), steps (1–800) and one photo. Allow materials up to 300 and integer minutes from 1 to 2147483647. Omit blank optional values. Keep [TrialForm](frontend/components/trials/TrialForm.tsx) outcome labels, note length (1–500), exit guard and access-loss handling. Reject embedded NUL characters. Show errors on submission, associate them with their controls and focus the first invalid field.
+CardForm uses the existing React Hook Form and Zod conventions. Match [the card contract](../client/client_architecture_spec.md) after trimming, counting Unicode code points. Require a category, title (1–80), difference (1–240), steps (1–800) and one photo. Allow materials up to 300 and integer minutes from 1 to 2147483647. Omit blank optional values. Keep [TrialForm](../../frontend/components/trials/TrialForm.tsx) outcome labels, note length (1–500), exit guard and access-loss handling. Reject embedded NUL characters. Show errors on submission, associate them with their controls and focus the first invalid field.
 
 Share PhotoInput across both forms. Offer a single JPEG, PNG or WebP. Reject multiple files and sizes above 5,000,000 bytes. MIME is a picker hint. The API validates actual format, single frame, 25 MP and 10,000 pixels per side. Show the full preview, allow replacement and removal, and release each object URL when replaced, removed or unmounted. Reset the picker so the same file can be selected again. Clear obsolete photo fields on replacement or removal. An invalid trial file requires correction or explicit removal before text-only submission.
 
-Ask whether the surrounding text conveys all meaningful details. Require an explicit answer for a selected photo. If it does not, require a trimmed description of 1–350 characters. Otherwise allow an optional description up to 350. Without a file, hide and omit both fields. Extend Photo in [CardPreview](frontend/components/cards/CardPreview.tsx), CardDetail, MyCards and TrialList. Use the supplied description for unique information and empty alt for equivalent content. For older rows without a declaration, use an available description or empty alt. Keep meaningful text available if loading fails. Use the authenticated same-origin URL directly and preserve one focus stop for the card link.
+Ask whether the surrounding text conveys all meaningful details. Require an explicit answer for a selected photo. If it does not, require a trimmed description of 1–350 characters. Otherwise allow an optional description up to 350. Without a file, hide and omit both fields. Extend Photo in [CardPreview](../../frontend/components/cards/CardPreview.tsx), CardDetail, MyCards and TrialList. Use the supplied description for unique information and empty alt for equivalent content. For older rows without a declaration, use an available description or empty alt. Keep meaningful text available if loading fails. Use the authenticated same-origin URL directly and preserve one focus stop for the card link.
 
 ### Submission, recovery and verification
 
-Extend [api.ts](frontend/lib/api.ts) to send FormData with the browser's multipart boundary, existing CSRF header and session signal. Preserve JSON for trials without a photo. Send one request_id per logical submission. Freeze the normalized fields, route, card ID and original File during the attempt. Disable duplicate submits. On an uncertain outcome retain that snapshot and retry with the same UUID. For retries and 409 conflicts compare normalized fields including the photo declaration and description, route, target and original File identity. Whitespace edits that leave normalized values unchanged preserve the UUID and any conflict. Changed submissions get a new UUID. Every restored draft includes a reminder to check Kartlarım if the previous submission lost its confirmation. The original file cannot be recovered from storage.
+Extend [api.ts](../../frontend/lib/api.ts) to send FormData with the browser's multipart boundary, existing CSRF header and session signal. Preserve JSON for trials without a photo. Send one request_id per logical submission. Freeze the normalized fields, route, card ID and original File during the attempt. Disable duplicate submits. On an uncertain outcome retain that snapshot and retry with the same UUID. For retries and 409 conflicts compare normalized fields including the photo declaration and description, route, target and original File identity. Whitespace edits that leave normalized values unchanged preserve the UUID and any conflict. Changed submissions get a new UUID. Every restored draft includes a reminder to check Kartlarım if the previous submission lost its confirmation. The original file cannot be recovered from storage.
 
 On 201 or replayed 200 show the returned card status and a link to Kartlarım. For trials merge the returned row by ID, announce success and restore focus to the trigger. Map 413 to the photo and 422 to known fields only. Keep edits for 403, 409, 503 and transport errors. Explain conflicts without silently changing the UUID. Respect Retry-After when present. On 401 expire the session. On trial access loss remove the source and other people's content, release the file and retain only the current user's selectable note under the existing exit guard.
 
@@ -245,7 +245,7 @@ Verify field boundaries, multipart contents, JSON compatibility, retry identity,
 
 Server drafts could survive a closed tab or a switch to another device. They would also send private text to the server before the author submits it.
 
-Rejected by author: The [client contract](docs/client/client_architecture_spec.md) limits recovery to one verified login and tab. Server drafts would require new access checks, retention rules and an API. With tab storage, closing the tab can lose the text. Reloading always requires selecting the photo again.
+Rejected by author: The [client contract](../client/client_architecture_spec.md) limits recovery to one verified login and tab. Server drafts would require new access checks, retention rules and an API. With tab storage, closing the tab can lose the text. Reloading always requires selecting the photo again.
 
 ### Rely on form memory alone
 
@@ -257,13 +257,13 @@ Rejected by author: The approved recovery goal requires text to survive reload w
 
 One request format would simplify the form's submit handler. It would also require the photo endpoint to accept missing files or the JSON endpoint to parse uploads.
 
-Rejected by author: The [trial API](docs/PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) already supports both cases. Keep the existing JSON path for text and use multipart only with a file. Test both paths and preserve the selected route on retry.
+Rejected by author: The [trial API](../PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) already supports both cases. Keep the existing JSON path for text and use multipart only with a file. Test both paths and preserve the selected route on retry.
 
 ## 4B.4 Detailed Implementation
 
 Frontend implementation and test paths start at `frontend/`. Documentation and CI paths start at the repository root. Create only files marked **new**. Keep each step with its tests in a separate local commit after independent review. Update `docs/STATUS.md` at each step with results and blockers. Keep the new navigation links disabled until both destinations work.
 
-1. **Match the existing API.** Extend `lib/types.ts` with card input, author rows and nullable photo metadata from [schemas.py](backend/app/schemas.py). In `lib/api.ts` add the author cursor read and card submission. Let the existing trial method select JSON or FormData. Append only the fields allowed by each endpoint. Preserve CSRF, cancellation and no-store. Check cancellation after decoding success or errors. Expose Retry-After and filter individual validation issues against known fields. In `lib/queries.ts` carry photo metadata through detail refresh and bookmark updates. Hydrate `['mine']` with `pages: [firstPage]` and `pageParams: [null]`. Exclude author rows from the feed `['cards', filter]` and saved `['saved']` caches. Update `tests/fixtures/demo.ts` to match the service and nullable fields. Set `photo`, `photo_alt` and `photo_equivalent` to null in text-only trial mocks in `tests/trial-form.test.tsx` and `tests/card-access.test.tsx` in this step. Extend `tests/api.test.ts` for exact URLs, bodies, headers, aborts, mixed validation issues and error statuses. Extend `tests/bookmarks.test.tsx` to catch lost descriptions after refresh.
+1. **Match the existing API.** Extend `lib/types.ts` with card input, author rows and nullable photo metadata from [schemas.py](../../backend/app/schemas.py). In `lib/api.ts` add the author cursor read and card submission. Let the existing trial method select JSON or FormData. Append only the fields allowed by each endpoint. Preserve CSRF, cancellation and no-store. Check cancellation after decoding success or errors. Expose Retry-After and filter individual validation issues against known fields. In `lib/queries.ts` carry photo metadata through detail refresh and bookmark updates. Hydrate `['mine']` with `pages: [firstPage]` and `pageParams: [null]`. Exclude author rows from the feed `['cards', filter]` and saved `['saved']` caches. Update `tests/fixtures/demo.ts` to match the service and nullable fields. Set `photo`, `photo_alt` and `photo_equivalent` to null in text-only trial mocks in `tests/trial-form.test.tsx` and `tests/card-access.test.tsx` in this step. Extend `tests/api.test.ts` for exact URLs, bodies, headers, aborts, mixed validation issues and error statuses. Extend `tests/bookmarks.test.tsx` to catch lost descriptions after refresh.
 
 2. **Limit drafts to one login.** In `lib/session.ts` derive a separate opaque draft tag on the server after a successful authenticated read. Use lowercase hexadecimal SHA-256 of the UTF-8 encoding of `elseform.card-draft.v1:` concatenated with the login CSRF value. In `lib/query-client.ts` separate session fields from optional initial query data so the form can omit the list entirely. In `app/providers.tsx` pass the tag and existing cancellation signal to the form. Block writes before clearing private state on expiry or account replacement. Hide private content on persisted `pagehide` and reload on persisted `pageshow`. Test valid Back, offline retry with untouched storage and confirmed 401 cleanup and redirect separately. In `components/auth/InviteGate.tsx` clear the old draft after successful acceptance and before broadcasting. A server redirect can bypass Providers. If a draft exists on invite entry, recheck /api/me/cards with no-store. Ignore the body. Delete only the unchanged snapshot on a confirmed 401. Cancel the check on acceptance or unmount. Test a server redirect, a direct visit with a valid login and an inconclusive network failure separately. In **new** `lib/card-draft.ts` use sessionStorage key `elseform.card-draft.v1` with numeric `version` 1, string `tag` and string fields `category`, `title`, `difference`, `materials`, `steps` and `minutes`. Reject malformed or mismatched records before rendering. Test same-login reload and a new login to the same account. Read before writing, check ownership before deleting and report storage failures to the caller. Never serialize files, photo fields or credentials. Add **new** `tests/card-draft.test.ts` for malformed data, stale owners and throwing storage methods. Extend `tests/session.test.tsx` and `e2e/session.spec.ts` for expiry, failed acceptance, account replacement, late completion and browser history.
 
@@ -275,9 +275,9 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
    Add **new** `tests/card-form.test.tsx` for Unicode limits, integer bounds, optional omissions, storage warnings, 413, 422, conflict, cooldown and retry. Add **new** `tests/my-cards.test.tsx` for a single initial read without refetch, empty, failed and paginated results. Add **new** `e2e/card-creation.spec.ts` using existing account helpers. For K4 submit and verify confirmation. Only the author sees the pending row in Kartlarım and can load its photo. The second account gets 404 for that photo. Neither sees the card in Keşfet and both get 404 for direct detail. Test ordinary departure and return separately from reload. Both retain saved text and require photo reselection. Test cancel and confirm with blocked storage, lost responses and storage recovery after failed writes and cleanup on success or discard in both logins. For K5 switch accounts during uploads and pagination. Delay the broadcast after changing cookies and verify that the old CSRF header yields 401 without appending rows. Extend `e2e/responsive.spec.ts` and `e2e/accessibility.spec.ts` for navigation, keyboard order, errors and narrow screens.
 
-5. **Verify and document.** Run frontend lint, format, type checks, Vitest, build and Chromium using [package.json](frontend/package.json). Run the remaining [CI checks](.github/workflows/ci.yml) including the dependency audit. Record actual screen reader results for equivalent, unique and missing images separately in `docs/TESTING.md` alongside the automated coverage. Mark unperformed checks explicitly. In `README.md` describe the two routes and recovery limits. Update `docs/client/client_architecture_spec.md` with implemented storage and retry behavior and `SECURITY.md` with the login boundary and cleanup limitations. In `docs/PLAN.md` record the approved design and remaining 4C scope. Keep `./design_draft.md` at the repository root aligned with review decisions.
+5. **Verify and document.** Run frontend lint, format, type checks, Vitest, build and Chromium using [package.json](../../frontend/package.json). Run the remaining [CI checks](../../.github/workflows/ci.yml) including the dependency audit. Record actual screen reader results for equivalent, unique and missing images separately in `docs/TESTING.md` alongside the automated coverage. Mark unperformed checks explicitly. In `README.md` describe the two routes and recovery limits. Update `docs/client/client_architecture_spec.md` with implemented storage and retry behavior and `SECURITY.md` with the login boundary and cleanup limitations. In `docs/PLAN.md` record the approved design and remaining 4C scope. Keep `./design_draft.md` at the repository root aligned with review decisions.
 
-**Test environment adjustment.** The previous [E2E configuration](compose.e2e.yaml) pointed uploads at a read-only fixture directory. The test API now mounts the two seed photos individually as read-only files and writes uploads under `/app/photos/v1` in its own container. This keeps the development photo volume separate. Production configuration, dependencies, database and agent behavior are unchanged.
+**Test environment adjustment.** The previous [E2E configuration](../../compose.e2e.yaml) pointed uploads at a read-only fixture directory. The test API now mounts the two seed photos individually as read-only files and writes uploads under `/app/photos/v1` in its own container. This keeps the development photo volume separate. Production configuration, dependencies, database and agent behavior are unchanged.
 
 **Review correction, 2026-12-27.** Browsers encode each line break in a multipart text field as CRLF. The API counted two characters, so multi-line text at the approved limit was rejected with 422. The shared form parser now converts CRLF to LF before validation, as the JSON route already receives it. This is the only backend change in 4B.4. Limits, schema and routes are unchanged.
 
@@ -287,7 +287,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-27
-- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](docs/reviews/4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check passed on the same day.
+- **Status** High EGM draft on `b640d90`. The author decided archive access, safety closure, submission history, photo reuse and retention on 2026-12-27. The author approved the goals, technical plan, alternatives and implementation steps on the same day. The author then approved edits R1–R15 and simplifications P1–P3 from the [Goldfish review](4c/goldfish_review_report.md), and this text includes them. The author gave final implementation approval on the same day. All seven steps are implemented. The screen reader check passed on the same day.
 
 ## 4C Overview
 
@@ -295,18 +295,18 @@ An author submits a card and today it waits forever. This phase lets a reviewer 
 
 ## 4C Problem
 
-[Card creation](backend/app/services/cards.py) always writes `pending`. No route changes that status, so publishing currently means editing the database by hand. The [user model](backend/app/models.py) has a `role` column that no code reads. There is no record of who decided what or why.
+[Card creation](../../backend/app/services/cards.py) always writes `pending`. No route changes that status, so publishing currently means editing the database by hand. The [user model](../../backend/app/models.py) has a `role` column that no code reads. There is no record of who decided what or why.
 
 Four details of the existing code can turn a simple status update into a safety or data problem.
 
 1. A reviewer may decide on text they never saw. Reviewer A opens a card. Reviewer B rejects it and the author sends new text. A's open screen still shows the old text, and approving there would publish the new one.
-2. [Trial submission](backend/app/services/trials.py) returns 404 for any unpublished card before it looks for an earlier result. If a trial is saved, its response is lost and the card is then archived, a retry tells the person their saved trial was not shared.
+2. [Trial submission](../../backend/app/services/trials.py) returns 404 for any unpublished card before it looks for an earlier result. If a trial is saved, its response is lost and the card is then archived, a retry tells the person their saved trial was not shared.
 3. Every read outside **Kartlarım** requires `published`. Archiving would therefore hide a card's history from the author and from people who tried it.
-4. The [phase plan](docs/PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) had reserved migration `0003` for reviews. That revision already belongs to trial photos, so 4C uses `0004`.
+4. The [phase plan](../PLAN.md#4c--i̇nsan-incelemesi-yayın-ve-arşiv) had reserved migration `0003` for reviews. That revision already belongs to trial photos, so 4C uses `0004`.
 
 ## 4C Author Decisions
 
-The author made these choices on 2026-12-27. They close the "before 4C" row in the [decision table](docs/PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma).
+The author made these choices on 2026-12-27. They close the "before 4C" row in the [decision table](../PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma).
 
 | Topic | Decision | Accepted cost |
 |---|---|---|
@@ -318,7 +318,7 @@ The author made these choices on 2026-12-27. They close the "before 4C" row in t
 
 ## 4C Goals
 
-These outcomes complete [R3 and R4](docs/SPEC.md#1-requirements) and the remaining [K4](docs/design/PRODUCT_DESIGN_SPEC.md) cases.
+These outcomes complete [R3 and R4](../SPEC.md#1-requirements) and the remaining [K4](../design/PRODUCT_DESIGN_SPEC.md) cases.
 
 1. Only a reviewer can list pending cards and decide on them. A participant who calls those routes gets 403 and changes nothing. A reviewer cannot approve or reject their own card and does not see it in the queue.
 2. Every approval or rejection applies to the submission the reviewer saw. A decision on an older submission returns 409, unless it repeats a decision this reviewer already saved. The decision record, card status and publication time are saved together or not at all. Two simultaneous decisions leave exactly one.
@@ -331,9 +331,9 @@ These outcomes complete [R3 and R4](docs/SPEC.md#1-requirements) and the remaini
 
 - Reopening a closed card, editing published content, card versions and permanent deletion.
 - Closing one trial by itself. A dangerous trial can only be hidden by closing the whole card.
-- A channel for reporting trials, and naming the pilot's reviewer and backup. [Phase 5](docs/PLAN.md#faz-5--pilot-hazırlığı) must settle both before the pilot opens.
+- A channel for reporting trials, and naming the pilot's reviewer and backup. [Phase 5](../PLAN.md#faz-5--pilot-hazırlığı) must settle both before the pilot opens.
 - Notifications, automatic moderation, review statistics, a list of archived cards for reviewers, and a screen for assigning roles. An operator assigns reviewers on the server. A reviewer opens an archived card through its direct link.
-- Pilot counting. [Phase 4D](docs/PLAN.md#4d--pilot-ölçümleri) follows with migration `0005`.
+- Pilot counting. [Phase 4D](../PLAN.md#4d--pilot-ölçümleri) follows with migration `0005`.
 
 ## 4C Technical Plan
 
@@ -357,13 +357,13 @@ Migration `0004` follows `0003` and changes three things.
 | `reviews` | New. `card_id`, `reviewer_id`, `submission`, `decision` (`approved`, `rejected`, `closed`), `reason` and `created_at`. Reason is null for an approval and 1–500 trimmed characters otherwise. At most one approval or rejection per card and submission, and at most one closure per card, through partial unique indexes. |
 | `users` | A check limits `role` to `participant` and `reviewer`. |
 
-Leave existing published cards without a review row. Nobody reviewed them, and the migration must not invent a decision. [Before the pilot](docs/PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma) no published card may lack an approval. Downgrade raises an error, as in `0003`, because removing `closed` could reopen dangerous content.
+Leave existing published cards without a review row. Nobody reviewed them, and the migration must not invent a decision. [Before the pilot](../PLAN.md#uygulama-öncesi-kararlar-ve-geri-alma) no published card may lack an approval. Downgrade raises an error, as in `0003`, because removing `closed` could reopen dangerous content.
 
 `Card.request_id` keeps the identity of the original submission. Overwriting it on resubmission would let a delayed retry of the first request create a second card.
 
 ### Who can read what
 
-Replace the scattered `published` checks for reads with two SQL conditions in [services/cards.py](backend/app/services/cards.py). Keep `published` for the feed, bookmarks and new trials.
+Replace the scattered `published` checks for reads with two SQL conditions in [services/cards.py](../../backend/app/services/cards.py). Keep `published` for the feed, bookmarks and new trials.
 
 - **Readable card** covers detail, trial history and trial photo. It accepts `published`, and `archived` with a publication time for the author, an earlier trier or a reviewer.
 - **Readable card photo** accepts every readable card, `pending` for the author or a reviewer, and `rejected` or any `archived` card for the author.
@@ -386,7 +386,7 @@ Detail gains `status` (`published` or `archived`) and `can_close`. The client hi
 
 An operator runs `python -m app.reviewers` in the API container with `list`, `grant <user_id>` or `revoke <user_id>`. `list` prints every user, because `grant` needs the ID of someone who is not a reviewer yet. No HTTP route changes a role. The `Reviewer` dependency reads the role from the database once per request, in the transaction that writes the decision. Revoking therefore takes effect on the next request, and a decision already in progress may finish.
 
-[authenticated](backend/app/auth.py) also returns the caller's own reviewer flag in an `X-Reviewer: 1` response header. [initialQuery](frontend/lib/session.ts) already reads headers from the first private request, so the **İnceleme** link needs no extra call. The header only controls the link. A participant who opens `/review` directly gets 403 from the API and sees “İçerik artık erişilebilir değil”.
+[authenticated](../../backend/app/auth.py) also returns the caller's own reviewer flag in an `X-Reviewer: 1` response header. [initialQuery](../../frontend/lib/session.ts) already reads headers from the first private request, so the **İnceleme** link needs no extra call. The header only controls the link. A participant who opens `/review` directly gets 403 from the API and sees “İçerik artık erişilebilir değil”.
 
 ### Routes
 
@@ -412,7 +412,7 @@ After the lock, decide, resubmit and archive check in this order. Missing card o
 
 - **Decide.** If this reviewer already saved the same decision and reason for that number, return it with 200, even when the card has moved on. Otherwise the card must be `pending` at that number, or the result is 409. Insert the review and update the card in one commit. Take one `clock_timestamp()` after the lock and use it for both `reviews.created_at` and `published_at`. `now()` would return the time before the wait.
 - **Resubmit.** Read, prepare and reauthenticate as card creation does, sharing its two upload slots. Lock the card before storing a new file, which is the order trials use. A request for number N is accepted when the card is `rejected` at N. Replace all form fields, raise `submission` to N+1 and set `resubmit_photo` to whether a file was sent. Without a file, keep the photo key and digest but save the new declaration and description. If the card is already at N+1, compare every field, the presence of a file with `resubmit_photo` and the digest of a sent file. Return 200 on a match and 409 otherwise. Only the author can resubmit and the lock admits one writer, so the number is enough to recognize a retry.
-- **Replaced photo.** The old file loses its reference on commit. Existing [maintenance](README.md#özel-fotoğraf-deposu) removes it. Do not delete it in the request, because an uncertain commit could leave the card pointing at a missing file. A new file follows the current rollback and uncertain-commit rules.
+- **Replaced photo.** The old file loses its reference on commit. Existing [maintenance](../../README.md#özel-fotoğraf-deposu) removes it. Do not delete it in the request, because an uncertain commit could leave the card pointing at a missing file. A new file follows the current rollback and uncertain-commit rules.
 - **Archive and close.** Archive sets `archived_at`. Close inserts a `closed` review with the card's current `submission` and leaves `archived_at` unchanged. Each updates the card in the same commit.
 - **Trial retry after archiving.** Lock a `published` or `archived` card, then look for the saved trial. On an archived card, return the saved trial only when it belongs to this user and this card, with the usual 409 for changed content. In every other archived case return 404, so a stranger cannot tell an archived card from a missing one.
 - **Creation retry.** The original UUID on a `rejected` or `archived` card returns the current card if the content still matches, and 409 after a resubmission changed it. A `closed` card returns 404.
@@ -443,7 +443,7 @@ If a trial was sent and its result is still unknown when the card turns out to b
 
 The archive and close dialogs stay open after 403, 409, 503 or no response. They keep the reason and show an error. Cancelling returns focus to the button that opened the dialog.
 
-An archived card leaves **Keşfet** and **Kaydedilenler** but stays in **Kartlarım**. A closed card leaves all three, and its open detail becomes unavailable. Late responses must not undo either change. Other open screens learn about the change from their next server response, as [the threat model](docs/security/threat-model.md) already states.
+An archived card leaves **Keşfet** and **Kaydedilenler** but stays in **Kartlarım**. A closed card leaves all three, and its open detail becomes unavailable. Late responses must not undo either change. Other open screens learn about the change from their next server response, as [the threat model](../security/threat-model.md) already states.
 
 ### Rollout and rollback
 
@@ -455,7 +455,7 @@ Do not deploy before step 6 passes, because the current web app would label a re
 
 A copy would let a reviewer compare the corrected card with the rejected one and prove what was refused.
 
-Rejected by author: It keeps text that a reviewer judged unsafe and widens what must later be deleted. Full versions also complicate every card query and photo cleanup, and [SPEC](docs/SPEC.md#1-requirements) leaves card versions out of the PoC. The stored reason and submission number remain. The rejected wording does not.
+Rejected by author: It keeps text that a reviewer judged unsafe and widens what must later be deleted. Full versions also complicate every card query and photo cleanup, and [SPEC](../SPEC.md#1-requirements) leaves card versions out of the PoC. The stored reason and submission number remain. The rejected wording does not.
 
 ### Close cards with a server command
 
@@ -485,11 +485,11 @@ Not chosen in the approved plan: Every query would need a second condition, and 
 
 Card creation already handles files, retries and lost responses, so a correction could reuse it as is.
 
-Not chosen in the approved plan: The rejected card would remain beside its replacement, and the reason would belong to a different card. The [data contract](docs/data/architecture_spec.md#yazma-ve-okuma) moves the same card from `rejected` back to `pending`.
+Not chosen in the approved plan: The rejected card would remain beside its replacement, and the reason would belong to a different card. The [data contract](../data/architecture_spec.md#yazma-ve-okuma) moves the same card from `rejected` back to `pending`.
 
 ### Give each resubmission its own request UUID
 
-Card creation and trials recognize a retry by a UUID, and the [data contract](docs/data/architecture_spec.md#yazma-ve-okuma) says that a corrected card takes a new key.
+Card creation and trials recognize a retry by a UUID, and the [data contract](../data/architecture_spec.md#yazma-ve-okuma) says that a corrected card takes a new key.
 
 Not chosen in the approved plan: The submission number already identifies the request, so a UUID would add a column, a form field and client code. Without it, two tabs that send identical corrections both report success. Step 7 updates the contract.
 
@@ -525,7 +525,7 @@ Merge one lane at a time and record its results in `docs/STATUS.md` after the me
 
 3. **Decide, archive and close.** Add **new** `app/services/reviews.py` and **new** `app/routers/reviews.py` with the queue, decision, archive and close operations. Register the router in `app/main.py` and every new route in `VALIDATION_FIELDS`. An unregistered route would echo the input in its error. The JSON models reject unknown fields and NUL characters. Reason errors must carry the location of `reason`, because `validation_error` matches exact locations.
 
-   Add **new** `tests/test_reviews.py` for roles, own cards, queue order and paging, reason limits of 0, 1, 500 and 501, stale numbers, repeated decisions, equal decision and publication times, and a role revoked between two requests. Add **new** `tests/test_archive.py` for repeated archive and close, wrong states including `closed`, and closure after archiving. With two database connections test approve against reject, archive against bookmark in both orders, and close against archive. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs of these routes. Add parallel bookmarks here to finish [GA-09](docs/security/security-gap-analysis.md#ga-09--data-integrity).
+   Add **new** `tests/test_reviews.py` for roles, own cards, queue order and paging, reason limits of 0, 1, 500 and 501, stale numbers, repeated decisions, equal decision and publication times, and a role revoked between two requests. Add **new** `tests/test_archive.py` for repeated archive and close, wrong states including `closed`, and closure after archiving. With two database connections test approve against reject, archive against bookmark in both orders, and close against archive. Extend `tests/test_validation_responses.py` for the OpenAPI contract and for private text in errors and logs of these routes. Add parallel bookmarks here to finish [GA-09](../security/security-gap-analysis.md#ga-09--data-integrity).
 
 4. **Accept corrected cards.** In `app/routers/card_form.py` let the caller mark the photo as optional. Card creation and trials keep requiring it. Without a file, still validate the declaration and description. Give `_prepare` and `upload_schema` a mode for the optional photo. Add the route to `app/routers/cards.py` and to `VALIDATION_FIELDS`, and the write to `app/services/cards.py`. Reuse `upload`, `store`, `rollback_photo` and the OpenAPI helpers.
 
@@ -543,11 +543,11 @@ Merge one lane at a time and record its results in `docs/STATUS.md` after the me
 
    After merging the lanes, add **new** `e2e/moderation.spec.ts`. One journey with an author, a reviewer and a participant covers reject, correct with a new photo, approve, publish and archive. Short cases cover a blocked photo request, archive during an open trial, a lost trial response before archiving, and closure on a previously opened photo URL. The API tests cover each role after closure. The spec ignores pending cards left by other tests. Extend `e2e/accessibility.spec.ts` and `e2e/responsive.spec.ts` for the new screens and dialogs in both themes.
 
-7. **Verify and document.** Run the backend, frontend, Compose, migration, Chromium, image scan and dependency checks listed in [CI](.github/workflows/ci.yml). Run Chromium alone, because parallel Docker work caused timeouts in 4B.4. Ask for a manual screen reader check of the queue, the disabled approve button, the rejection reason and both dialogs, and record it separately in `docs/TESTING.md`. Update `README.md` with reviewer commands, rollout and rollback. Drafts of these documents can start with the lanes, but check them against the finished code. In the data contract, replace the new key for a corrected card with the submission number. Align `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `DESIGN.md`, `SECURITY.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md` and `docs/PLAN.md` with the implemented behavior.
+7. **Verify and document.** Run the backend, frontend, Compose, migration, Chromium, image scan and dependency checks listed in [CI](../../.github/workflows/ci.yml). Run Chromium alone, because parallel Docker work caused timeouts in 4B.4. Ask for a manual screen reader check of the queue, the disabled approve button, the rejection reason and both dialogs, and record it separately in `docs/TESTING.md`. Update `README.md` with reviewer commands, rollout and rollback. Drafts of these documents can start with the lanes, but check them against the finished code. In the data contract, replace the new key for a corrected card with the submission number. Align `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `DESIGN.md`, `SECURITY.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md` and `docs/PLAN.md` with the implemented behavior.
 
 ### Existing tests that must change
 
-The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make code pass. The assertions below describe rules that the approved 4C goals replace. Change only these, in the same commit as the behavior, and keep the rest of each test. No frontend assertion needs to change. New fields in the fixture `frontend/tests/fixtures/demo.ts` are data, and its new methods are stubs.
+The [test policy](../TESTING.md#test-yazarken) forbids changing tests to make code pass. The assertions below describe rules that the approved 4C goals replace. Change only these, in the same commit as the behavior, and keep the rest of each test. No frontend assertion needs to change. New fields in the fixture `frontend/tests/fixtures/demo.ts` are data, and its new methods are stubs.
 
 | Test | Today | After 4C |
 |---|---|---|
@@ -566,7 +566,7 @@ The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make 
 | 5 | Both orders of archive against trial, a lost trial response, and the note still visible in the browser. |
 | 6 | Each role gets 404 on detail, history, card photo and trial photo after closure, including URLs opened earlier. The API tests cover all roles, and one browser case covers an open photo URL. |
 
-**Dependency exception.** `uv audit --locked` reports `GHSA-rr9w-vmjp-9cg9` for Pillow 13.0.0 and no fixed version was listed on 2026-12-27. On the same day the author approved an exception for this advisory only. It is recorded in [SECURITY](SECURITY.md#i̇stisnalar) and ends when a fixed version is listed.
+**Dependency exception.** `uv audit --locked` reports `GHSA-rr9w-vmjp-9cg9` for Pillow 13.0.0 and no fixed version was listed on 2026-12-27. On the same day the author approved an exception for this advisory only. It is recorded in [SECURITY](../../SECURITY.md#i̇stisnalar) and ends when a fixed version is listed.
 
 *Drafted with EGM*
 
@@ -576,11 +576,11 @@ The [test policy](docs/TESTING.md#test-yazarken) forbids changing tests to make 
 
 - **Author** Mustafa Kocaman
 - **Date** 2026-12-28
-- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](docs/reviews/4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28. All five steps are implemented. The [test policy](docs/TESTING.md#pilot-ölçümleri--4d) maps the evidence.
+- **Status** High EGM draft on `b6aa417`. On 2026-12-28 the author chose the participant notice and approved the design. An independent [Goldfish review](4d/goldfish_review_report.md) followed on the same day, and this text includes its edits R1–R14. The author gave final implementation approval on 2026-12-28. All five steps are implemented. The [test policy](../TESTING.md#pilot-ölçümleri--4d) maps the evidence.
 
 ## 4D Overview
 
-The pilot asks whether people really try someone else's idea and report the result. This phase records who took part, when each member first opened another member's card, and prints the counts defined in [SPEC §5](docs/SPEC.md#5-pilot-ölçümü-ve-karar-kuralı). Until an operator starts a pilot, the only visible change is one sentence on the invitation screen.
+The pilot asks whether people really try someone else's idea and report the result. This phase records who took part, when each member first opened another member's card, and prints the counts defined in [SPEC §5](../SPEC.md#5-pilot-ölçümü-ve-karar-kuralı). Until an operator starts a pilot, the only visible change is one sentence on the invitation screen.
 
 ## 4D Problem
 
@@ -588,7 +588,7 @@ Trials are stored, but three facts needed for the decision are missing. The data
 
 Two details make a simple page counter wrong.
 
-1. A `GET` can come from a background tab, and lists and prefetching show cards nobody opened. [SPEC](docs/SPEC.md#5-pilot-ölçümü-ve-karar-kuralı) and the [client contract](docs/client/client_architecture_spec.md) exclude all of these.
+1. A `GET` can come from a background tab, and lists and prefetching show cards nobody opened. [SPEC](../SPEC.md#5-pilot-ölçümü-ve-karar-kuralı) and the [client contract](../client/client_architecture_spec.md) exclude all of these.
 2. An opening request can fail while the trial that follows it succeeds. The report must show that gap instead of hiding it.
 
 ## 4D Author Decisions
@@ -611,13 +611,13 @@ These consequences already follow from SPEC §5.
 2. The first real opening of another member's published card during the pilot is stored once per member and card, with its first time. Repeats, own cards, lists, prefetching, hidden tabs and plain `GET` requests store nothing.
 3. The report applies the SPEC §5 rules, including the start inside and the end outside the 14 days. It shows the four metrics, the targets, missing openings and whether the result is final.
 4. Measurement never delays or blocks reading a card or sharing a trial, and a failed request changes nothing on screen. The one exception is a 401, which ends the session as on every other request.
-5. The network budget in [client §2.3](docs/client/client_architecture_spec.md#23-başarılı-akışta-tarayıcı-istek-bütçesi) holds in a real browser. For a pilot member the main flow uses 5 data requests including the opening, or 7 with two extra pages.
+5. The network budget in [client §2.3](../client/client_architecture_spec.md#23-başarılı-akışta-tarayıcı-istek-bütçesi) holds in a real browser. For a pilot member the main flow uses 5 data requests including the opening, or 7 with two extra pages.
 
 ## 4D Non-Goals
 
 - A statistics screen, repeat visits, time spent on a card and any tracking service.
 - Scheduling a future start, changing members after the start and stopping a pilot early.
-- Deleting opening records. [Phase 5](docs/PLAN.md#faz-5--pilot-hazırlığı) decides their deletion method and date together with the content.
+- Deleting opening records. [Phase 5](../PLAN.md#faz-5--pilot-hazırlığı) decides their deletion method and date together with the content.
 
 ## 4D Technical Plan
 
@@ -631,7 +631,7 @@ Migration `0005` follows `0004` and adds three tables. It changes no existing ta
 | `pilot_members` | `pilot_id`, `user_id`. Composite primary key. |
 | `card_views` | `pilot_id`, `user_id`, `card_id`, `first_viewed_at`. Composite primary key on the first three. (`pilot_id`, `user_id`) references `pilot_members`, so the database refuses an opening by a non-member. `card_id` references `cards`. |
 
-`Base` in [models.py](backend/app/models.py) gives every table an `id` and `created_at`. Move both to an abstract `Record` class and let the existing models inherit from it. Their schema stays the same, which `alembic check` proves. Downgrade raises an error, as in `0004`, because dropping these tables would destroy the measurement.
+`Base` in [models.py](../../backend/app/models.py) gives every table an `id` and `created_at`. Move both to an abstract `Record` class and let the existing models inherit from it. Their schema stays the same, which `alembic check` proves. Downgrade raises an error, as in `0004`, because dropping these tables would destroy the measurement.
 
 ### Recording an opening
 
@@ -648,7 +648,7 @@ A member can infer from these answers whether a card's author is in the pilot. T
 
 ### Browser behavior
 
-**New** `lib/pilot.ts` exports `usePilotView(card)`, called by `AvailableDetail` in [CardDetail.tsx](frontend/components/cards/CardDetail.tsx). The dialog and the full page share that component. The hook accepts a card that has not loaded yet, because it must run before the component's early return.
+**New** `lib/pilot.ts` exports `usePilotView(card)`, called by `AvailableDetail` in [CardDetail.tsx](../../frontend/components/cards/CardDetail.tsx). The dialog and the full page share that component. The hook accepts a card that has not loaded yet, because it must run before the component's early return.
 
 - One opening is one mount of `AvailableDetail` for one card. A ref marks it as sent, so a later read of the same detail does not send again.
 - With `count_view` true and `document.visibilityState` equal to `visible`, it sends one `PUT`. In a hidden tab it waits until the tab becomes visible. Leaving the card removes only this listener. A request already sent may finish.
@@ -659,7 +659,7 @@ The invitation screen adds: “Pilot boyunca hangi kartları ilk ne zaman açtı
 
 ### Operator commands
 
-**New** `app/pilot.py` follows [reviewers.py](backend/app/reviewers.py).
+**New** `app/pilot.py` follows [reviewers.py](../../backend/app/reviewers.py).
 
 ```sh
 python -m app.pilot start --exclude 1 7
@@ -724,7 +724,7 @@ Each step starts with a failing test and ends in its own local commit.
 4. **Check in Chromium.** Extend `backend/tests/seed.py` with `--pilot-member`, which works only in the isolated stack. It locks `pilots`, opens a pilot if none is open, adds the authors of all published cards and one new guest as members, and commits this together with the invitation. Parallel workers then share one pilot. Extend `e2e/accounts.ts`. Add **new** `e2e/pilot-views.spec.ts` for the list, the first opening, reopening, a hidden tab, and a trial shared while the `PUT` fails and while it never answers. An init script overrides `document.visibilityState` for the hidden tab. Add **new** `e2e/network.spec.ts` for the 5 and 7 request flows of a member. The second flow loads both extra pages in **Tümü** before choosing Food, because Food has only one extra page in the sample data. Count `/api/` requests except photo addresses.
 
    Both specs share trials only on “Zeytinli erişte salatası”, which no other spec uses, because `trials.spec.ts` and `journey.spec.ts` count or order the trials of their cards. Accounts in other specs are not members, so their requests do not change.
-5. **Verify and document.** Run every check in [CI](.github/workflows/ci.yml), with Chromium alone and two workers locally. Update `README.md` with the commands, the notice to earlier accounts, the access log check, rollout and rollback. Align `SECURITY.md`, `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md`, `docs/TESTING.md`, `docs/PLAN.md` and `docs/STATUS.md`.
+5. **Verify and document.** Run every check in [CI](../../.github/workflows/ci.yml), with Chromium alone and two workers locally. Update `README.md` with the commands, the notice to earlier accounts, the access log check, rollout and rollback. Align `SECURITY.md`, `docs/SPEC.md`, `docs/data/architecture_spec.md`, `docs/client/client_architecture_spec.md`, `docs/design/PRODUCT_DESIGN_SPEC.md`, `docs/security/threat-model.md`, `docs/security/security-gap-analysis.md`, `docs/TESTING.md`, `docs/PLAN.md` and `docs/STATUS.md`.
 
 ### 4D existing tests that must change
 

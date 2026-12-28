@@ -1,5 +1,16 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · Tasarım taslağı arşivlendi**
+
+4D `main` dalına girdi (PR #35, `d33dd3a`). 4B.3–4D tasarım taslağı kökten [docs/reviews/design_draft.md](reviews/design_draft.md) yoluna taşındı. Uygulama kodu değişmedi.
+
+- **Karar** · Güncel metnin tek kaynağı [PLAN](PLAN.md). Taslağın gövdesi satır satır karşılaştırıldı ve PLAN’da aynen bulundu. Yalnız başlıklar ve 4B.3 durum satırı farklı.
+- **Bağlantılar** · Taslağın içindeki ve ona giden bağlantılar yeni yola çevrildi. Satır numaraları aynı kaldığı için eski raporların satır bağlantıları geçerli.
+- **Kökte kalanlar** · 4B.3 incelemesinin yedi `*_report.md` dosyası taşınmadı.
+- **Doğrulama** · 54 Markdown dosyasında kırık bağlantı veya başlık yok. `git diff --check` temiz.
+- **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, ajan ve hafıza, güvenlik, testler ve PoC kapsamı `No Impact`.
+- **Sırada** · Faz 5.
+
 **28 Aralık 2026 · Sınır dışı kimlikler artık 404**
 
 Kimlik alan rotaların hepsi PostgreSQL integer sınırının dışındaki kimlikte, olmayan kimlikteki gibi 404 döndürüyor. OpenAPI belgesi bayt bayt aynı kaldı. Veri şeması, yetki ve mevcut testler de değişmedi. Uygulama böyle kimlik üretmediği için önem düşük.
@@ -133,7 +144,7 @@ Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, b
 - **Goldfish** · Üç bağımsız inceleyici engelleyici sorun bulmadı. 29 bulgu 14 düzeltmeye indi ve hepsi plana işlendi. En önemlisi, başlatma onayı artık toplam sayıyı değil üye listesinin kendisini doğruluyor. Ayrıntı [raporda](reviews/4d/goldfish_review_report.md).
 - **Bilinen sınır** · Açılış kaydı kaybolan ve deneme de göndermeyen kişi raporda görünmez. Rapor aktif kullanıcı sayısını en az değer olarak sunacak.
 - **Doğrulama** · Belge bağlantıları ve iki metnin eşliği kontrol edildi. Uygulama testi çalıştırılmadı.
-- **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](../design_draft.md#4d--pilot-measurement).
+- **Yollar** · [PLAN](PLAN.md#4d--pilot-ölçümleri) Revizyon 14 ve [taslak](reviews/design_draft.md#4d--pilot-measurement).
 - **Etki** · Dokümantasyon `Impact Resolved`. Veri modeli, API, istemci, güvenlik ve testler için uygulama bekliyor, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
 - **Onay** · Kullanıcı güncel plana son uygulama onayını verdi.
 - **Sırada** · 1. adım (tablolar ve kayıt rotası).
@@ -228,7 +239,7 @@ Kullanıcı [4C planına](PLAN.md#4c--human-review-publication-and-archive) son 
 
 **27 Aralık 2026 · 4C Resolve tamamlandı**
 
-Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. Hepsi [plana](PLAN.md#4c--human-review-publication-and-archive) (Revizyon 13) ve [taslağa](../design_draft.md#4c--human-review-publication-and-archive) işlendi. Uygulama kodu değişmedi.
+Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. Hepsi [plana](PLAN.md#4c--human-review-publication-and-archive) (Revizyon 13) ve [taslağa](reviews/design_draft.md#4c--human-review-publication-and-archive) işlendi. Uygulama kodu değişmedi.
 
 - **Sadeleştirme** · Yeniden gönderimi ayrı UUID yerine gönderim numarası tanır, `resubmit_id` kalktı. Birinci adımdan sonra iş üç paralel kolda yürüyebilir. Tarayıcı senaryoları tek dosyada, tam testler son adımda bir kez çalışır.
 - **Ek karar** · Yanıtı kaybolan bir denemenin kartı arşivlenirse form, sunucu yanıt verene kadar ekranda kalır. İlk raporda bu durum eksikti.
@@ -248,7 +259,7 @@ Kullanıcı R1–R15 düzeltmelerini ve P1–P3 sadeleştirmelerini onayladı. H
 
 **27 Aralık 2026 · 4C High EGM planı · Tasarım onaylandı**
 
-Kullanıcı [4C planının](PLAN.md#4c--human-review-publication-and-archive) hedeflerini, teknik planını, alternatiflerini ve yedi uygulama adımını onayladı. Metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da var. Uygulama kodu değişmedi.
+Kullanıcı [4C planının](PLAN.md#4c--human-review-publication-and-archive) hedeflerini, teknik planını, alternatiflerini ve yedi uygulama adımını onayladı. Metin [taslakta](reviews/design_draft.md#4c--human-review-publication-and-archive) da var. Uygulama kodu değişmedi.
 
 - **Kararlar** · Arşivi yazar ve önceki deneyenler okur. İnceleyen riskli kartı uygulamadan, gerekçeyle ve geri dönüşsüz kapatır. Yeniden gönderim aynı kartın üzerine yazar ve numara alır. Yeni dosya seçilmezse fotoğraf kalır. Kayıtlar pilot sonuna kadar saklanır, silme yöntemi Faz 5’te belirlenir.
 - **Tasarımın kapattığı riskler** · İnceleyenin görmediği yeni içeriği onaylaması ve arşiv sonrası kaydedilmiş denemenin paylaşılmamış görünmesi. Migration numaraları 4C için `0004`, 4D için `0005` olarak düzeltildi.
@@ -286,7 +297,7 @@ Kullanıcı güncel planı onayladı. frontend/lib/api.ts, types.ts ve queries.t
 
 **23 Aralık 2026 · 4B.4 Resolve tamamlandı**
 
-Onaylanan 25 düzeltme [plana](PLAN.md#4b4--forms-and-my-cards) ve [taslağa](../design_draft.md#4b4--forms-and-my-cards) işlendi. [Resolve raporunda](reviews/4b4/goldfish_review_report.md) iki itiraz mevcut GET oturum kontrolüyle gerekçelendirildi. Bağımsız kontrolden sonra silme hatası uyarısı ve 4C bağlantısı düzeltildi. Belge eşliği, kapsam, Markdown yapısı ve 19’ar bağlantı doğrulandı. Uygulama değişmedi. Son insan onayından sonra ilk adım istemci API tipleri ve testleri. DESIGN.md fotoğraf kuralı dördüncü adımda güncellenecek. Mevcut Pillow engeli sürüyor.
+Onaylanan 25 düzeltme [plana](PLAN.md#4b4--forms-and-my-cards) ve [taslağa](reviews/design_draft.md#4b4--forms-and-my-cards) işlendi. [Resolve raporunda](reviews/4b4/goldfish_review_report.md) iki itiraz mevcut GET oturum kontrolüyle gerekçelendirildi. Bağımsız kontrolden sonra silme hatası uyarısı ve 4C bağlantısı düzeltildi. Belge eşliği, kapsam, Markdown yapısı ve 19’ar bağlantı doğrulandı. Uygulama değişmedi. Son insan onayından sonra ilk adım istemci API tipleri ve testleri. DESIGN.md fotoğraf kuralı dördüncü adımda güncellenecek. Mevcut Pillow engeli sürüyor.
 
 **22 Aralık 2026 · 4B.4 Goldfish ve Elephant değerlendirmesi**
 
@@ -298,19 +309,19 @@ Onaylanan [4B.4 planı](PLAN.md#4b4--forms-and-my-cards) önceki fazların yanı
 
 **22 Aralık 2026 · 4B.4 ayrıntılı plan**
 
-Kullanıcı [uygulama planını](../design_draft.md#4b4-detailed-implementation) onayladı. 45 yol kontrol edildi. Bağımsız belge incelemesi sonrası oturumsuz detay ve sunucu yönlendirmesinde taslak temizliği netleştirildi. Kod değişmedi. Pillow engeli sürüyor. Sırada belge konumu, Goldfish, Resolve ve son onay var.
+Kullanıcı [uygulama planını](reviews/design_draft.md#4b4-detailed-implementation) onayladı. 45 yol kontrol edildi. Bağımsız belge incelemesi sonrası oturumsuz detay ve sunucu yönlendirmesinde taslak temizliği netleştirildi. Kod değişmedi. Pillow engeli sürüyor. Sırada belge konumu, Goldfish, Resolve ve son onay var.
 
 **22 Aralık 2026 · 4B.4 teknik plan onayı**
 
-Kullanıcı teknik planı ve [alternatifleri](../design_draft.md#4b4-alternatives-considered) onayladı. Taslak kurtarma sınırları ve iki gönderim yolu bağımsız belge kontrolünde istemci sözleşmesiyle uyumlu bulundu. Uygulama değişmedi. Pillow engeli sürüyor. Sırada ayrıntılı uygulama planı, Goldfish, Resolve ve son insan onayı var.
+Kullanıcı teknik planı ve [alternatifleri](reviews/design_draft.md#4b4-alternatives-considered) onayladı. Taslak kurtarma sınırları ve iki gönderim yolu bağımsız belge kontrolünde istemci sözleşmesiyle uyumlu bulundu. Uygulama değişmedi. Pillow engeli sürüyor. Sırada ayrıntılı uygulama planı, Goldfish, Resolve ve son insan onayı var.
 
 **22 Aralık 2026 · 4B.4 teknik plan taslağı**
 
-Kullanıcı hedefleri onayladı. Depolama kapalıyken tam sayfa geçişini korumayı, ayrılmadan önce uyarı ve iptal sunmayı seçti. [Teknik plan](../design_draft.md#4b4-technical-plan) mevcut API ile form, fotoğraf ve oturum akışlarını açıklıyor. Bağlantılar ve sözleşmeler kontrol edildi. Uygulama değişmedi. Pillow birleştirme engeli sürüyor. Sırada teknik plan onayı ve alternatifler var.
+Kullanıcı hedefleri onayladı. Depolama kapalıyken tam sayfa geçişini korumayı, ayrılmadan önce uyarı ve iptal sunmayı seçti. [Teknik plan](reviews/design_draft.md#4b4-technical-plan) mevcut API ile form, fotoğraf ve oturum akışlarını açıklıyor. Bağlantılar ve sözleşmeler kontrol edildi. Uygulama değişmedi. Pillow birleştirme engeli sürüyor. Sırada teknik plan onayı ve alternatifler var.
 
 **22 Aralık 2026 · 4B.4 kapsamı**
 
-Kullanıcı [4B.4 kapsamını](PLAN.md#L255) onayladı. [Formlar ve Kartlarım taslağı](../design_draft.md#4b4--forms-and-my-cards) K4–K5 için hata sonrası metin koruma, fotoğraf erişilebilirliği ve hesap değişiminde gizlilik hedeflerini tanımlıyor. Sırada hedeflerin onayı ve teknik plan var. Uygulama başlamadı. Mevcut oturum, API ve deneme formu testleri 11/11 geçti. `uv audit --locked` Pillow engelini yeniden doğruladı.
+Kullanıcı [4B.4 kapsamını](PLAN.md#L255) onayladı. [Formlar ve Kartlarım taslağı](reviews/design_draft.md#4b4--forms-and-my-cards) K4–K5 için hata sonrası metin koruma, fotoğraf erişilebilirliği ve hesap değişiminde gizlilik hedeflerini tanımlıyor. Sırada hedeflerin onayı ve teknik plan var. Uygulama başlamadı. Mevcut oturum, API ve deneme formu testleri 11/11 geçti. `uv audit --locked` Pillow engelini yeniden doğruladı.
 
 **22 Aralık 2026 · 4B.3 deneme fotoğrafı API’si**
 
@@ -337,7 +348,7 @@ Kullanıcı [güncel planın](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ilk 
 
 **22 Aralık 2026 · 4B.3 Resolve**
 
-Kullanıcının onayladığı 21 düzeltme [teknik plana](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ve [inceleme taslağına](../design_draft.md) işlendi. [Birleşik rapor](../consolidated_review_report.md) ile [Resolve kaydındaki](../goldfish_review_report.md) 25 bulgu eşleştirildi. İki yükleme rotası gövde okunmadan önce ortak kapasite sınırı uygulayacak. Erişilebilir hedefte farklı karta ait istek kimliği 409 döndürecek. Geri dönüşte uyumsuz sürüm için her iki yazma yolu durdurulacak. Belge eşliği, bağlantılar ve bulgu hedefleri doğrulandı. Kod değişmedi. Uygulama için güncel planın son insan onayı bekleniyor.
+Kullanıcının onayladığı 21 düzeltme [teknik plana](PLAN.md#4b3--deneme-fotoğrafı--teknik-plan) ve [inceleme taslağına](reviews/design_draft.md) işlendi. [Birleşik rapor](../consolidated_review_report.md) ile [Resolve kaydındaki](../goldfish_review_report.md) 25 bulgu eşleştirildi. İki yükleme rotası gövde okunmadan önce ortak kapasite sınırı uygulayacak. Erişilebilir hedefte farklı karta ait istek kimliği 409 döndürecek. Geri dönüşte uyumsuz sürüm için her iki yazma yolu durdurulacak. Belge eşliği, bağlantılar ve bulgu hedefleri doğrulandı. Kod değişmedi. Uygulama için güncel planın son insan onayı bekleniyor.
 
 **22 Aralık 2026 · 4B.3 bağımsız inceleme**
 
