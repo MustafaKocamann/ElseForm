@@ -5,6 +5,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     UniqueConstraint,
@@ -15,13 +16,18 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
+    pass
+
+
+class Record(Base):
+    __abstract__ = True
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
 
-class User(Base):
+class User(Record):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("role in ('participant','reviewer')", name="ck_user_role"),
@@ -30,7 +36,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(default="participant")
 
 
-class Invite(Base):
+class Invite(Record):
     __tablename__ = "invites"
     digest: Mapped[str] = mapped_column(unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -38,7 +44,7 @@ class Invite(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
 
-class Login(Base):
+class Login(Record):
     __tablename__ = "sessions"
     digest: Mapped[str] = mapped_column(unique=True)
     csrf: Mapped[str]
@@ -46,7 +52,7 @@ class Login(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-class Card(Base):
+class Card(Record):
     __tablename__ = "cards"
     __table_args__ = (
         CheckConstraint("octet_length(photo_sha256) = 32", name="ck_card_digest"),
@@ -78,7 +84,7 @@ class Card(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class Review(Base):
+class Review(Record):
     __tablename__ = "reviews"
     __table_args__ = (
         CheckConstraint(
@@ -113,14 +119,14 @@ class Review(Base):
     reason: Mapped[str | None]
 
 
-class Bookmark(Base):
+class Bookmark(Record):
     __tablename__ = "bookmarks"
     __table_args__ = (UniqueConstraint("user_id", "card_id"),)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     card_id: Mapped[int] = mapped_column(ForeignKey("cards.id"))
 
 
-class Trial(Base):
+class Trial(Record):
     __tablename__ = "trials"
     __table_args__ = (
         UniqueConstraint("user_id", "request_id"),
@@ -137,3 +143,36 @@ class Trial(Base):
     photo_equivalent: Mapped[bool | None]
     photo_sha256: Mapped[bytes | None]
     request_id: Mapped[UUID]
+
+
+class Pilot(Base):
+    __tablename__ = "pilots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PilotMember(Base):
+    __tablename__ = "pilot_members"
+    pilot_id: Mapped[int] = mapped_column(
+        ForeignKey("pilots.id", name="fk_pilot_member_pilot"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", name="fk_pilot_member_user"), primary_key=True
+    )
+
+
+class CardView(Base):
+    __tablename__ = "card_views"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["pilot_id", "user_id"],
+            ["pilot_members.pilot_id", "pilot_members.user_id"],
+            name="fk_card_view_member",
+        ),
+    )
+    pilot_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    card_id: Mapped[int] = mapped_column(
+        ForeignKey("cards.id", name="fk_card_view_card"), primary_key=True
+    )
+    first_viewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

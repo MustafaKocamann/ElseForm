@@ -144,6 +144,7 @@ class Detail(Preview):
     trials: Page[TrialView]
     status: Literal["published", "archived"]
     can_close: bool
+    count_view: bool
 
 
 class TrialInput(BaseModel):
@@ -160,6 +161,10 @@ class TrialPhotoInput(TrialInput):
 
 class BookmarkState(BaseModel):
     is_saved: bool
+
+
+class ViewState(BaseModel):
+    is_viewed: Literal[True]
 
 
 class FieldIssue(BaseModel):

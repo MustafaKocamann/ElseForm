@@ -1,0 +1,229 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import HTTPException
+from seed import in_order, login
+from sqlalchemy import func, select
+from test_archive import archive, close, published
+from test_cards import member, new_trial
+from test_validation_responses import check_error
+
+from app.models import CardView, Pilot, PilotMember
+from app.services import pilot as service
+
+VIEWS = "/api/me/pilot/views"
+
+
+def start(db, *members, days_ago=1):
+    pilot = Pilot(starts_at=datetime.now(UTC) - timedelta(days=days_ago))
+    db.add(pilot)
+    db.flush()
+    db.add_all(PilotMember(pilot_id=pilot.id, user_id=user) for user in members)
+    db.commit()
+    return pilot.id
+
+
+def views(db):
+    db.expire_all()
+    return {
+        (row.pilot_id, row.user_id, row.card_id): row.first_viewed_at
+        for row in db.scalars(select(CardView))
+    }
+
+
+def count_view(client, card):
+    response = client.get(f"/api/cards/{card.id}")
+    assert response.status_code == 200
+    return response.json()["count_view"]
+
+
+def open_card(client, card):
+    return client.put(f"{VIEWS}/{card.id}")
+
+
+def test_first_opening_is_stored_once_and_survives_archive_and_closure(client, db):
+    author, reader, second = member(db), member(db), member(db)
+    card, other = published(db, author), published(db, author)
+    pilot = start(db, author, reader, second)
+    login(client, db, reader)
+    client.get("/api/cards")
+    # Reading alone stores nothing, so the detail keeps asking for the opening.
+    assert [count_view(client, card) for _ in range(2)] == [True, True]
+    assert views(db) == {}
+
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    response = open_card(client, card)
+    assert response.status_code == 200 and response.json() == {"is_viewed": True}
+    stored = views(db)
+    assert list(stored) == [(pilot, reader, card.id)]
+    assert before < stored[pilot, reader, card.id] < before + timedelta(minutes=2)
+    assert count_view(client, card) is False
+    assert count_view(client, other) is True
+
+    def repeat():
+        response = open_card(client, card)
+        assert response.status_code == 200 and response.json() == {"is_viewed": True}
+        assert views(db) == stored
+
+    repeat()
+    login(client, db, second)
+    assert count_view(client, card) is True
+    login(client, db, author)
+    assert archive(client, card).status_code == 200
+    # Only the member who opened the card in time gets the stored answer.
+    login(client, db, second)
+    assert open_card(client, card).status_code == 404
+    login(client, db, reader)
+    repeat()
+    login(client, db, member(db, "reviewer"))
+    assert close(client, card).status_code == 200
+    login(client, db, reader)
+    repeat()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "no pilot",
+        "before the start",
+        "after the end",
+        "own card",
+        "reader is not a member",
+        "author is not a member",
+    ],
+)
+def test_opening_that_does_not_count_is_refused(client, db, case):
+    author, reader, other = member(db), member(db), member(db)
+    card = published(db, author)
+    members = {
+        "reader is not a member": [author, other],
+        "author is not a member": [reader, other],
+    }.get(case, [author, reader, other])
+    if case != "no pilot":
+        days = {"before the start": -1, "after the end": 15}.get(case, 1)
+        start(db, *members, days_ago=days)
+    login(client, db, author if case == "own card" else reader)
+    assert count_view(client, card) is False
+    assert open_card(client, card).status_code == 404
+    assert views(db) == {}
+
+
+@pytest.mark.parametrize("status", ["pending", "rejected", "archived", "closed"])
+def test_card_that_is_not_published_cannot_be_opened_first(client, db, status):
+    author, reader = member(db), member(db)
+    card = published(db, author, status=status)
+    db.add(new_trial(card, reader))
+    start(db, author, reader)
+    login(client, db, reader)
+    # Trying a card earlier keeps its archive readable, but not countable.
+    if status == "archived":
+        assert count_view(client, card) is False
+    assert open_card(client, card).status_code == 404
+    assert client.put(f"{VIEWS}/999").status_code == 404
+    assert views(db) == {}
+
+
+def test_each_pilot_stores_its_own_first_opening(client, db):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    ended = start(db, author, reader, days_ago=20)
+    first = datetime.now(UTC) - timedelta(days=19)
+    db.add(
+        CardView(pilot_id=ended, user_id=reader, card_id=card.id, first_viewed_at=first)
+    )
+    db.commit()
+    login(client, db, reader)
+    # An opening from an ended pilot does not answer for a new request.
+    assert open_card(client, card).status_code == 404
+
+    current = start(db, author, reader)
+    assert count_view(client, card) is True
+    assert open_card(client, card).status_code == 200
+    stored = views(db)
+    assert set(stored) == {(ended, reader, card.id), (current, reader, card.id)}
+    assert stored[ended, reader, card.id] == first
+
+
+LENGTH = timedelta(hours=336)
+MOMENT = timedelta(microseconds=1)
+
+
+@pytest.mark.parametrize(
+    ("age", "counts"),
+    [
+        (timedelta(0), True),
+        (-MOMENT, False),
+        (LENGTH - MOMENT, True),
+        (LENGTH, False),
+    ],
+)
+def test_start_counts_and_the_end_does_not(db, age, counts):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    # The database time stays the same until this transaction ends.
+    now = db.scalars(select(func.now())).one().astimezone(UTC)
+    # The clocks change during these 14 days, which must not move the end.
+    change, back = ((now - timedelta(days=d)).timetuple().tm_yday for d in (7, 180))
+    zone = f"AAA0BBB,J{min(change, 365)},J{min(back, 365)}"
+    db.execute(select(func.set_config("TimeZone", zone, True)))
+    pilot = Pilot(starts_at=now - age)
+    db.add(pilot)
+    db.flush()
+    db.add_all(PilotMember(pilot_id=pilot.id, user_id=u) for u in (author, reader))
+    db.flush()
+    assert service.count_view(db, reader, card.id) is counts
+    if counts:
+        service.record_view(db, reader, card.id)
+        assert views(db) == {(pilot.id, reader, card.id): now}
+    else:
+        with pytest.raises(HTTPException) as refused:
+            service.record_view(db, reader, card.id)
+        assert refused.value.status_code == 404
+        assert views(db) == {}
+
+
+def test_opening_requires_a_session_and_csrf(client, db):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    start(db, author, reader)
+    assert open_card(client, card).status_code == 401
+    login(client, db, reader)
+    token = client.headers.pop("x-csrf-token")
+    assert open_card(client, card).status_code == 403
+    client.headers["x-csrf-token"] = token
+    wrong = client.put(f"{VIEWS}/{card.id}", headers={"origin": "http://other.invalid"})
+    assert wrong.status_code == 403
+    check_error(client.put(f"{VIEWS}/private"), {"card_id": "invalid"}, "private")
+    assert views(db) == {}
+
+
+def test_simultaneous_openings_store_one_row(client, db):
+    author, reader = member(db), member(db)
+    card = published(db, author)
+    pilot = start(db, author, reader)
+    login(client, db, reader)
+
+    def send():
+        return open_card(client, card)
+
+    results = in_order(db, card.id, send, send)
+    assert [response.status_code for response in results] == [200, 200]
+    assert [response.json() for response in results] == [{"is_viewed": True}] * 2
+    assert list(views(db)) == [(pilot, reader, card.id)]
+
+
+def test_opening_route_contract(client):
+    schema = client.get("/openapi.json").json()
+    operation = schema["paths"][VIEWS + "/{card_id}"]["put"]
+    responses = operation["responses"]
+    assert set(responses) == {"200", "401", "403", "404", "422"}
+    assert responses["422"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/ValidationResponse"
+    }
+    required = {(p["in"], p["name"]) for p in operation["parameters"] if p["required"]}
+    assert required == {
+        ("cookie", "elseform"),
+        ("header", "Origin"),
+        ("header", "X-CSRF-Token"),
+        ("path", "card_id"),
+    }

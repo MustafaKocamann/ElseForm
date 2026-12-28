@@ -34,6 +34,7 @@ from app.services.cards import (
     resubmit_card,
     trials,
 )
+from app.services.pilot import count_view
 
 router = APIRouter(prefix="/api/cards")
 
@@ -74,6 +75,7 @@ def detail(card_id: int, request: Request, db: Database, actor: Actor) -> Detail
             "trials": trials(db, card),
             "status": card.status,
             "can_close": request.state.reviewer,
+            "count_view": count_view(db, actor, card_id),
         }
     )
 

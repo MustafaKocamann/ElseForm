@@ -1,5 +1,20 @@
 # ElseForm — Proje durumu
 
+**28 Aralık 2026 · 4D · 1/5 · Pilot kayıtları ve açılış rotası**
+
+Sunucu artık pilotu, üyelerini ve her üyenin bir kartı ilk açışını saklayabiliyor. Pilotu başlatan komut ve tarayıcı isteği henüz yok, bu yüzden kullanıcı için görünen bir değişiklik yok.
+
+- **Veri** · `0005` geçişi `pilots`, `pilot_members` ve `card_views` tablolarını ekliyor, mevcut tablolara dokunmuyor. Geri alınmayı reddediyor. Ortak `id` ve `created_at` sütunları modelde `Record` sınıfına taşındı, şema aynı kaldı.
+- **Davranış** · Kart detayı `count_view` alanını döndürüyor. `PUT /api/me/pilot/views/{card_id}` yalnız sayılacak açılışı kaydediyor. Tekrar, arşivleme ve kapatma ilk zamanı değiştirmiyor.
+- **Süre** · Bitiş SQL’de `interval '336 hours'` ile hesaplanıyor. 14 günlük bir `timedelta` gün olarak gider ve oturumun saat dilimindeki saat değişiminde bir saat kayardı.
+- **Doğrulama** · pytest 143/143 (Linux fotoğraf testi dahil), iki parçada çalıştı. Ruff, Windows ve Linux ty, uv kilidi ve geçici PostgreSQL 17’de `alembic check` geçti. Yeni testler koddan önce kaldı. Servis koşullarına bilerek yerleştirilen 13 hatanın hepsi yakalandı.
+- **Değişen testler** · `test_migrations.py` içinde yalnız planda yazan iki geri dönüş mesajı.
+- **2. adım için** · `start` komutunda açık pilot kontrolü kilitten sonra ve `clock_timestamp()` ile yapılmalı. Servisteki `OPEN` koşulu `now()` kullanır. Bu, işlemin başladığı andır. Kilitte bekleyen ikinci bir `start` bu koşulla yeni açılan pilotu göremez.
+- **Bilinen sınır** · Tamsayı sınırını aşan kart kimliği (2147483648 ve üstü) yeni rotada da 500 döndürüyor. Kart detayı ve kaydetme rotaları eskiden beri böyle. Uygulama böyle bir kimlik üretmiyor.
+- **Yollar** · [models.py](../backend/app/models.py), [services/pilot.py](../backend/app/services/pilot.py), [routers/pilot.py](../backend/app/routers/pilot.py), [0005_pilot.py](../backend/migrations/versions/0005_pilot.py), [test_pilot.py](../backend/tests/test_pilot.py).
+- **Etki** · Veri modeli, API, yetki ve testler `Impact Resolved`. İstemci, README ve sözleşme belgeleri 3. ve 5. adımda, `Action Required`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · 2. adım, `python -m app.pilot start` ve `report`. Kalıcı veritabanı değişmedi, push yapılmadı.
+
 **28 Aralık 2026 · Ajan yapılandırması ve belgeler sadeleşti**
 
 Ajan talimatları kısaldı, onay gerektiren işlemler hook’larla korunuyor, belgelerdeki eski bilgiler koda göre düzeltildi. Uygulama kodu ve gereksinimler değişmedi.
