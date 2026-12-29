@@ -1,6 +1,8 @@
 # K9 · Küçük fotoğraf boyu · 9. aşama, uygulamaya hazırlık
 
-Status: unresolved
+Status: resolved
+
+**Çözüm (29 Aralık 2026)** · Sahip 20 maddeyi tek tek karara bağladı. 18’i önerildiği gibi yazıldı. M7 değişti: onay artık 2. aşamayı bekletiyor. Nit 9 (KB birimi) atlandı. Nit 13 düzeltilmedi (DECLINE). Satır numaraları düzeltmeden önceki metne aittir.
 
 **Hedef** · [design_draft.md](../../../design_draft.md), uygulama planı (267–602), commit `416c966`. Birinci tur.
 
