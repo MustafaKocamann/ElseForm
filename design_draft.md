@@ -1,7 +1,7 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan ve reddedilen seçenekler aynı gün onaylandı, dosya dosya uygulama planı yazılmadı
+* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan ve reddedilen seçenekler aynı gün onaylandı, dosya dosya uygulama planı yazıldı ve onay bekliyor
 * **Date:** 2026-12-29
 
 ## Overview
@@ -251,3 +251,333 @@ Bunları taslak eledi, sahip 29 Aralık 2026’da onayladı.
 | Küçük dosyanın adını yeni bir veritabanı sütununda tutmak | Ad kuralı serbest kalır | Migration ve geri dönüş adımı gerekir. Ad zaten anahtardan hesaplanabiliyor |
 | Küçük boy için ayrı rotalar | Adres daha açık okunur | Kart ve deneme için iki yeni rota, aynı erişim denetimini ikinci kez taşır. Biri değişip öteki kalırsa kapalı kart açığa çıkabilir |
 | Fotoğraf görüntülenirken 1600 px’e kendiliğinden geçmek | Dokunmadan ayrıntı | Her açılışta yaklaşık 310 KB fazla veri iner |
+
+## Detailed Implementation Plan
+
+### Sıra ve kurallar
+
+Beş aşama, her biri ayrı yerel commit. Her aşamanın sonunda uygulama çalışır ve testler geçer. Kod, testi ve belgesi aynı commit’e girer.
+
+| Aşama | Sonuç | Bağımlılık |
+|---|---|---|
+| 1 · Üretim, depo ve **durma ölçümü** | Yeni yüklemeler iki dosya bırakır. Kimse küçük dosyayı istemez | Yok |
+| 2 · Okuma | API `size=small` yanıtlar | 1 |
+| 3 · Eski fotoğraflar | `small` komutu ve açılış uyarısı | 1 |
+| 4 · İstemci | Ekranlar küçük boyu ister, “büyük aç” gelir | 2 |
+| 5 · K9 testi ve kayıtlar | Gerçekçi fotoğraflarla K9 sonucu | 1–4 |
+
+- **Ölçümden önce yalnız 1. aşamanın kodu yazılır.** Gerçek yükleme yolu bu kod olmadan ölçülemez. Ölçüm geçmeden commit oluşturulmaz ve 2. aşamaya başlanmaz.
+- **Mevcut testler** · Aşağıda adı ve yeni beklentisi yazılı olanlar değişir ([test kuralı](docs/TESTING.md#test-yazarken)). Burada olmayan bir test kalırsa iş durur ve sahibe sorulur.
+- **Bütçeler** · Bir kontrolü geçirmek için hız bütçesi, süre veya boyut sınırı gevşetilmez.
+
+### Aşama 1 · Üretim, depo ve durma ölçümü
+
+#### 1.1 [`backend/app/services/images.py`](backend/app/services/images.py) (Modify)
+
+**Üretim.** Neden: küçük dosya, bellekte zaten açık olan 1600 px görüntüden çıkmalı.
+
+- `_resize(pixels, longest)` · Bugünkü 1600 px küçültmesi (LANCZOS, en az 1 px yuvarlama) bu yardımcıya taşınır. 1600, 800 ve 640 px aynı yolu kullanır. Küçük görüntüyü olduğu gibi döndürür.
+- `_webp(pixels, **ayarlar) -> bytes` · Tek kodlama noktası. 1600 px çağrısı yine yalnız `quality=85` verir, çıktısı bayt bayt aynı kalır.
+- `_encode_small(pixels) -> bytes` · Boy kuralı. Sabitler `_SMALL_LIMIT = 65_000` ve `_SMALL_SKIP = 101_500`. Sınıra eşit dosya sığmış sayılır:
+
+```text
+g = 800 px'e indir(görüntü)
+d = WebP(g, kalite 75, method 2)
+d ≤ 65.000                               → d
+d ≤ 101.500 ve g'nin uzun kenarı > 640   → e = WebP(640 px'e indir(g), 75, 2); e ≤ 65.000 ise → e
+aksi hâlde                               → WebP(640 px'e indir(g), 55, 2)
+```
+
+- `_encode(raw)` iki dosyayı birlikte döndürür. `Prepared`, `small: bytes` alanını kazanır (`repr=False`). `prepare` ve iki işlik sınır değişmez.
+
+**Depo.** Neden: satır bağlanmadan iki dosya da yerinde olmalı.
+
+- `_small_name(key)` · `SHA-256(key)` özetinin ilk 32 onaltılık karakteri + `.small.webp`. `_SMALL` kalıbı bu adı tanır. `_FINAL` değişmez.
+- `_write(fd, guard, temp, name, data) -> BinaryIO` · `_store` içindeki bugünkü adımlar (yeni geçici dosya, `fsync`, doğrulama, `samestat`, referans denetimi, üzerine yazmadan taşıma, dizin `fsync`) buraya taşınır. Hata olursa kendi geçici ve son adını `_remove` ile siler, dosyayı kapatır.
+- `_store` · Önce 1600 px, sonra küçük dosya, aynı geçici adla sırayla yazılır. Küçük dosya yazılamazsa 1600 px de silinir. Rastgele ad yine iki kez istenir, bu yüzden bugünkü çakışma testleri değişmez.
+- `Created` · İki açık dosyayı tutar. `key_for` ve `close` arayüzü aynı kalır. Bu yüzden [cards.py](backend/app/services/cards.py) ve [trials.py](backend/app/services/trials.py) servisleri değişmez.
+- `discard_unbound` · İki dosyayı da silmeyi dener. İkisi de silindiyse `True`, aksi hâlde `False` döner. Silme hatası bugünkü gibi `StorageError` olur, kalan dosyayı temizlik alır.
+- `_candidates` ve `cleanup` · `_SMALL` adlarını da tarar. Korunan adlar, kullanılan anahtarlar ile onlardan hesaplanan küçük adlardır. **Üretimle aynı commit’te olmalı**, aksi hâlde sahipsiz küçük dosyalar birikir.
+
+#### 1.2 [`backend/tests/test_images.py`](backend/tests/test_images.py) (Modify)
+
+- **Değişen** · `test_metadata_alpha_orientation_and_quality`: `qualities == [85]` yerine `[85, 75]`. Ayrıca `result.small` da 40 × 80, saydam, EXIF’siz ve `private-gps` içermez.
+- **Yeni** · `test_small_size_rule`: `_webp` sahte uzunluk döndürür, (uzun kenar, kalite) sırası denetlenir.
+
+| Kaynak | Dönen uzunluklar | Beklenen sıra |
+|---|---|---|
+| 1600 × 1200 | 65.000 | (800, 75) |
+| 1600 × 1200 | 65.001, 65.000 | (800, 75), (640, 75) |
+| 1600 × 1200 | 101.500, 65.001, 90.000 | (800, 75), (640, 75), (640, 55). 90.000 kabul edilir |
+| 1600 × 1200 | 101.501, 60.000 | (800, 75), (640, 55) |
+| 640 × 480 | 70.000, 60.000 | (640, 75), (640, 55) |
+
+- **Yeni** · `test_small_dimensions`: gerçek kodlamayla 3200 × 803 → 800 × 201, 1200 × 1600 → 600 × 800, 300 × 200 → 300 × 200 (büyütme yok), 10.000 × 1 → 800 × 1.
+
+#### 1.3 [`backend/tests/photo_cases.py`](backend/tests/photo_cases.py) (Modify)
+
+Neden: her yükleme artık iki dosya bırakır. Yalnız dosya sayıları değişir, davranış beklentileri aynı kalır.
+
+| Mevcut test | Yeni beklenti |
+|---|---|
+| `test_creation_races` | Dizinde 2 / 1 yerine 4 / 2 dosya |
+| `test_creation_failure_outcomes` | Sahipsiz kalan durumda sweep `(1, 0)` yerine `(2, 0)` |
+| `test_resubmission_replaces_the_photo` | İlk sweep `(2, 0)`, ikincisi `(0, 0)` kalır |
+| `test_resubmission_races` | Sweep `(2, 0)` |
+| `test_resubmission_failure_outcomes` | Sweep `(2 × (1 + orphans), 0)` |
+| `trial_rows` yardımcısı (deneme testleri) | Dosya sayısı `2 × (bağlı + orphans)`, bağlı her anahtarın küçük dosyası da var |
+| `test_trial_failure_outcomes` | Sweep `(2 × orphans, 0)` |
+| `test_sweep` | `(0, 2)` → `(0, 3)`, `(2, 0)` → `(3, 0)`. Kullanılan küçük dosyalar korunur, sahipsiz olan gider |
+| `test_nested` | Sweep `(4, 0)` |
+| `test_replaced_receipt` | Sweep `(2, 0)`. Eski kanıt yeni iki dosyaya da dokunmaz |
+| `test_race_and_sequential_replay` | Dizinde yalnız kazananın iki dosyası |
+| `test_mutual_exclusion` | Beklerken iki dosya da yerinde, sweep `(2, 0)` |
+| `test_connection_loss` | 2 yerine 4 dosya, son sweep `(2, 0)`. Aradaki `(1, 0)` aynı kalır |
+| `test_failed_store` | Aşağıdaki altı hata noktasını da kapsar |
+
+- **`test_failed_store` eki** · Dört `fsync` ve iki `_publish` çağrısının her biri sırayla hata verir. Her seferinde `StorageError` döner ve dizin boş kalır.
+- **Yeni** · `test_small_file`: ad, testte bağımsız hesaplanan SHA-256 ile eşleşir, içerik `photo.small` ile aynıdır, kesin geri alma iki dosyayı da siler. Küçük dosyanın silinmesi hata verirse `StorageError` döner ve sonraki sweep kalanı alır.
+- **Değişmeden geçmeli** · `test_collisions`, `test_live_temp_collision`, `test_missing_referenced`, `test_disconnect_inside_unlink`, `test_rollback`, `test_links_and_replacement`, `test_trial_races`, `test_trial_blocks_unpublication`.
+
+#### 1.4 [`backend/tests/test_photo_persistence.py`](backend/tests/test_photo_persistence.py) (Modify)
+
+Dosyadaki tek test `test_private_volume_survives_recreation` iki yardımcısında değişir:
+
+- `verify_creation` · `totals()` dört kart için satırda +4, dosyada **+8** verir.
+- `verify_trials` · `stored` uzunluğu `files + 3` yerine **`files + 6`** olur.
+
+#### 1.5 Durma ölçümü
+
+**Betik** depoya girmez, oturumun geçici klasöründe durur. İki sürüm ayrı imajdan çalışır: önceki kod `17c7278` (geçici `git worktree`) ve 1. aşamanın kodu. Her sürüm kendi Compose projesinde, geçici PostgreSQL ve boş fotoğraf volume’u ile açılır. İkisi aynı anda çalışmaz.
+
+**Örnekler.** 12 MP JPEG, kalite 90, `random.Random(1)`. Uzun kenarda 10 ve 500 hücrelik iki gürültü katmanı BICUBIC büyütülür ve `ayrıntı` oranıyla karıştırılır. Üstüne 2000 hücrelik katman 0,1 oranıyla eklenir. 29 Aralık 2026’da Pillow 13 ile denendi:
+
+| Örnek | Boyut, ayrıntı | 800 px dosya | 640 px, kalite 75 | Kodlama |
+|---|---|---|---|---|
+| A | 4000 × 3000, 0,16 | 58,6 KB | – | 1 |
+| B | 4000 × 3000, 0,20 | 76,1 KB | 51,2 KB | 2 |
+| **C** | 4000 × 3000, 0,255 | **99,5 KB** | 66,4 KB | **3** |
+| **C dikey** | 3000 × 4000, 0,255 | **97,3 KB** | 66,3 KB | **3** |
+| D | 4000 × 3000, 0,30 | 112,7 KB | atlanır | 2 |
+
+Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örnek beklenen aralıktan çıkarsa yalnız `ayrıntı` değeri 0,005’lik adımlarla ayarlanır ve kullanılan değer kaydedilir.
+
+**Süre.** Sürüm sırası eski, yeni, eski, yeni. Her blokta her örnek için bir ısınma ve beş ölçüm yapılır. Yani sürüm başına 10 değer olur.
+
+| Ölçü | Nasıl | Durma koşulunda |
+|---|---|---|
+| İşlem | API konteynerinde `prepare` + `store` | Tek yükleme, evet |
+| İstek | API’ye gerçek `POST /api/cards`, gövdenin gönderilmesinden 201’e kadar | Tek yükleme, evet |
+| İki eşzamanlı | İki ölçü de iki iş parçacığıyla | Hayır, kaydedilir |
+
+**Bellek.** Her satırdan önce API konteyneri yeniden oluşturulur. C ve D örnekleri 1, 2 ve 8 göndericiyle 10’ar saniye sürekli gönderilir, bir okuyucu aynı anda fotoğraf okur. Üç tekrar yapılır, en yüksek değer sayılır. Değer, uvicorn sürecinin `VmHWM` satırının 1024’e bölümüdür. Bugünkü 260 MB kaydı da böyle ölçüldü (aslında MiB).
+
+**Karar:**
+
+- **Devam** · A–D’nin her birinde tek yüklemenin ortanca ek süresi iki ölçüde de ≤ %20 **ve** yeni sürümün tepe belleği ≤ 260.
+- **Dur** · Biri aşılırsa. Commit oluşturulmaz, fark çalışma ağacında kalır, iki sürümün sayıları sahibe sunulur.
+- **Bilinen risk** · Bugünkü kod zaten 258–260 ölçüldü, yani pay 0–2. Eski sürüm de 260’ı aşarsa iş yine durur. Bu durumda artışı bu değişikliğin mi yaptığı iki sayıdan görülür.
+
+**Kalite onayı için örnekler.** Ölçüm geçince yeni yol, sahibin görsellerinden ve C, D örneklerinden küçük dosyaları üretir. Sahibin en ağır iki görseli kendiliğinden kalite 55’e düşmezse 640 px, kalite 55 hâlleri de eklenir. Dosyalar depoya girmez, sahibe telefonda bakması için verilir.
+
+#### 1.6 Belgeler
+
+| Dosya | Değişiklik ve neden |
+|---|---|
+| [`README.md`](README.md#özel-fotoğraf-deposu) | Fotoğraf başına iki dosya, küçük dosyanın adı. Bakım çıktısı dosya sayar, fotoğraf başına ikiye çıkabilir |
+| [`docs/PLAN.md`](docs/PLAN.md) | “1 · Çıktı” satırına boy kuralı, “3 · Depolama” satırına ikinci dosya. Bugün tek çıktı yazıyor |
+| [`docs/SPEC.md`](docs/SPEC.md) | “Görseller” maddesine küçük boy |
+| [`docs/data/architecture_spec.md`](docs/data/architecture_spec.md) | “Yazma ve okuma” ile yaşam döngüsünün 1. maddesi: adın anahtardan hesaplanması, iki dosyanın birlikte yazılıp silinmesi, şemanın değişmemesi |
+| [`SECURITY.md`](SECURITY.md) | “Fotoğraf yükleme”: küçük dosya da üst veri taşımaz, aynı özel depoda durur |
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md#kapasite) | Ölçümün iki sürümlü süre ve bellek tablosu. Disk satırı yeni toplamla güncellenir |
+
+**Doğrulama** · `uv run pytest tests/test_images.py tests/test_photo_persistence.py tests/test_card_creation.py tests/test_trials.py tests/test_resubmission.py`, Ruff, ty. Commit: `feat(photos): store a small copy with every upload`.
+
+### Aşama 2 · Okuma
+
+| Dosya | Ne değişir | Neden |
+|---|---|---|
+| [`backend/app/services/images.py`](backend/app/services/images.py) (Modify) | `open_photo(key, *, small=False)`. Önce anahtar bugünkü gibi denetlenir. `small` ise hesaplanan ad `v1/` altında açılır. `MissingPhoto` olursa 1600 px açılır, `StorageError` olduğu gibi yükselir. Tür, bağlantı ve WebP denetimi iki dosyada da aynı yardımcıdan geçer | Eksik veya bozuk küçük dosya fotoğrafı gizlememeli |
+| [`backend/app/routers/cards.py`](backend/app/routers/cards.py) (Modify) | `photo` rotası `size: Literal["small"] \| None = None` alır ve `open_photo`’ya geçirir. `find` sorgusu değişmez ve önce çalışır | İki boy aynı yetkiden geçmeli |
+| [`backend/app/routers/trials.py`](backend/app/routers/trials.py) (Modify) | Aynı parametre. Sorgu ve `db.rollback()` sırası değişmez | Aynı |
+
+**Bilinmeyen değer** · Deneme rotası bugünkü eşlemeyle `{"field": "request", "code": "invalid"}` döndürür. Kart rotası, geçersiz `card_id` için bugün kullandığı FastAPI 422 gövdesini korur. Bu gövde yalnız isteği gönderenin kendi girdisini içerir. Bu yüzden [`main.py`](backend/app/main.py) bu aşamada değişmez.
+
+**Testler** (mevcut testler değişmez):
+
+- [`backend/tests/test_cards.py`](backend/tests/test_cards.py) (Modify)
+  - `test_small_photo_and_fallback` · Kart ve denemede, `v1/` ve kök anahtarıyla: küçük dosya varken onun baytları, parametresiz istekte 1600 px baytları. Küçük dosya yok, bozuk veya `v1/` hiç yokken 1600 px. İkisi de yokken 404. Yanıt `image/webp` ve `private, no-store`.
+  - `test_small_photo_has_the_same_access` · Küçük dosya diskteyken oturumsuz 401, başkasının bekleyen kartı 404, arşivde ilgisiz kişi 404 ve yazar 200, kapatılan kart herkese 404. Her satırda iki adresin durum ve gövdesi aynı. Ret alan istekte `open_photo` hiç çağrılmaz.
+  - `test_small_photo_storage_failure` · `_read_file` yetki hatası verince 503 `unavailable`. 1600 px’e geçilmez, yol ve anahtar yanıta veya günlüğe çıkmaz.
+- [`backend/tests/test_validation_responses.py`](backend/tests/test_validation_responses.py) (Modify)
+  - `test_unknown_photo_size` · `large`, boş değer ve `SMALL`: oturumsuz 401, oturumla 422. Denemede güvenli gövde. OpenAPI’de `size` iki rotada da isteğe bağlı.
+- **Değişmeden geçmeli** · [`test_permissions.py`](backend/tests/test_permissions.py) (yeni rota yok), [`test_large_ids.py`](backend/tests/test_large_ids.py).
+
+**Belgeler**
+
+| Dosya | Değişiklik ve neden |
+|---|---|
+| [`docs/client/client_architecture_spec.md`](docs/client/client_architecture_spec.md) | API tablosuna kart ve deneme görseli için `size=small`, yedek davranış ve 422 |
+| [`docs/security/threat-model.md`](docs/security/threat-model.md) | Yetkisiz okuma satırı: parametre yalnız denetimden geçen anahtarın dosyasını seçer |
+| [`SECURITY.md`](SECURITY.md) | Yetkisiz okuma ve deneme fotoğrafı satırlarına iki boyun ortak denetimi ve yeni testler |
+| [`docs/TESTING.md`](docs/TESTING.md) | “Gizlilik ve okuma” satırına küçük boy testleri |
+
+**Doğrulama** · `uv run pytest tests/test_cards.py tests/test_validation_responses.py tests/test_permissions.py tests/test_large_ids.py`, Ruff, ty. Commit: `feat(photos): serve the small copy on request`.
+
+### Aşama 3 · Eski fotoğraflar ve işletim
+
+#### 3.1 [`backend/app/services/images.py`](backend/app/services/images.py) (Modify)
+
+- `_references(connection, key=None)` · `_Guard.references` içindeki sorgu dışarı alınır. `_Guard` onu denetimle birlikte çağırır. Neden: açılış denetimi kilit almadan aynı sorguyu kullanmalı.
+- `fill_small(engine) -> Filled` · `Filled`, `created`, `existing`, `failed`, `over_limit` sayılarını taşır.
+  1. Kullanılan anahtarlar kilitsiz okunur.
+  2. Her anahtar için yeni oturum ve işlem açılır, ortak kilit alınır, referans yeniden okunur. Artık kullanılmıyorsa atlanır ve sayılmaz.
+  3. Küçük dosya sağlamsa `existing`. Yoksa veya bozuksa 1600 px açılır, yönü düzeltilir, bilgisi temizlenir ve `_encode_small` çalışır. Bozuk dosya `_remove`, yenisi `_write` ile değişir.
+  4. Kaynak eksikse veya depo hata verirse `failed` artar, sıradaki anahtara geçilir. Veritabanı hatası komutu 1 koduyla bitirir.
+  5. `over_limit`, üretilen ve var olanlardan 65.000 baytı aşanları sayar.
+- `missing_small(engine) -> int` · Önce `v1/` listelenir, sonra anahtarlar okunur. Dizinde küçük adı bulunmayan anahtarları sayar. Dosya açmaz, kilit almaz.
+- `__main__` · `cleanup` yanında `small` kabul edilir. Çıktı `created=… existing=… failed=… over_limit=…`. `failed` sıfır değilse çıkış kodu 1. Başka argüman yine 2.
+
+#### 3.2 [`backend/app/main.py`](backend/app/main.py) (Modify)
+
+`lifespan`, istek kabul etmeden önce `missing_small` çağırır. Sonuç sıfırdan büyükse modül günlüğüne tek bir WARNING yazar: sayı ve `python -m app.services.images small`. `StorageError`, `OSError` ve `SQLAlchemyError` yutulur, API açılır. Neden: unutulan komut ekranda görünmez.
+
+#### 3.3 Testler
+
+- [`backend/tests/photo_cases.py`](backend/tests/photo_cases.py) (Modify)
+  - `test_fill_small` · Eksik `v1/` kartı, eksik kök kartı, eksik deneme, bozuk küçük dosya, sağlam küçük dosya, 1600 px’i olmayan kart. İlk koşu 4 / 1 / 1, ikinci koşu 0 / 5 / 1 (`created` / `existing` / `failed`). 1600 px baytları ve sağlam dosyanın inode’u değişmez. Ardından sweep `(0, 0)`.
+  - `test_fill_small_counts_heavy_files` · `_SMALL_LIMIT` 1 yapılınca `over_limit`, üretilen ve var olanların toplamıdır.
+  - `test_fill_small_rechecks_the_reference` · Anahtar listelendikten sonra değişirse eski anahtara dosya yazılmaz.
+  - `test_fill_small_waits_for_cleanup` · Temizlik kilidi tutarken komut bekler, sonra tamamlar.
+  - `test_missing_small` · Sayı doğru, bakım kilidi tutulurken de döner, komuttan sonra sıfır.
+- [`backend/tests/test_health.py`](backend/tests/test_health.py) (Modify)
+  - `test_startup_warns_about_missing_small_photos` · Sahte sayı 3 → tek uyarı, sayı ve komut var. Sıfırda uyarı yok.
+  - `test_startup_continues_when_the_photo_check_fails` · Üç hata türünde de API açılır ve `/api/health` 200 döner.
+- [`backend/tests/test_photo_persistence.py`](backend/tests/test_photo_persistence.py) (Modify) · `test_private_volume_survives_recreation` sonuna eski kurulum provası eklenir. Bütün `.small.webp` dosyaları silinir, API yeniden başlar. Günlükte tek uyarı vardır, anahtar yoktur. `size=small` 1600 px’i döndürür. `small` komutu `failed=0` ile biter, `size=small` artık küçük dosyayı döndürür, parametresiz baytlar değişmez. Ardından `cleanup` çıktısı `removed=0 failed=0` olur.
+
+#### 3.4 Belgeler
+
+| Dosya | Değişiklik ve neden |
+|---|---|
+| [`README.md`](README.md) | **Yeni “Küçük fotoğraf boyuna geçiş” adımları** · Yedek al, `docker compose stop web`, `docker compose up -d --build --wait api`, `docker compose exec -T api python -m app.services.images small`, `failed=0` ise `docker compose up -d --build --wait web`. **`failed` sıfır değilse** web açılmaz, 1600 px dosyaları yedekle karşılaştırılır. **Geri yükleme** · Yedekte küçük dosya yoksa aynı komut. **Geri dönüş** · Eski sürüm küçük dosyaları tanımaz, yeniden yükseltince `small`, sonra `cleanup` |
+| [`docs/data/architecture_spec.md`](docs/data/architecture_spec.md) | Eski kayıtların tamamlanması, kilit ve açılış denetimi |
+| [`docs/TESTING.md`](docs/TESTING.md) | “Yarış ve kalıcılık” satırına komut ve eski kurulum provası |
+
+**Doğrulama** · `uv run pytest tests/test_photo_persistence.py tests/test_health.py`, Ruff, ty. README adımları boş volume’lu ayrı bir projede bir kez uygulanır. Commit: `feat(photos): backfill small copies of existing photos`.
+
+### Aşama 4 · İstemci
+
+| Dosya | Ne değişir | Neden |
+|---|---|---|
+| [`frontend/components/cards/CardPreview.tsx`](frontend/components/cards/CardPreview.tsx) (Modify) | `Photo`, `full?: boolean` alır. Verilmezse adrese `size=small` ekler, adreste `?` varsa `&` kullanır (`?v=2&size=small`). Yeni `PhotoLink({ src, author? })`: parametresiz adres, `target="_blank"`, `rel="noopener"`, `inline-flex min-h-11 items-center`, metin “Fotoğrafı büyük aç (yeni sekme)”. `author` varsa `aria-label` = görünen metin + `" — "` + ad | Adres tek yerde kurulur. Görünen metin erişilebilir adın başında kalır |
+| [`frontend/components/cards/CardDetail.tsx`](frontend/components/cards/CardDetail.tsx) (Modify) | `Photo` ve `PhotoLink` tek bir `min-w-0` kapta durur | `.detail-layout` ilk ve son çocuğa sütun verir, üçüncü çocuk düzeni bozar |
+| [`frontend/components/trials/TrialList.tsx`](frontend/components/trials/TrialList.tsx) (Modify) | Fotoğraflı denemede `Photo` altına `PhotoLink`, `author={row.author}` | Deneme fotoğrafının ayrıntısı da açılabilmeli |
+| [`frontend/components/reviews/ReviewQueue.tsx`](frontend/components/reviews/ReviewQueue.tsx) (Modify) | `Photo`’ya `full` verilir | İnceleyen 1600 px’e bakarak karar verir |
+
+Bağlantı, görsel yüklenemese de kalır. [`MyCards.tsx`](frontend/components/cards/MyCards.tsx) ve [`PhotoInput.tsx`](frontend/components/ui/PhotoInput.tsx) değişmez, `Photo` varsayılanıyla küçük boyu alır.
+
+**Değişen mevcut testler**
+
+| Test | Yeni beklenti |
+|---|---|
+| [`correction-form.test.tsx`](frontend/tests/correction-form.test.tsx) · “fills the form from the row and keeps the stored photo” | Adresler `?v=2&size=small` ve `?v=3&size=small` ile biter |
+| [`my-cards.test.tsx`](frontend/tests/my-cards.test.tsx) · “labels each status, links only readable cards and reloads replaced photos” | Adres `?v=2&size=small` ile biter |
+| [`accessibility.spec.ts`](frontend/e2e/accessibility.spec.ts) · “keyboard and axe cover discovery, trial errors and success in …” | Detay açılınca “Denedim” düğmesine 3 yerine 4 Tab ile varılır. Üçüncü Tab yeni bağlantıya odaklanır |
+
+**Yeni testler**
+
+- [`photo-input.test.tsx`](frontend/tests/photo-input.test.tsx) (Modify) · `/one` → `/one?size=small`, `/one?v=2` → `/one?v=2&size=small`, `full` → adres aynen.
+- [`card-access.test.tsx`](frontend/tests/card-access.test.tsx) (Modify) · Detayda kart ve deneme bağlantısı parametresiz adrese gider, yeni sekmede açılır, denemede yazarın adı duyulur. Görsel hatasından sonra bağlantı kalır. Fotoğrafsız denemede bağlantı yok.
+- [`trials.spec.ts`](frontend/e2e/trials.spec.ts) (Modify) · Not yazılır, bağlantı açılır. Yeni sekme parametresiz adreste `image/webp` alır. Kart sekmesine dönünce not yerindedir.
+- **Değişmeden geçmeli** · `review-queue.test.tsx` (`?v=3` ile biten adres 1600 px’i kanıtlar), `responsive.spec.ts` (320 px ve %200 metinde bağlantı da taranır), `network.spec.ts` (istek sayısı 5 ve 7), `moderation.spec.ts`, `card-access.spec.ts`.
+
+**Belgeler**
+
+| Dosya | Değişiklik ve neden |
+|---|---|
+| [`DESIGN.md`](DESIGN.md) | “Fotoğraf” maddesi `srcset` öneriyor. Yerine tek küçük boy, inceleme istisnası ve bağlantının yeri |
+| [`docs/design/PRODUCT_DESIGN_SPEC.md`](docs/design/PRODUCT_DESIGN_SPEC.md) | “Detay sırası”: tam fotoğraftan sonra “Fotoğrafı büyük aç” |
+| [`docs/client/client_architecture_spec.md`](docs/client/client_architecture_spec.md) | “İlk ekran görseline öncelik ver” cümlesi ölçümle gereksiz çıktı, tek küçük boyla değişir. Yeni sekme ve sade hata yanıtı sınırı eklenir |
+| [`docs/TESTING.md`](docs/TESTING.md) | “Erişilebilirlik” satırına bağlantı ve korunan not |
+
+**Doğrulama** · `npm run lint`, Prettier, tip kontrolü, `npm test`, `npm run build`, ardından izole ortamda `accessibility`, `trials`, `responsive`, `network`, `moderation` ve `card-access` testleri. Commit: `feat(photos): show the small copy and link to the full photo`.
+
+### Aşama 5 · K9 testi ve kayıtlar
+
+#### 5.1 [`backend/tests/seed.py`](backend/tests/seed.py) (Modify)
+
+- `sample_photo(width, height) -> bytes` · 1.5’teki iki katmanlı tarif, üçüncü katman yok, ayrıntı 0,16, JPEG kalite 90, `random.Random(1)`. Ruff’un S311 kuralı bu satırda gerekçesiyle kapatılır, çünkü değer güvenlik için kullanılmaz.
+- İki yeni hedef: `--photo-landscape` (2000 × 1500) ve `--photo-portrait` (1500 × 2000) tek satır base64 yazar.
+- 29 Aralık 2026’da denenen küçük dosyalar: yatay 60.994, dikey 61.410 bayt, ikisi de 800 px. JPEG’ler yaklaşık 615 KB.
+
+Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
+
+#### 5.2 [`frontend/e2e/accounts.ts`](frontend/e2e/accounts.ts) (Modify)
+
+- `docker exec` çağrısı `invitations` içinden ortak bir yardımcıya alınır ve `maxBuffer` 8 MB olur. İki fotoğraf Node’un 1 MB varsayılanını aşar.
+- `samplePhotos()` yatay ve dikey JPEG’i döndürür. `createCard(page, title, photo?)` isteğe bağlı dosya alır, verilmezse bugünkü `food.webp` kalır.
+
+#### 5.3 [`frontend/e2e/performance.spec.ts`](frontend/e2e/performance.spec.ts) (Modify)
+
+- **Hazırlık** · Dosya başında bir kez: yazar 12 kart yükler (yatay ve dikey sırayla), inceleyen API ile onaylar. En yeni 12 kart akışın ilk sayfasını doldurur. Bu proje en son çalıştığı için başka testin sırasını bozmaz.
+- **Değişen mevcut testler**
+
+| Bugün | Yeni hâli |
+|---|---|
+| `the feed meets the loading and save budget on a slow phone` | Aynı ad, ilk sayfada yeni 12 kart |
+| `the direct detail meets …` (`/cards/37`) | İki test: `the landscape detail meets …` ve `the portrait detail meets …` |
+
+- **Bütçeler aynı** · LCP ≤ 2500 ms, CLS ≤ 0,1, kaydetme ≤ 200 ms, yazı ≤ 160 KiB, beşer koşu.
+- **Yeni denetim** · Her koşuda en az bir fotoğraf iner. İnen her fotoğrafın adresi `size=small` ile biter, `encodedBodySize` 55.000–65.000 bayttır, görüntünün uzun kenarı 800 px’tir. 1600 px’e dönüş veya hafif örnek bu yüzden testi geçemez.
+- Dosya başındaki 15–26 KB notu kaldırılır.
+- **CI riski** · 65 KB’lık fotoğraflar yerelde yaklaşık 2,0–2,1 sn verdi. Daha yavaş CI makinesi bütçeyi aşarsa sonuç sahibe döner.
+
+#### 5.4 Belgeler
+
+| Dosya | Değişiklik ve neden |
+|---|---|
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Yeni K9 tablosu, K9 satırı, 1 numaralı engel ve sürüm. Elle kontrollere kalite 55 onayı ve telefonda korunan not |
+| [`docs/TESTING.md`](docs/TESTING.md) | “Hız” satırındaki 15–26 KB cümlesi yeni örneklerle değişir |
+| [`docs/PLAN.md`](docs/PLAN.md) | Faz 5 ve sıra tablosunda K9’un güncel durumu |
+| [`docs/STATUS.md`](docs/STATUS.md) | En üste sonuç, karar, doğrulama, etki ve sonraki adım |
+
+**Doğrulama** · Temiz izole ortamda tam Playwright koşusu, ardından yalnız hız projesi bir kez daha. Commit: `test(performance): measure K9 with realistic uploaded photos`.
+
+### Değişmeyecek dosyalar
+
+| Dosya | Neden |
+|---|---|
+| `compose.yaml`, `compose.e2e.yaml`, `backend/Dockerfile` | Aynı volume ve `v1/` dizini. Test ortamı `backend/tests` klasörünü zaten bağlıyor |
+| `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package.json` ve kilidi | Yeni bağımlılık yok |
+| `.github/ci.py`, `.github/workflows/ci.yml` | Değişen yollar bugünkü kurallarla bütün işleri başlatıyor |
+| `backend/migrations/`, `backend/app/models.py`, `backend/app/schemas.py` | Ad anahtardan hesaplanır, yanıt alanları aynı |
+| `frontend/next.config.ts`, `frontend/playwright.config.ts` | Vekil sorguyu taşıyor, hız testi zaten en son |
+| `docs/TECH_STACK.md`, `docs/INTENT.md`, `docs/agent/memory_architecture_spec.md` | Teknoloji, ürün hedefi ve ajan erişimi değişmiyor |
+
+### Verification Plan
+
+- **Backend** · `backend` içinde `uv lock --check`, `uv run ruff check . ../.github`, `uv run ruff format --check . ../.github`, `uv run ty check`, `uv run pytest`. Docker çalışmalı.
+- **Frontend** · `frontend` içinde ESLint, Prettier, tip kontrolü, Vitest ve üretim derlemesi. Komutlar [CI](.github/workflows/ci.yml) ile aynı.
+- **Tarayıcı** · [İzole ortamda](compose.e2e.yaml) bütün Playwright projeleri.
+- **Depo** · `python -m unittest discover -s .github`, belge bağlantıları, `git diff --check`.
+
+| Hedef | Kanıt |
+|---|---|
+| 1 Hız | 5.3, üç ekran |
+| 2 Boy kuralı | 1.2 |
+| 3 Nerede | 4. aşamanın Vitest testleri ve değişmeyen `review-queue.test.tsx` |
+| 4 Ayrıntı | 4. aşamadaki yeni sekme testi ve telefonda kontrol |
+| 5 Eski fotoğraflar | 3.3 |
+| 6 Erişim | 2. aşamadaki erişim testi, `test_permissions.py` |
+| 7 Kapasite | 1.5 |
+| 8 İşletim | 3.3’teki prova, `test_sweep`, README adımlarının denenmesi |
+
+**Birleştirmeden önce sahibin yapacakları**
+
+1. Kalite 55 örneklerini telefonda onaylamak. Bağlantı noktası seçilmiyorsa boy kuralı yeniden ele alınır.
+2. Gerçek telefonda not yazıp fotoğrafı yeni sekmede açmak ve dönmek. Not kaybolursa karar yeniden ele alınır.
+3. Push ve PR.
+
+---
+
+*Drafted with EGM*
