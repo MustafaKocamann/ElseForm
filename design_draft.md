@@ -194,7 +194,7 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 | Risk | Etki | Önlem |
 |---|---|---|
 | Çok ağır fotoğraf kalite 55’te de 65 KB’ı aşar | O kartta 2,5 sn garanti edilmez | `small` komutu sınırı aşan dosyaları sayar. Pilotun ilk haftasında pay %5’i geçerse boy kuralı yeniden ele alınır. %5 bu taslağın önerisidir |
-| Kalite 55, hızlı ayar ve iki aşamalı küçültme ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir | Sahip, bu yolla üretilmiş ağır örnekleri telefonda onaylar. Onaydan önce birleştirilmez |
+| 800 px, 640 px veya kalite 55 ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir | Sahip, gerçek yükleme koduyla üretilmiş üç hâli de telefonda onaylar. Onaydan önce birleştirilmez |
 | `small` komutu unutulur | Eski fotoğraflar yavaş kalır, ekranda hata görünmez | README adımı ve her API açılışında günlük uyarısı |
 | Telefon arka plandaki kart sekmesini yeniden yükler | Deneme notu kaybolabilir | Gerçek telefonda denenir. Kaybolursa karar sahibe döner |
 | İki dosyadan biri silinemez | Sahipsiz dosya kalır | Sonraki temizlik siler |
@@ -378,7 +378,7 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 - **Dur** · Biri aşılırsa. Commit oluşturulmaz, fark çalışma ağacında kalır, iki sürümün sayıları sahibe sunulur.
 - **Bilinen risk** · Bugünkü kod zaten 258–260 ölçüldü, yani pay 0–2. Eski sürüm de 260’ı aşarsa iş yine durur. Bu durumda artışı bu değişikliğin mi yaptığı iki sayıdan görülür.
 
-**Kalite onayı için örnekler.** Ölçüm geçince yeni yol, sahibin görsellerinden ve C, D örneklerinden küçük dosyaları üretir. Sahibin en ağır iki görseli kendiliğinden kalite 55’e düşmezse 640 px, kalite 55 hâlleri de eklenir. Dosyalar depoya girmez, sahibe telefonda bakması için verilir.
+**Telefonda onay için örnekler.** Ölçüm geçince yeni kod, sahibin altı görselinden ve C, D örneklerinden küçük dosyaları üretir. Sahibin en ağır iki görselinde üç hâl de hazırlanır: 800 px kalite 75, 640 px kalite 75, 640 px kalite 55. Kural bir hâli kendiliğinden üretmezse o hâl aynı kodlayıcıyla ayrıca çıkarılır. Yanlarına karşılaştırma için 1600 px konur. Dosyalar depoya girmez, sahibe telefonda bakması için verilir.
 
 #### 1.6 Belgeler
 
@@ -536,7 +536,7 @@ Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
 
 | Dosya | Değişiklik ve neden |
 |---|---|
-| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Yeni K9 tablosu, K9 satırı, 1 numaralı engel ve sürüm. Elle kontrollere kalite 55 onayı ve telefonda korunan not |
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Yeni K9 tablosu, K9 satırı, 1 numaralı engel ve sürüm. Elle kontrollere 800 px, 640 px ve kalite 55 için telefonda ayrıntı onayı ve korunan not |
 | [`docs/TESTING.md`](docs/TESTING.md) | “Hız” satırındaki 15–26 KB cümlesi yeni örneklerle değişir |
 | [`docs/PLAN.md`](docs/PLAN.md) | Faz 5 ve sıra tablosunda K9’un güncel durumu |
 | [`docs/STATUS.md`](docs/STATUS.md) | En üste sonuç, karar, doğrulama, etki ve sonraki adım |
@@ -574,7 +574,7 @@ Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
 
 **Birleştirmeden önce sahibin yapacakları**
 
-1. Kalite 55 örneklerini telefonda onaylamak. Bağlantı noktası seçilmiyorsa boy kuralı yeniden ele alınır.
+1. 800 px, 640 px ve kalite 55 örneklerini telefonda birlikte onaylamak. Birinde bağlantı noktası veya malzeme seçilmiyorsa ama 1600 px’te seçiliyorsa boy kuralı yeniden ele alınır.
 2. Gerçek telefonda not yazıp fotoğrafı yeni sekmede açmak ve dönmek. Not kaybolursa karar yeniden ele alınır.
 3. Push ve PR.
 
