@@ -42,7 +42,7 @@ Otomatik sonuçlar 28 Aralık 2026’daki tam Chromium koşusundan (90/90). Öl�
 | Gerçekçi, 1600 × 1200 ve 310 KB | Akış | **8284** | 0,001 | 115 |
 | Gerçekçi, 1600 × 1200 ve 310 KB | Detay | **3868** | 0,001 | 61 |
 
-Yazı dosyaları 131 KiB, sınır 160 KiB. CI küçük örneklerle ölçtüğü için bu sorunu göstermez. Tam koşunun sonunda kaydetme medyanı 187 ve 181 ms oldu, sınıra yakın.
+Yazı dosyaları 131 KiB, sınır 160 KiB. CLS yedek yazıya bağlı: sistem yazısı DejaVu Sans olan CI makinesinde akış 0,156 ile kaldı, yedek yazı Arial olunca aynı koşulda 0,002’ye indi. CI küçük örneklerle ölçtüğü için bu sorunu göstermez. Tam koşunun sonunda kaydetme medyanı 187 ve 181 ms oldu, sınıra yakın.
 
 **Küçük boy ve yükleme sırası denemesi** · Fotoğraflar sentetik, WebP kalite 75. Sunucunun gerçek yanıtındaki fotoğraf, araya giren yerel bir vekille küçük dosyayla değiştirildi. LCP medyanı, ms.
 

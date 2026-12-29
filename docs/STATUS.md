@@ -1,5 +1,16 @@
 # ElseForm — Proje durumu
 
+**29 Aralık 2026 · PR #36 · CI’da kalan yerleşim kayması düzeltildi, yeni push bekleniyor**
+
+Faz 5 kontrolleri ve K9 planı `main` için PR #36’da. İlk [CI koşusunda](https://github.com/MustafaKocamann/ElseForm/actions/runs/52521864555) yalnız akışın K9 testi kaldı: CLS 0,156, sınır 0,1.
+
+- **Neden** · CI makinesinin sistem yazısı DejaVu Sans çok geniş. Yazı dosyası inene kadar “Life Hacks” filtresi ikinci satıra düşüyor, sonra akış 56 px yukarı kayıyordu. Aynı değer Linux’ta bu yazıyla üretildi. Windows’un yazısı dar olduğu için yerel koşular geçmişti.
+- **Karar** · Yedek yazı sırasında Arial, sistem yazısının önüne geçti. Genişliği asıl yazıya yakın. Bütçe ve test değişmedi. Arial veya eşdeğeri olmayan, sistem yazısı geniş cihazda kayma sürebilir.
+- **Doğrulama** · DejaVu kurulu Linux’ta CLS akışta 0,0016, detayda 0,0028. Chromium 90/90 iki işçiyle, Vitest 210/210. ESLint, Prettier, tip kontrolü ve iki imajda Trivy geçti. GitHub CI yeni commit’te henüz çalışmadı.
+- **Yollar** · [tokens.css](../frontend/styles/tokens.css), [DESIGN.md](../DESIGN.md).
+- **Etki** · Dokümantasyon ve test ölçütü `Impact Resolved`. Veri, API, ajan ve hafıza, güvenlik ile PoC kapsamı `No Impact`.
+- **Sırada** · Kullanıcının push’u, CI ve birleştirme.
+
 **29 Aralık 2026 · K9 · Küçük fotoğraf boyunun uygulaması onaylandı, telefonda not denemesi bekleniyor**
 
 Hedefler, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı onaylandı. EGM incelemesinin 5–9. aşamaları bitti. Tek Blocker (fotoğraf testlerinin ortak veritabanı) ve öteki bulgular sahibin kararlarıyla plana işlendi. Sahip güncel planı uygulama için onayladı. Uygulama kodu değişmedi, K9 hâlâ başarısız.

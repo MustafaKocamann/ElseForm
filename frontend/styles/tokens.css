@@ -100,7 +100,8 @@
 
 @theme {
   --font-serif: Literata, Georgia, serif;
-  --font-sans: "ElseForm Sans", system-ui, sans-serif;
+  /* Arial is close in width, so text does not rewrap when the font arrives. */
+  --font-sans: "ElseForm Sans", Arial, system-ui, sans-serif;
   --text-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
   --text-title--line-height: 1.2;
   --text-title--font-weight: 600;
