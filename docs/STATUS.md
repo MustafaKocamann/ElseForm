@@ -1,5 +1,18 @@
 # ElseForm — Proje durumu
 
+**29 Aralık 2026 · K9 · Küçük fotoğraf boyunun planı onaylandı, bağımsız inceleme bekliyor**
+
+Hedefler, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı onaylandı. Uygulama kodu değişmedi, K9 hâlâ kalıyor.
+
+- **Karar** · Yüklemede tek küçük dosya üretilir: 800 px, ağırsa 640 px, yine ağırsa kalite 55. 1600 px saklanır, incelemede kullanılır ve detaydan yeni sekmede açılır. Şema değişmez.
+- **İlk adım ölçüm** · Tek yüklemede ortanca ek süre %20’yi veya API’nin tepe belleği 260 MB’ı aşarsa iş durur. Eski sürümün iki bloğu arasında %5’ten fazla kayma olan seri atılır.
+- **Risk** · Bugünkü kodun tepe belleği yükleme altında zaten 258–260 MB, yani pay 0–2 MB.
+- **Birleştirme koşulu** · Sahip 800 px, 640 px ve kalite 55 örneklerini telefonda birlikte onaylar.
+- **Yollar** · [Tasarım ve plan](../design_draft.md), [kavram özeti](../concepts_brief.md).
+- **Doğrulama** · Plan güncel kodla ve kavram özetiyle karşılaştırıldı. Test çalıştırılmadı.
+- **Etki** · Plan belgesi `Impact Resolved`. API, fotoğraf yaşam döngüsü, güvenlik belgeleri ve testler uygulamayla birlikte `Action Required`. Süre, bellek ve telefonda ayrıntı `Not Verified`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · Bağımsız EGM incelemesi, bulguların çözümü ve uygulama onayı. Push kullanıcıda.
+
 **29 Aralık 2026 · K9 · Fotoğraf boyu ölçüldü, çözüm planı bekliyor**
 
 High EGM’in kavram aşaması tamamlandı. Kullanıcı kapsamı “önce yükleme sırası, gerekirse tek ek boy” olarak daralttı ve ölçümleri onayladı. Uygulama kodu değişmedi, K9 hâlâ kalıyor.
