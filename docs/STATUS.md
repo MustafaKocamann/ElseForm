@@ -1,19 +1,19 @@
 # ElseForm — Proje durumu
 
-**29 Aralık 2026 · K9 · Küçük fotoğraf boyunun planı bağımsız incelemede, ilk üç aşama bitti**
+**29 Aralık 2026 · K9 · Küçük fotoğraf boyunun planı bağımsız incelemede, 9. aşama kaldı**
 
-Hedefler, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı onaylandı. EGM incelemesinin 5, 6 ve 7. aşaması bitti, Blocker çıkmadı. Sahip 6 karar verdi, 31 düzeltmeyle birlikte plana işlendi. Uygulama kodu değişmedi, K9 hâlâ başarısız.
+Hedefler, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı onaylandı. EGM incelemesinin 5–8. aşamaları bitti, Blocker çıkmadı. Bulgular sahibin kararlarıyla plana işlendi. Uygulama kodu değişmedi, K9 hâlâ başarısız.
 
 - **Karar** · Yüklemede tek küçük dosya üretilir: 800 px, ağırsa 640 px, yine ağırsa kalite 55. 800 px dosya 101,5 KB’ı aşarsa doğrudan kalite 55 kullanılır. 1600 px saklanır, incelemede kullanılır ve detaydan yeni sekmede açılır. Şema değişmez.
 - **Ön koşul** · Kod yazılmadan önce sahip, yeni sekmede açılan fotoğraftan dönünce deneme notunun kaldığını gerçek telefonda dener. Not kaybolursa uygulama başlamaz.
-- **İlk adım ölçüm** · Eski sürüme göre tek yüklemenin ortanca süresi %20’den, tepe bellek 10 MiB’dan veya 4 göndericideki 503 sayısı %20’den fazla artarsa iş durur. Eski sürümün iki bloğu arasında %5’ten fazla kayma olan seri atılır.
+- **İlk adım ölçüm** · Eski sürüme göre tek yüklemenin ortanca süresi %20’den, tepe bellek 10 MiB’dan fazla artarsa ya da 4 göndericide kabul edilen yükleme %17’den fazla azalırsa iş durur. 503 sayısı tavana takıldığı ve yavaşlamayı göstermediği için ölçüt olmaktan çıktı. Eski sürümün iki bloğu arasında %5’ten fazla kayma olan seri atılır.
 - **Risk** · Bugünkü kodun tepe belleği yükleme altında zaten 258–260 MiB. Bu yüzden mutlak 260 sınırı yerine artışa bakılır.
 - **Birleştirme koşulu** · Sahip 800 px, 640 px ve kalite 55 örneklerini telefonda birlikte onaylar.
-- **İşletim** · `small` kayıp fotoğrafları ayrı sayar. Sahip pilotun 7. gününde web’i kısa süre durdurup 65 KB’ı aşanların payına bakar, eşik %5.
-- **Yollar** · [Tasarım ve plan](../design_draft.md), [kavram özeti](../concepts_brief.md), [bulguların çözümü](reviews/k9/goldfish_review_report.md).
+- **İşletim** · `small` kayıp fotoğrafları ayrı sayar. Sahip pilotun 7. gününde, web açıkken tek satırlık komutla 65 KB’ı aşanların payına bakar, eşik %5.
+- **Yollar** · [Tasarım ve plan](../design_draft.md), [kavram özeti](../concepts_brief.md), [bulguların çözümü](reviews/k9/goldfish_review_report.md), [8. aşama](reviews/k9/intermediate_zoom_out_report.md).
 - **Doğrulama** · İnceleme bulguları kod ve kayıtlarla karşılaştırıldı. Bağlantılar ve tablolar denetlendi. Test çalıştırılmadı.
 - **Etki** · Plan belgesi `Impact Resolved`. API, fotoğraf yaşam döngüsü, güvenlik belgeleri ve testler uygulamayla birlikte `Action Required`. Süre, bellek ve telefonda ayrıntı `Not Verified`. Ajan ve hafıza ile PoC kapsamı `No Impact`.
-- **Sırada** · EGM incelemesinin 8. ve 9. aşaması, ardından uygulama onayı. Push kullanıcıda.
+- **Sırada** · EGM incelemesinin 9. aşaması, ardından uygulama onayı. Push kullanıcıda.
 
 **29 Aralık 2026 · K9 · Fotoğraf boyu ölçüldü, çözüm planı bekliyor**
 

@@ -8,6 +8,17 @@
 
 “Denetim” satırları ana ajanın kontrolüdür, inceleyicinin görüşü değildir.
 
+## Çözüm (29 Aralık 2026)
+
+| Bulgu | Sahibin kararı |
+|---|---|
+| Z1 | 503 yerine aynı sürede kabul edilen yükleme sayısı. En fazla %17 azalabilir, 503 yalnız kaydedilir |
+| Z2 | 7. gün sayımı web açıkken tek satırlık komutla. `over_limit` ve testi plandan çıktı |
+| Z3 | Değişmedi. Beş örnek ve %5 kuralı kalır, üç seri atılırsa sayılar sahibe döner. Risk biliniyor |
+| Z4 | Önerildiği gibi düzeltildi |
+| Z5 | Deneme Android telefonla, USB port yönlendirmesiyle yapılır |
+| Z6 | Eşikler Hedef 7’de, yöntem ve karar 1.5’te. Diğer yerler sayıyı yinelemez |
+
 ## Major
 
 ### Z1 · 503 kapısı yavaşlamayı göremez
