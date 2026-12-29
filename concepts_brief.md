@@ -9,7 +9,7 @@
 
 **Sonuç** · Hipotezin yönü doğru, kapsamı kanıttan geniş. Yedi inceleyici de aynı başlangıcı önerdi: önce yükleme sırası, sonra akış ve detay için **tek** ek boy, 1600 px için ayrı erişim. Sahip bu kapsamı onayladı.
 
-**Ölçümden sonra** · Uzun kenarı 640 px, kalite 75 olan tek boy K9’u iki ekranda da geçti (2036 ve 2080 ms). Yükleme sırasını değiştirmek gerekmedi. Bu fotoğraflar sentetik. Ayrıntının 640 px’te seçilip seçilmediği gerçek fotoğraflarla sınanacak. Tablo [pilot kaydında](docs/PILOT_READINESS.md#k9-ölçümü).
+**Ölçümden sonra** · Uzun kenarı 640 px, kalite 75 olan tek boy K9’u iki ekranda da geçti (2036 ve 2080 ms). Yükleme sırasını değiştirmek gerekmedi. Bu fotoğraflar sentetik. Sahibin altı görselinde 800 px de geçti (1840 ve 1820 ms) ve ayrıntıyı daha iyi korudu. Öneri 800 px, dosya yaklaşık 65 KB’ı aşarsa 640 px. Tablo [pilot kaydında](docs/PILOT_READINESS.md#k9-ölçümü).
 
 - **Karşı görüş hız açısından doğrulandı.** Tek boy yetiyor, ikinci boyu gerektiren bir ölçüm yok.
 - **Fotoğraf boyu yalnız çekileni korur.** Bağlantı noktası, ölçek veya fark kadrajda yoksa hiçbir boy bunu geri getirmez.
@@ -148,7 +148,7 @@ Kesin piksel ve kalite, 1600 px’in nasıl açılacağı ve depolama yöntemi h
 
 ### Ölçüm listesi
 
-1–3 tamamlandı. 4 gerçek fotoğrafları, 5 üretim yönteminin seçilmesini bekliyor.
+1–3 tamamlandı. 4 için altı görsel hazırlandı, sahibin telefonda onayını bekliyor. 5 üretim yönteminin seçilmesini bekliyor.
 
 1. **Teşhis** · 310 KB fotoğraflarla ağ izi. LCP öğesini, dosya boyutunu ve aynı anda inen fotoğraf sayısını kaydet.
 2. **Yükleme sırası** · Bugünkü sıra, yüksek öncelik ve “diğerleri beklesin”. Üçünü de 720 px q75, 960 px q75 ve 1600 px ile iki ekranda dene.
@@ -173,7 +173,7 @@ Makine gürültüsü 480 px sonucunu bozduğu için her seriye değişmeyen bir 
 ### Önerilen sıra
 
 1. ~~Ölçümleri yap.~~ Tamamlandı. K9 testinin fotoğrafları düzeltmeyle birlikte değişecek, önce değişirse CI kalır.
-2. Gerçek fotoğrafların 640 px’teki ağırlığını ve okunabilirliğini kontrol et.
+2. 640 ve 800 px’in okunabilirliğini telefonda onayla.
 3. Tek boy için High EGM teknik planını hazırla. Üretim yeri, adlandırma, eski fotoğraflar, temizlik, yedekten dönüş ve geri alma planda yer alsın.
 4. Onaydan sonra önce okuma ve 1600 px yedeği, sonra üretim ve temizlik, en son istemci devreye girsin. Özgün 1600 px dosyaya dokunulmadığı için her adım geri alınabilir.
 5. Çekim yönlendirmesi onaylanırsa ayrı ve küçük bir değişiklik olarak ilerlesin.

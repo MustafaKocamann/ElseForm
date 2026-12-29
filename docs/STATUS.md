@@ -1,15 +1,16 @@
 # ElseForm — Proje durumu
 
-**28 Aralık 2026 · K9 · Fotoğraf boyu ölçüldü, çözüm planı bekliyor**
+**29 Aralık 2026 · K9 · Fotoğraf boyu ölçüldü, çözüm planı bekliyor**
 
 High EGM’in kavram aşaması tamamlandı. Kullanıcı kapsamı “önce yükleme sırası, gerekirse tek ek boy” olarak daralttı ve ölçümleri onayladı. Uygulama kodu değişmedi, K9 hâlâ kalıyor.
 
 - **Sonuç** · Sentetik fotoğraflarla uzun kenarı 640 px, kalite 75 olan tek boy (65 KB) K9 testini iki ekranda da geçti. Medyan LCP akışta 2036 ms, detayda 2080 ms. 720 px (77 KB) sınırda, detayda 2632 ms ile kaldı.
+- **Sahibin görselleri** · Altı görselde 800 px (29–58 KB) K9 testini geçti, akış 1840 ms, detay 1820 ms. Ayrıntı 640 px’ten net. Öneri 800 px, dosya yaklaşık 65 KB’ı aşarsa 640 px.
 - **Yükleme sırası** · 1600 px’te akışı yarıya indiriyor ama bütçeye yetmiyor. Küçük boyla fark yaratmıyor, bu yüzden değişiklik gerekmiyor.
 - **Düzeltilen varsayım** · Doğrudan detayda dikey fotoğraf metni kaydırmıyor. Boy genişliğe göre değil uzun kenara göre tanımlanmalı.
 - **Yollar** · [Ölçümler](PILOT_READINESS.md#k9-ölçümü), [kavram özeti](../concepts_brief.md).
-- **Etki** · Dokümantasyon `Impact Resolved`. API ve fotoğraf yaşam döngüsü `Decision Required`. K9 testinin gerçekçi fotoğraf kullanması `Action Required`, düzeltmeyle birlikte yapılacak çünkü önce eklenirse CI kalır. Gerçek fotoğraf ve HTTP/2 `Not Verified`. Güvenlik, ajan ve hafıza ile PoC kapsamı `No Impact`.
-- **Sırada** · Sahibinden 4–6 gerçek fotoğraf, 640 px’te ayrıntı kontrolü, ardından teknik plan, bağımsız inceleme ve onay. Push kullanıcıda.
+- **Etki** · Dokümantasyon `Impact Resolved`. API ve fotoğraf yaşam döngüsü `Decision Required`. K9 testinin gerçekçi fotoğraf kullanması `Action Required`, düzeltmeyle birlikte yapılacak çünkü önce eklenirse CI kalır. Telefonla çekilmiş ağır fotoğraf ve HTTP/2 `Not Verified`. Güvenlik, ajan ve hafıza ile PoC kapsamı `No Impact`.
+- **Sırada** · Sahibin telefonda ayrıntı onayı, ardından teknik plan, bağımsız inceleme ve onay. Push kullanıcıda.
 
 **28 Aralık 2026 · Faz 5 · Otomatik kontroller bitti, pilot henüz açılamaz**
 

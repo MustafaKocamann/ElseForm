@@ -58,7 +58,19 @@ Deneme betiği üç kez, değiştirilmemiş K9 testi beş kez ölçtü. 640 px�
 - **Yükleme sırası** · 1600 px’te diğer fotoğrafları bekletmek akışı 9372 ms’den 4184 ms’ye indirdi, yalnız öncelik vermek 8784 ms’de kaldı (birer koşu). 720 ve 640 px’te fark yok. Sıra tek başına yetmiyor, küçük boyla da gerekmiyor.
 - **Dikey fotoğraf** · Süreyi genişlik değil dosya ağırlığı belirliyor. 540 × 720 (77 KB) 2192 ms, 720 × 960 (109 KB) 2900 ms. Boy uzun kenara göre tanımlanmalı. Doğrudan detayda CLS 0,0005. Listeden açılan pencerede de fotoğraf önbellekten geldiği için kayma görülmedi (tek deneme).
 - **Yazı tipleri** · 131 KiB’lık iki dosya engellenince 720 px 2552 ms’den 2076 ms’ye indi, 960 px 2196 ms oldu. Yazı tiplerini küçültmek veya geciktirmek daha büyük fotoğrafa yer açabilir. Denenmedi.
-- **Sınırlar** · HTTP/1.1 ve sentetik fotoğraf. Gerçek fotoğrafların ağırlığı, 640 px’te ayrıntının seçilmesi ve HTTPS ile HTTP/2 davranışı ölçülmedi.
+- **Sınırlar** · HTTP/1.1. Telefonla çekilmiş fotoğrafların ağırlığı ve HTTPS ile HTTP/2 davranışı ölçülmedi.
+
+**Sahibin altı görseliyle deneme (29 Aralık 2026)** · İki yemek, dört Life Hacks, üçü dikey. En fazla 1184 px, kamera bilgisi yok, telefon fotoğrafından temiz ve hafif olabilir. Hız, en ağır iki görselle ölçüldü. LCP medyanı, ms.
+
+| Uzun kenar | Altı görselin ağırlığı | Akış | Detay | Ölçüm |
+|---|---|---|---|---|
+| Bugünkü çıktı (1184 px) | 83–173 KB | **4932** | **3216** | Deneme betiği, üç koşu |
+| 960 px, kalite 75 | 37–77 KB | 2340 | 2264 | Deneme betiği, üç koşu |
+| **800 px, kalite 75** | 29–58 KB | **1840** | **1820** | K9 testi, beş koşu |
+
+- **Ayrıntı** · 3× yoğunluklu telefonun detay genişliğinde ajan karşılaştırdı. Bağlantı noktası, malzeme, tutturma ve ölçek 640 px’te de seçiliyor, dikey fotoğraflar yumuşak kalıyor. 800 px daha net. Sahibin telefonda onayı bekleniyor.
+- **Ağır fotoğraf** · Sentetik fotoğraflar 800 px’te 87 KB, 640 px’te 65 KB. 77 KB’ta detay kaldığı için sabit 800 px her fotoğrafta bütçeyi tutturmaz.
+- **Öneri** · 800 px, kalite 75. Dosya yaklaşık 65 KB’ı aşarsa 640 px. Teknik planda kararlaştırılacak.
 
 Boy ve üretim yöntemi [kavram özetinden](../concepts_brief.md) sonra High EGM planında kararlaştırılacak.
 
