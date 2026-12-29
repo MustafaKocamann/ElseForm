@@ -1,7 +1,7 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler onay bekliyor, teknik plan yazılmadı
+* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan yazılmadı
 * **Date:** 2026-12-29
 
 ## Overview
