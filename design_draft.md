@@ -1,7 +1,7 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan onay bekliyor
+* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan aynı gün onaylandı ve ölçümle güncellendi, reddedilen seçenekler onay bekliyor
 * **Date:** 2026-12-29
 
 ## Overview
@@ -98,17 +98,27 @@ flowchart LR
 
 Fotoğraf hiçbir adımda büyütülmez. Zaten 640 px veya daha küçük olan ağır bir fotoğrafta 2. adım atlanır.
 
-**Hızlı kodlama** · Küçük dosya WebP’nin daha az işlem yapan ayarıyla kodlanır (Pillow’da `method=2`, varsayılan 4). 1600 px dosyanın ayarı değişmez. Neden, en ağır fotoğrafın üç kez kodlanması. Aşağıdaki değerler geliştirme bilgisayarında, 12 MP sentetik JPEG’lerle ölçüldü:
+Ağır fotoğrafta süreyi üç seçim düşürür:
 
-| Fotoğraf | Kodlama sayısı | Varsayılan ayarla ek süre | Hızlı ayarla ek süre | Küçük dosya, varsayılan → hızlı |
+- **Hızlı kodlama** · Küçük dosya WebP’nin daha az işlem yapan ayarıyla kodlanır (Pillow’da `method=2`, varsayılan 4). Dosya yaklaşık 4–5 KB büyür. 1600 px dosyanın ayarı değişmez.
+- **Boşa denemeyi atlamak** · 800 px dosya 101.500 baytı aşarsa doğrudan 3. adıma geçilir. 640 px görüntü 800 px’in %64’ü kadar piksel taşır, yani bu ağırlıkta 2. adımın sınıra sığması beklenmez. Denenen 10 sentetik görüntünün 9’unda dosya oranı %67 veya üstündeydi. Çok ince dokulu birinde %56 çıktı. Böyle bir fotoğraf kalite 75 yerine 55 ile saklanabilir, dosya yine küçük kalır.
+- **Küçükten küçültmek** · 640 px görüntü, 1600 px yerine eldeki 800 px görüntüden üretilir. Fotoğraf başına 15–25 ms kazandırır.
+
+**Ölçüm (29 Aralık 2026)** · API imajında 12 MP sentetik JPEG. Beş koşunun ortancası, yalnız çözme ve kodlama:
+
+| 800 px dosya | Kodlama sayısı | Son dosya | Tek yüklemede ek süre | En yüksek koşu |
 |---|---|---|---|---|
-| Hafif | 1 | %19 | %9 | 40 → 44 KB |
-| Orta | 2 | %36 | %18 | 46 → 50 KB |
-| Ağır | 3 | %49–51 | %21–23 | 54 → 58, en ağırda 87 → 91 KB |
+| 33 KB | 1 | 33 KB | %8 | %11 |
+| 77 KB | 2 | 54 KB | %13 | %21 |
+| 104 KB | 2 | 56 KB | %15 | %19 |
+| 116 KB | 2 | 62 KB | %17 | %21 |
+| 165 KB | 2 | 92 KB | %13 | %20 |
 
-7. hedefin sınırı API imajında geçerlidir. Orada yalnız varsayılan ayarla tek kodlama ölçüldü (%9). Aynı oranla üç hızlı kodlama yaklaşık %11 eder (hesap).
+Bu seçimler olmadan ağır fotoğraf aynı imajda %33–38, yalnız hızlı ayarla %21–23 ek süre istiyordu. İki eşzamanlı yüklemede toplam süre dört örnekte %−2 ile %19, birinde %35 arttı. Bu değerler gürültülüdür. API’nin tepe belleği bu yolla ölçülmedi.
 
-> **Durma koşulu** · Uygulamanın ilk adımı bu ölçümü API imajında ağır fotoğrafla, tek ve iki eşzamanlı yüklemeyle tekrarlar. Tek yüklemede ek süre %20’yi veya tepe bellek 260 MB’ı aşarsa iş durur ve karar sahibe döner.
+800 px dosyası yaklaşık 93–101,5 KB olan fotoğraflar hâlâ üç kez kodlanır. Bu dar aralık ölçülmedi, ek süresi yaklaşık %16–20 olabilir (hesap).
+
+> **Durma koşulu** · Uygulamanın ilk adımı bu ölçümü gerçek yükleme yolunda, üç kodlamalı aralık dahil, tek ve iki eşzamanlı yüklemeyle tekrarlar. Tek yüklemede ortanca ek süre %20’yi veya API’nin tepe belleği 260 MB’ı aşarsa iş durur ve karar sahibe döner.
 
 ### 2. Saklamak ve adlandırmak
 
@@ -148,6 +158,8 @@ Fotoğraf servisi, bugünkü `cleanup` komutunun yanına bir `small` komutu kaza
 
 Komut üç durumda çalışır: bu sürüme ilk geçişte, küçük dosya içermeyen bir yedekten dönünce ve eski sürüme dönüp yeniden yükseltince.
 
+**Unutulursa** · API her açılışta kullanılan anahtarları küçük dosya adlarıyla karşılaştırır. Eksik varsa günlüğe sayıyı ve çalıştırılacak komutu yazan tek bir uyarı bırakır. Görsel açmaz, dosya yolu veya anahtar yazmaz. Veritabanı veya depo henüz hazır değilse denetim atlanır, API yine açılır.
+
 ### 5. Temizlik ve kesin geri alma
 
 - **Temizlik** · Küçük dosyaları da tarar. Kullanılan anahtarlardan hesaplanan adları korur, kalanları siler. Reddedilip değiştirilen bir fotoğrafın iki dosyası da böylece gider. Çıktıdaki sayı dosya sayısıdır, bu yüzden fotoğraf başına ikiye çıkabilir.
@@ -170,7 +182,7 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 ### 8. Devreye alma ve geri dönüş
 
 1. Yedek alınır, web durdurulur.
-2. Yeni API başlar, `small` komutu çalışır. Başarısız sayısı sıfır olmalıdır.
+2. Yeni API başlar ve eksik küçük dosyaları günlüğe yazar. `small` komutu çalışır, başarısız sayısı sıfır olmalıdır.
 3. Yeni web başlar.
 
 - **Sıra bozulursa** · Eski API bilinmeyen `size` parametresini yok sayar ve 1600 px gönderir. Eski web parametre göndermez. İki durumda da fotoğraflar görünür.
@@ -181,8 +193,61 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 
 | Risk | Etki | Önlem |
 |---|---|---|
-| Çok ağır fotoğraf kalite 55’te de 65 KB’ı aşar | O kartta 2,5 sn garanti edilmez | `small` komutu sınırı aşan dosyaları sayar, pilotta sayıya bakılır |
-| Kalite 55 ve hızlı ayar ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir | Sahip, hızlı ayarla üretilmiş ağır örnekleri telefonda onaylar. Onaydan önce birleştirilmez |
-| `small` komutu unutulur | Eski fotoğraflar yavaş kalır, hata görünmez | README adımı ve komutun sayıları |
+| Çok ağır fotoğraf kalite 55’te de 65 KB’ı aşar | O kartta 2,5 sn garanti edilmez | `small` komutu sınırı aşan dosyaları sayar. Pilotun ilk haftasında pay %5’i geçerse boy kuralı yeniden ele alınır. %5 bu taslağın önerisidir |
+| Kalite 55, hızlı ayar ve iki aşamalı küçültme ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir | Sahip, bu yolla üretilmiş ağır örnekleri telefonda onaylar. Onaydan önce birleştirilmez |
+| `small` komutu unutulur | Eski fotoğraflar yavaş kalır, ekranda hata görünmez | README adımı ve her API açılışında günlük uyarısı |
 | Telefon arka plandaki kart sekmesini yeniden yükler | Deneme notu kaybolabilir | Gerçek telefonda denenir. Kaybolursa karar sahibe döner |
 | İki dosyadan biri silinemez | Sahipsiz dosya kalır | Sonraki temizlik siler |
+
+## Alternatives Considered
+
+### Sahibin reddettiği seçenekler
+
+**Kapsam ve boy** · Seçilen: tek ek boy, 800 px, ağırsa 640 px.
+
+| Seçenek | Artısı | Rejected by author |
+|---|---|---|
+| Yalnız yükleme sırasını değiştirmek | API ve depo değişmez | 1600 px’te en iyi sonuç 4,2 sn, bütçe 2,5 sn |
+| İki ek boy ve uygulama içi büyütme ekranı | Her ekrana özel boy | Tek boy iki ekranda da bütçeye sığdı. İkinci katman Geri, Escape ve odak davranışını yeniden tanımlatır |
+| Her fotoğrafta sabit 800 px | Tek adım, daha net | Ağır örnek 87 KB çıktı. 77 KB’lık dosya bile detayda 2632 ms ile kaldı |
+| Her fotoğrafta sabit 640 px | Hız payı en yüksek | Sahibin görsellerinde dikey fotoğraflar yumuşak kaldı, 800 px daha net |
+
+**Üretim yeri** · Seçilen: yüklemede üretip saklamak.
+
+| Seçenek | Artısı | Rejected by author |
+|---|---|---|
+| İlk okumada üretip saklamak | Eski fotoğraflar kendiliğinden tamamlanır | İlk okuyan bekler. Okuma yolu dosya yazmaya başlar, yarışlar çözülmelidir. Eski fotoğraflarla dolu akış iki işlik sınıra takılabilir |
+| Her okumada üretmek | Depo, temizlik ve yedek değişmez | Her gösterim 105–245 ms işlem ister. Yanıtlar `no-store` olduğu için bu iş her seferinde tekrarlanır |
+
+**640 px’te de ağır kalan fotoğraf** · Seçilen: kaliteyi bir kez 55’e indirmek.
+
+| Seçenek | Artısı | Rejected by author |
+|---|---|---|
+| 480 px’e inmek | Daha çok fotoğraf sınıra sığar | Dikey 3:4 fotoğrafın genişliği 360 px’e düşer, bağlantı noktası zor seçilir |
+| Olduğu gibi kabul etmek | Ek iş yok | 73–109 KB’lık dosyalar bütçeyi aşma riskini taşır |
+
+**Süre sınırı** · Seçilen: hızlı kodlama ayarı.
+
+| Seçenek | Artısı | Rejected by author |
+|---|---|---|
+| %20 sınırını ağır fotoğrafta gevşetmek | Dosyalar 4–5 KB küçük kalır | İki işlik yer daha geç boşalır, yoğun yüklemede 503 artar |
+| Boyu 1600 px dosyanın ağırlığından tahmin etmek | Her fotoğraf bir kez kodlanır | 65 KB kesin sınır olmaktan çıkar. Eşikler gerçek fotoğraflarla ayarlanmalıdır |
+
+1. bölümdeki atlama bu tahminden farklıdır. Gerçek 800 px dosyaya bakar ve yalnız sığması beklenmeyen denemeyi geçer.
+
+**1600 px’in açılışı** · Seçilen: yeni sekme.
+
+| Seçenek | Artısı | Rejected by author |
+|---|---|---|
+| Aynı sekmede ayrı sayfa | Kapanan kartta anlaşılır mesaj gösterilebilir | Deneme notu yalnız sayfa belleğinde. Not ve fotoğraf için yeni bir taslak düzeni gerekir |
+
+### Taslakta elenen seçenekler
+
+Bunları taslak eledi, sahip onayı bu bölümle isteniyor.
+
+| Seçenek | Artısı | Elenme gerekçesi |
+|---|---|---|
+| Eksik küçük dosyaları API’nin açılışta kendisinin üretmesi | Unutulacak komut kalmaz | İki işlik yerden birini dakikalarca kullanır, o sırada ikinci yükleme 503 alabilir. API’ye arka plan işi ve onun hata yönetimi eklenir. Açılış uyarısı aynı eksikliği daha az kodla görünür kılar |
+| Küçük dosyanın adını yeni bir veritabanı sütununda tutmak | Ad kuralı serbest kalır | Migration ve geri dönüş adımı gerekir. Ad zaten anahtardan hesaplanabiliyor |
+| Küçük boy için ayrı rotalar | Adres daha açık okunur | Kart ve deneme için iki yeni rota, aynı erişim denetimini ikinci kez taşır. Biri değişip öteki kalırsa kapalı kart açığa çıkabilir |
+| Fotoğraf görüntülenirken 1600 px’e kendiliğinden geçmek | Dokunmadan ayrıntı | Her açılışta yaklaşık 310 KB fazla veri iner |
