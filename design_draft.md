@@ -1,7 +1,7 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan aynı gün onaylandı ve ölçümle güncellendi, reddedilen seçenekler onay bekliyor
+* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan ve reddedilen seçenekler aynı gün onaylandı, dosya dosya uygulama planı yazılmadı
 * **Date:** 2026-12-29
 
 ## Overview
@@ -243,7 +243,7 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 
 ### Taslakta elenen seçenekler
 
-Bunları taslak eledi, sahip onayı bu bölümle isteniyor.
+Bunları taslak eledi, sahip 29 Aralık 2026’da onayladı.
 
 | Seçenek | Artısı | Elenme gerekçesi |
 |---|---|---|
