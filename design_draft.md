@@ -1,7 +1,7 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı aynı gün onaylandı. Kavram özetiyle karşılaştırma sürüyor, bağımsız inceleme yapılmadı
+* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı aynı gün onaylandı. Kavram özetiyle karşılaştırma tamamlandı, bağımsız inceleme yapılmadı
 * **Date:** 2026-12-29
 
 ## Overview
@@ -370,11 +370,13 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 | İstek | API’ye gerçek `POST /api/cards`, gövdenin gönderilmesinden 201’e kadar | Tek yükleme, evet |
 | İki eşzamanlı | İki ölçü de iki iş parçacığıyla | Hayır, kaydedilir |
 
+**Gürültü denetimi.** Eski sürümün kodu değişmediği için iki bloğu kontrol ölçümüdür. A–D’nin her birinde ve durma koşuluna giren iki ölçüde blok ortancaları karşılaştırılır. Fark, ilk bloğun %5’ini herhangi birinde aşarsa süre serisinin tamamı, iki sürümün değerleriyle birlikte atılır ve yinelenir. Atılan serinin sayıları da kaydedilir. Üç seri üst üste atılırsa ölçüm durur ve sayılar sahibe sunulur. Bellek satırları bu denetime girmez, onlarda üç tekrarın en yükseği sayılır.
+
 **Bellek.** Her satırdan önce API konteyneri yeniden oluşturulur. C ve D örnekleri 1, 2 ve 8 göndericiyle 10’ar saniye sürekli gönderilir, bir okuyucu aynı anda fotoğraf okur. Üç tekrar yapılır, en yüksek değer sayılır. Değer, uvicorn sürecinin `VmHWM` satırının 1024’e bölümüdür. Bugünkü 260 MB kaydı da böyle ölçüldü (aslında MiB).
 
 **Karar:**
 
-- **Devam** · A–D’nin her birinde tek yüklemenin ortanca ek süresi iki ölçüde de ≤ %20 **ve** yeni sürümün tepe belleği ≤ 260.
+- **Devam** · Atılmamış bir seride A–D’nin her birinde tek yüklemenin ortanca ek süresi iki ölçüde de ≤ %20 **ve** yeni sürümün tepe belleği ≤ 260.
 - **Dur** · Biri aşılırsa. Commit oluşturulmaz, fark çalışma ağacında kalır, iki sürümün sayıları sahibe sunulur.
 - **Bilinen risk** · Bugünkü kod zaten 258–260 ölçüldü, yani pay 0–2. Eski sürüm de 260’ı aşarsa iş yine durur. Bu durumda artışı bu değişikliğin mi yaptığı iki sayıdan görülür.
 
