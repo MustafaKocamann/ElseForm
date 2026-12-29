@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const publishing = "moderation.spec.ts";
+const timed = "performance.spec.ts";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -10,8 +11,10 @@ export default defineConfig({
     locale: "tr-TR",
   },
   projects: [
-    { name: "app", testIgnore: publishing },
+    { name: "app", testIgnore: [publishing, timed] },
     // Published cards lead the shared feed, and the other files rely on its order.
     { name: "publishing", testMatch: publishing, dependencies: ["app"] },
+    // Other tests running beside it would slow the measured pages down.
+    { name: "performance", testMatch: timed, dependencies: ["publishing"] },
   ],
 });

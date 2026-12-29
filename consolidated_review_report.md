@@ -16,7 +16,7 @@ Stage sources: [initial review](zoom_out_report.md), [comprehension](comprehensi
 
 ## Prioritized actions and traceability matrix
 
-The reviewed version was design_draft.md at 61c85cf. The [current draft](design_draft.md) includes the accepted changes. All ten independent reviews completed. Numbers refer to the frozen review input. See [Elephant decisions](goldfish_review_report.md) for exact changes.
+The reviewed version was design_draft.md at 61c85cf. The [current draft](docs/reviews/design_draft.md) includes the accepted changes. All ten independent reviews completed. Numbers refer to the frozen review input. See [Elephant decisions](goldfish_review_report.md) for exact changes.
 
 | Finding | Reviewer | Severity | Target section | Issue | Action |
 | --- | --- | --- | --- | --- | --- |

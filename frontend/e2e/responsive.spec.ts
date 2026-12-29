@@ -1,5 +1,37 @@
 import { createCard, invitations, openInQueue, signIn } from "./accounts";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const enlarged = {
+  content:
+    "html{font-size:200%} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
+};
+
+async function fitsAcross(page: Page) {
+  // The page scrolls inside its shell, so check both boxes.
+  for (const selector of ["html", ".page-scroll"])
+    expect(
+      await page
+        .locator(selector)
+        .evaluateAll((nodes) =>
+          nodes.every((node) => node.scrollWidth <= node.clientWidth),
+        ),
+    ).toBe(true);
+}
+
+/** Every control can be brought into view without scrolling sideways. */
+async function controlsStayReachable(page: Page) {
+  const controls = page
+    .getByRole("main")
+    .locator("a, button, input:not([type=file]), textarea");
+  for (const control of await controls.all()) {
+    if (!(await control.isVisible())) continue;
+    await control.scrollIntoViewIfNeeded();
+    const box = (await control.boundingBox())!;
+    const width = page.viewportSize()!.width;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+}
 
 test("the share form, preview and private list fit a narrow viewport", async ({
   page,
@@ -217,10 +249,6 @@ for (const colorScheme of ["light", "dark"] as const) {
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBe(width);
       }
-      const enlarged = {
-        content:
-          "html{font-size:200%} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
-      };
       await page.setViewportSize({ width: 320, height: 568 });
       await page.addStyleTag(enlarged);
       const refuse = page.getByRole("button", { name: "Reddet" });
@@ -244,6 +272,60 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
+    },
+  );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "the remaining screens reflow at each breakpoint in " + colorScheme,
+    async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      // Keep one invitation unused, so its form can be opened after signing in.
+      const [account, unused] = invitations("new", "new");
+      await signIn(page, account);
+      const title = "Ç".repeat(80);
+      await createCard(page, title);
+      const card = page.getByRole("article").first();
+      await page.goto("/");
+      await card.getByRole("button", { name: /Kaydet —/ }).click();
+      await expect(page.getByRole("status")).toHaveText("Kaydedildi");
+
+      for (const [path, ready] of [
+        ["/invite#" + unused, page.getByLabel("Görünen ad")],
+        ["/cards/new", page.getByLabel("Başlık")],
+        ["/mine", page.getByRole("heading", { name: title })],
+        ["/saved", card],
+        ["/cards/37", page.getByRole("button", { name: "Denedim" })],
+      ] as const) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(path);
+        await expect(ready).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const [width, height] of [
+          [320, 568],
+          [390, 844],
+          [844, 390],
+          [671, 844],
+          [672, 844],
+          [767, 844],
+          [768, 1024],
+          [1024, 768],
+          [1087, 844],
+          [1088, 844],
+          [1440, 900],
+          // 400% zoom on a 1280 pixel wide screen.
+          [320, 256],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await fitsAcross(page);
+        }
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.addStyleTag(enlarged);
+        await fitsAcross(page);
+        await controlsStayReachable(page);
+      }
     },
   );
 }

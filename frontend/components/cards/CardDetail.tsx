@@ -64,7 +64,9 @@ export function CardDetail({
                 {closedMessage}
               </h1>
             ) : (
-              <StatusMessage>{unavailableMessage}</StatusMessage>
+              <div role="status">
+                <h1>{unavailableMessage}</h1>
+              </div>
             ))}
           {note && <LostNote note={note} />}
         </>

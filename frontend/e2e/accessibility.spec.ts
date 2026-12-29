@@ -478,3 +478,62 @@ for (const colorScheme of ["light", "dark"] as const) {
     },
   );
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(
+    "keyboard and axe cover the invitation and full pages in " + colorScheme,
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      const [token, expired] = invitations("new", "expired");
+      await page.goto("/invite#" + expired);
+      const name = page.getByLabel("Görünen ad");
+      const accept = page.getByRole("button", { name: "Daveti kabul et" });
+      await name.fill("Aslı");
+      await checkAccessibility(page);
+      await accept.click();
+      await expect(page.getByText(/yeni bağlantı iste/)).toBeVisible();
+      await checkAccessibility(page);
+
+      await page.goto("/");
+      await page.goto("/invite#" + token);
+      await name.focus();
+      await page.keyboard.type("Aslı");
+      await page.keyboard.press("Tab");
+      await expect(accept).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("article")).toHaveCount(12);
+
+      await page.goto("/saved");
+      await expect(page.getByText("Henüz kart kaydetmedin")).toBeVisible();
+      await checkAccessibility(page);
+      await page.goto("/cards/37");
+      await expect(page.getByRole("button", { name: "Denedim" })).toBeVisible();
+      await checkAccessibility(page);
+      for (const path of ["/cards/999999", "/review"]) {
+        await page.goto(path);
+        await expect(
+          page.getByRole("heading", {
+            name: "İçerik artık erişilebilir değil",
+          }),
+        ).toBeVisible();
+        await checkAccessibility(page);
+      }
+
+      // The card disappears while its full page is open.
+      await page.goto("/cards/37");
+      await page.route("**/api/cards/37", (route) =>
+        route.fulfill({ status: 404, json: { detail: "Not Found" } }),
+      );
+      await page.route("**/api/me/bookmarks/37", (route) =>
+        route.fulfill({ status: 404, json: { detail: "Not Found" } }),
+      );
+      await page.getByRole("button", { name: /Kaydet —/ }).click();
+      await expect(
+        page
+          .getByRole("status")
+          .getByRole("heading", { name: "İçerik artık erişilebilir değil" }),
+      ).toBeVisible();
+      await checkAccessibility(page);
+    },
+  );
+}

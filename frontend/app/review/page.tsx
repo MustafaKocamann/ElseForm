@@ -10,7 +10,7 @@ export default async function ReviewPage() {
   if (!session?.key)
     return (
       <AppShell current={null} available={destinations(null)}>
-        <p>İçerik artık erişilebilir değil</p>
+        <h1>İçerik artık erişilebilir değil</h1>
       </AppShell>
     );
   const { pages } = session.value as InfiniteData<Page<PendingCard>>;

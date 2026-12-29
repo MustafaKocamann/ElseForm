@@ -1,6 +1,6 @@
 # ElseForm — PoC geliştirme planı
 
-**Revizyon 15 · 28 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
+**Revizyon 16 · 28 Aralık 2026 · Güncel ilerleme için [STATUS](STATUS.md).**
 
 PoC’nin ana akışında katılımcı kendi kartını oluşturmadan başkasının fikrini bulur ve daha sonra aynı kartta deneyimini paylaşır. Her yeni aşamada bu akışı koru.
 
@@ -10,7 +10,7 @@ Geliştirme sırasını bu belge, güncel ilerlemeyi [STATUS](STATUS.md) belirle
 
 ## PoC için çalışma sırası
 
-1–5. sıradaki işler tamamlandı ve GitHub’daki `main` dalında. 4D `phase-4d/pilot-metrics` dalında tamamlandı ve birleştirilmeyi bekliyor. Ardından Faz 5 gelir. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
+1–6. sıradaki işler tamamlandı ve GitHub’daki `main` dalında. Faz 5’in otomatik kontrolleri ve geri yükleme provası `phase-5/pilot-readiness` dalında tamamlandı. K9 hatası, elle yapılacak kontroller ve işletim kararları [pilot hazırlık kaydında](PILOT_READINESS.md) açık. Aşağıdaki sıra iş önceliğini gösterir. Faz bölümlerindeki dosya listeleri ve kabul testleri geçerlidir.
 
 | Sıra | İş ve bileşenler | Sonraki adıma geçiş ölçütü |
 |---|---|---|
@@ -688,7 +688,7 @@ Frontend implementation and test paths start at `frontend/`. Documentation and C
 
 ### 4C · İnsan incelemesi, yayın ve arşiv
 
-**27 Aralık 2026 · High EGM · Uygulandı.** Kullanıcı arşiv erişimi, güvenlik kapatması, ret geçmişi, fotoğrafın korunması ve saklama kararlarını verdi. Ardından aşağıdaki planın dört bölümünü ve [Goldfish incelemesinin](reviews/4c/goldfish_review_report.md) R1–R15 düzeltmeleriyle P1–P3 sadeleştirmelerini onayladı. Hepsi plana işlendi. Aynı gün son uygulama onayını da verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](../design_draft.md#4c--human-review-publication-and-archive) da yer alır.
+**27 Aralık 2026 · High EGM · Uygulandı.** Kullanıcı arşiv erişimi, güvenlik kapatması, ret geçmişi, fotoğrafın korunması ve saklama kararlarını verdi. Ardından aşağıdaki planın dört bölümünü ve [Goldfish incelemesinin](reviews/4c/goldfish_review_report.md) R1–R15 düzeltmeleriyle P1–P3 sadeleştirmelerini onayladı. Hepsi plana işlendi. Aynı gün son uygulama onayını da verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](reviews/design_draft.md#4c--human-review-publication-and-archive) da yer alır.
 
 **Bitiş ve test.** K4’te iki rolle ret → düzeltme → tekrar gönderim → onay → yayın → arşiv akışını sına. Yazar kendi kartını onaylayamamalı. Zorunlu görsel görünmeden onay düğmesi etkinleşmemeli. İnceleme kararı ve kart durumu aynı işlemde yazılmalı. Yayın sonrası yerinde düzenleme engellenmeli. Arşiv önce tamamlanırsa yeni kayıt veya deneme reddedilmeli, not korunmalı. Kart iki listeden kalkmalı, geçmiş sonuçlar saklanmalı. Dosyalar ve ek kanıtlar [uygulama adımlarında](#4c-detailed-implementation).
 
@@ -981,7 +981,7 @@ The [test policy](TESTING.md#test-yazarken) forbids changing tests to make code 
 
 ### 4D · Pilot ölçümleri
 
-**28 Aralık 2026 · High EGM · Uygulandı.** Kullanıcı davet ekranındaki bilgilendirme cümlesine karar verdi ve tasarımı onayladı. [Goldfish incelemesinin](reviews/4d/goldfish_review_report.md) R1–R14 düzeltmeleri aşağıdaki metne işlendi. Kullanıcı aynı gün son uygulama onayını verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](../design_draft.md#4d--pilot-measurement) da yer alır.
+**28 Aralık 2026 · High EGM · Uygulandı.** Kullanıcı davet ekranındaki bilgilendirme cümlesine karar verdi ve tasarımı onayladı. [Goldfish incelemesinin](reviews/4d/goldfish_review_report.md) R1–R14 düzeltmeleri aşağıdaki metne işlendi. Kullanıcı aynı gün son uygulama onayını verdi. İlerleme [STATUS](STATUS.md) içinde. Aynı metin [taslakta](reviews/design_draft.md#4d--pilot-measurement) da yer alır.
 
 **Bitiş ve test.** Sabit saat ve sentetik verilerle başlangıç dahil, bitiş hariç 14 günü sına. 30 aktif katılımcı, 10 farklı bağımsız deneyen ve 5 farklı kaynak kart birlikte yeterlidir. Her eşiğin bir altını ayrı dene. Test hesapları ve yazarın kendi denemesi bağımsız sayımı artırmamalı. Tekrarlar benzersiz kişiyi, sonraki arşivleme geçmiş sayımı değiştirmemeli. Dönüşüm yalnız raporlanır. Eksik görüntüleme kaydı varsa raporu kesinleştirmeden araştır. Dosyalar ve ek kanıtlar [uygulama adımlarında](#4d-detailed-implementation).
 

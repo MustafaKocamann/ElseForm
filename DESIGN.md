@@ -46,22 +46,22 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
   section:
-    fontFamily: '"Source Sans 3", system-ui, sans-serif'
+    fontFamily: '"Source Sans 3", Arial, system-ui, sans-serif'
     fontSize: 1.25rem
     fontWeight: 600
     lineHeight: 1.35
   body:
-    fontFamily: '"Source Sans 3", system-ui, sans-serif'
+    fontFamily: '"Source Sans 3", Arial, system-ui, sans-serif'
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.5
   control:
-    fontFamily: '"Source Sans 3", system-ui, sans-serif'
+    fontFamily: '"Source Sans 3", Arial, system-ui, sans-serif'
     fontSize: 1rem
     fontWeight: 600
     lineHeight: 1.5
   meta:
-    fontFamily: '"Source Sans 3", system-ui, sans-serif'
+    fontFamily: '"Source Sans 3", Arial, system-ui, sans-serif'
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.5
@@ -288,7 +288,7 @@ Kiremit için ayrı `--color-ef-accent` kullan. shadcn'in `--accent` değeri bir
 
 `title.fontSize` alt sınır ve sabit boyut yedeğidir. `spacing.type` içindeki `title-offset` ile `title-vw` katsayısını ara değerde, `title-max` değerini üst sınırda kullan. Sonuç **`clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)`**. Gövde için `measure-ch` sayısına `ch` ekle ve `max-inline-size: 65ch` uygula. Böylece alpha boyut alanlarında yalnız izin verilen birimler kalır.
 
-Tailwind'de `--font-serif` ve `--font-sans` sırasıyla `title` ve `body` ailelerini taşır. Her `--text-<rol>` boyutunu kendi `--line-height` ve `--font-weight` son ekleri ve doğru aile ile birlikte uygula. Satır yüksekliği birimsizdir. Yükleme sırasında Georgia veya sistem yazısı hemen görünür. Yerel WOFF2 kullanımından önce lisansı, Türkçe glifleri ve toplam aktarımı doğrula. Harici yazı isteği gönderme.
+Tailwind'de `--font-serif` ve `--font-sans` sırasıyla `title` ve `body` ailelerini taşır. Her `--text-<rol>` boyutunu kendi `--line-height` ve `--font-weight` son ekleri ve doğru aile ile birlikte uygula. Satır yüksekliği birimsizdir. Yükleme sırasında Georgia veya Arial hemen görünür, ikisi de yoksa sistem yazısı kullanılır. Arial’in genişliği Source Sans 3’e yakındır. Geniş bir sistem yazısı (ör. DejaVu Sans) satırları böler ve yazı gelince akışı kaydırır. Yerel WOFF2 kullanımından önce lisansı, Türkçe glifleri ve toplam aktarımı doğrula. Harici yazı isteği gönderme.
 
 “İşe yaradı”, “Işık”, “öğütülmüş” ve “çığ” sözcüklerini yedek ve asıl yazıda dene. Başlık, not ve hatayı tam göster. Uzun sözcüklerde `overflow-wrap: anywhere`, daralan grid ve flex öğelerinde `min-inline-size: 0` kullan. Çok satırlı içerikte sabit yükseklik ve satır sınırı yok.
 
