@@ -1,10 +1,12 @@
 # K9 · Küçük fotoğraf boyu
 
 * **Author:** Mustafa Kocaman
-* **Status:** Draft · Hedefler ve kapsam 29 Aralık 2026’da onaylandı, teknik plan, reddedilen seçenekler ve dosya dosya uygulama planı aynı gün onaylandı. Kavram özetiyle karşılaştırma tamamlandı, bağımsız inceleme yapılmadı
+* **Status:** Draft · Hedefler, kapsam, teknik plan, reddedilen seçenekler ve uygulama planı 29 Aralık 2026’da onaylandı. Bağımsız inceleme sürüyor, 5–7. aşamanın bulguları işlendi
 * **Date:** 2026-12-29
 
 ## Overview
+
+ElseForm’da kart, gündelik bir fikri fotoğraf, başlık ve kısa açıklamayla anlatır. Deneme, bir üyenin o fikri uygulayınca bıraktığı sonuç, not ve isteğe bağlı fotoğraftır. Bağlantı noktası, çözümdeki parçaların birbirine tutunduğu yerdir. Kart durumları [SPEC 2.3](docs/SPEC.md#23-yayın-ve-arşiv-kuralları) içindedir.
 
 Kart okuyan kişi, akışta ve detayda fotoğrafı yavaş bir telefonda da 2,5 saniye içinde görebilmeli. Bunun için sunucu her fotoğrafın bir küçük boyunu sunar. Bugünkü 1600 px’lik fotoğraf saklanır, inceleme ekranında kullanılır ve detaydan açılabilir.
 
@@ -12,22 +14,22 @@ Dayanak: [kavram özeti](concepts_brief.md) ve [K9 ölçümleri](docs/PILOT_READ
 
 ## The Problem
 
-Sunucu listede de detayda da aynı 1600 px’lik dosyayı gönderiyor. 310 KB’lık fotoğraflarla medyan LCP akışta 8,3 sn, detayda 3,9 sn. Bütçe 2,5 sn olduğu için K9 kalıyor ve pilot açılamıyor.
+Sunucu listede de detayda da aynı 1600 px’lik dosyayı gönderiyor. 310 KB’lık fotoğraflarla medyan LCP akışta 8,3 sn, detayda 3,9 sn. Hız ölçütü K9’un bütçesi 2,5 sn olduğu için ölçüt karşılanmıyor. Bu, pilotu engelleyen dört bulgudan biri.
 
-CI bu hatayı göstermiyor, çünkü test fotoğrafları 15–26 KB. Yükleme sırasını değiştirmek de yetmiyor: 1600 px’te en iyi sonuç 4,2 sn oldu, küçük boyda ise fark yaratmadı.
+CI bu hatayı göstermiyor, çünkü test fotoğrafları 15–26 KB. Yükleme sırasını değiştirmek de yetmiyor: 1600 px’te akışı en iyi 4,2 sn’ye indirdi, bütçe yine aşıldı. Küçük boyda ise fark yaratmadı.
 
 ## Goals
 
 1. **Hız** · K9 akışta ve doğrudan detayda geçer: medyan LCP ≤ 2,5 sn, CLS ≤ 0,1. Test, gerçek yükleme yolundan geçmiş yatay ve dikey fotoğraflar kullanır. Küçük dosyalar 65 KB sınırına yakın olur.
-2. **Boy kuralı** · Uzun kenar 800 px, WebP kalite 75. Dosya 65.000 baytı aşarsa uzun kenar 640 px olur, yine aşarsa kalite bir kez 55’e iner. Bu son dosya sınırı aşsa da kullanılır, yükleme reddedilmez. Fotoğraf büyütülmez ve kırpılmaz. Yönü ve saydamlığı korunur, konum bilgisi taşınmaz.
+2. **Boy kuralı** · Uzun kenar 800 px, WebP kalite 75. Dosya 65.000 baytı aşarsa uzun kenar 640 px olur, yine aşarsa kalite bir kez 55’e iner. 800 px dosya 101.500 baytı aşarsa 640 px kalite 75 denenmez, doğrudan kalite 55 kullanılır. Bu son dosya sınırı aşsa da kullanılır, yükleme reddedilmez. Fotoğraf büyütülmez ve kırpılmaz. Yönü ve saydamlığı korunur, konum bilgisi taşınmaz.
 3. **Nerede** · Akış, Kaydedilenler, Kartlarım, detay, deneme fotoğrafları ve düzeltme formu küçük boyu gösterir. İnceleme ekranı 1600 px’i tam kadrajla göstermeye devam eder.
 4. **Ayrıntıya erişim** · Okuyucu detaydaki kart ve deneme fotoğraflarının 1600 px’lik hâlini açabilir. Bunu yaparken yazmakta olduğu deneme notunu kaybetmez.
 5. **Eski fotoğraflar** · Daha önce yüklenenler de yeniden yükleme istemeden aynı kurala uyar. Saklı 1600 px dosyaların baytları değişmez. Bugünkü fotoğraf adresleri 1600 px döndürmeyi sürdürür.
 6. **Erişim** · Küçük boy, 1600 px ile aynı oturum ve kart durumu denetiminden geçer. Yetkisiz istek iki boyda da aynı 401 veya 404 yanıtını alır. Yanıtlar `private, no-store` kalır.
-7. **Kapasite** · Aynı anda en fazla iki görsel işlenir ve yükleme sınırı değişmez. API’nin tepe belleği 260 MB’ı, tek yüklemede eklenen işlem süresi %20’yi aşmaz.
-8. **İşletim** · Yedekten dönen kurulum iki boyu da sunar. Temizlik kullanılan boyu silmez, sahipsiz boy bırakmaz. Önceki sürüme dönülürse bütün fotoğraflar okunabilir kalır.
+7. **Kapasite** · Aynı anda en fazla iki görsel işlenir ve yükleme sınırı değişmez. Eski sürümle aynı oturumda ölçülünce tek yüklemenin ortanca süresi en fazla %20, API’nin tepe belleği en fazla 10 MiB, yoğun yüklemedeki 503 sayısı en fazla %20 artar.
+8. **İşletim** · Yedekten dönen kurulum iki boyu da sunar, yedekte küçük dosyalar yoksa önce `small` komutu çalışır. Temizlik kullanılan boyu silmez, sahipsiz boy bırakmaz. Önceki sürüme dönülürse bütün fotoğraflar okunabilir kalır.
 
-**Dayanak ölçüm (29 Aralık 2026)** · API imajında 12 MP JPEG. Küçük boyu yüklemede üretmek işlemi 842 ms’den 918 ms’ye (%9), iki eşzamanlı yüklemede 1162 ms’den 1323 ms’ye (%14) çıkardı. Tepe bellek 209 ve 210 MB, yani değişmedi. Küçük boyu her okumada üretmek fotoğraf başına 105–245 ms işlem istedi.
+**Dayanak ölçüm (29 Aralık 2026)** · API imajında tek bir 12 MP JPEG. Küçük boyu yüklemede üretmek işlemi 842 ms’den 918 ms’ye (%9), iki eşzamanlı yüklemede 1162 ms’den 1323 ms’ye (%14) çıkardı. Başka ağırlıklarda tek yüklemenin ek süresi %8–17 ([1. bölüm](#1-küçük-dosyayı-üretmek)). Yalnız görsel işleyen süreçte tepe bellek 209 ve 210 MB, yani değişmedi. API’nin yük altındaki bugünkü tepesi ise 258–260 MiB ([pilot kaydı](docs/PILOT_READINESS.md#kapasite)). Yeni kodun buna etkisi uygulamanın ilk adımında ölçülür. Küçük boyu her okumada üretmek fotoğraf başına 105–245 ms işlem istedi.
 
 ## Non-Goals
 
@@ -42,7 +44,8 @@ CI bu hatayı göstermiyor, çünkü test fotoğrafları 15–26 KB. Yükleme s�
 
 Bu planda ölçülmeyecek:
 
-- Telefonla çekilmiş fotoğrafların gerçek ağırlık dağılımı. Pilotta izlenmeli.
+- Telefonla çekilmiş fotoğrafların gerçek ağırlık dağılımı. Pilotun 7. gününde yalnız 65 KB’ı aşanların payına bakılır (9. bölüm).
+- Detaydaki deneme fotoğraflarının hıza etkisi. İlk sayfada en çok 5 fotoğraf olabilir, K9 detay kartında deneme fotoğrafı yok.
 - HTTPS ve HTTP/2 üzerinden hız. Pilot sunucusu seçilince ölçülmeli.
 
 ## Critical User Journeys (CUJs)
@@ -51,7 +54,7 @@ Bu planda ölçülmeyecek:
 
 * **Given**: Oturumu açık okuyucu, yavaş telefon, boş önbellek.
 * **When**: Akışı açar, ilk karta dokunur.
-* **Then**: Fotoğrafı akışta 2,5 sn içinde görür. Detayda bağlantı noktasını ve malzemeyi seçebilir, metin kaymaz.
+* **Then**: Fotoğrafı akışta 2,5 sn içinde görür. Detayda bağlantı noktasını ve malzemeyi seçebilir. Doğrudan açılan detayda metin kaymaz (CLS ≤ 0,1).
 
 ### CUJ 2: Ayrıntıya bakmak
 
@@ -82,7 +85,7 @@ flowchart LR
     E --> K[Küçük dosya, boy kuralı]
     B --> D[(Özel fotoğraf deposu)]
     K --> D
-    O[Eski fotoğraflar] -->|bir kez çalışan komut| K
+    O[Eski fotoğraflar] -->|small komutu| K
     D --> R{Oturum ve kart durumu denetimi}
     R -->|size=small| S[Akış, listeler, detay, düzeltme formu]
     R -->|parametresiz| T[İnceleme ve büyük aç]
@@ -93,7 +96,7 @@ flowchart LR
 Üretim [fotoğraf servisinde](backend/app/services/images.py), 1600 px dosyayla aynı iş içinde yapılır. Yeni bir kuyruk veya üçüncü bir işlem yeri açılmaz.
 
 1. Bellekteki 1600 px görüntünün uzun kenarı 800 px’e indirilir ve kalite 75 ile kodlanır.
-2. Sonuç 65.000 baytı aşarsa uzun kenar 640 px olur, kalite 75 kalır.
+2. Sonuç 65.000 baytı aşarsa uzun kenar 640 px olur, kalite 75 kalır. Sonuç 101.500 baytı aşmışsa bu adım atlanır.
 3. Yine aşarsa 640 px, kalite 55 ile kodlanır ve sonuç ne olursa olsun kullanılır.
 
 Fotoğraf hiçbir adımda büyütülmez. Zaten 640 px veya daha küçük olan ağır bir fotoğrafta 2. adım atlanır.
@@ -114,11 +117,11 @@ Ağır fotoğrafta süreyi üç seçim düşürür:
 | 116 KB | 2 | 62 KB | %17 | %21 |
 | 165 KB | 2 | 92 KB | %13 | %20 |
 
-Bu seçimler olmadan ağır fotoğraf aynı imajda %33–38, yalnız hızlı ayarla %21–23 ek süre istiyordu. İki eşzamanlı yüklemede toplam süre dört örnekte %−2 ile %19, birinde %35 arttı. Bu değerler gürültülüdür. API’nin tepe belleği bu yolla ölçülmedi.
+Bu seçimler olmadan ağır fotoğraf aynı imajda %33–38, yalnız hızlı ayarla %21–23 ek süre istiyordu. İki eşzamanlı yüklemede toplam süre dört örnekte %2 azalma ile %19 artış arasında değişti, birinde %35 arttı. Koşular arası fark büyük olduğu için durma koşulu bu süreye değil, yoğun yüklemedeki 503 sayısına bakar. API’nin tepe belleği bu yolla ölçülmedi.
 
-800 px dosyası yaklaşık 93–101,5 KB olan fotoğraflar hâlâ üç kez kodlanır. Bu dar aralık ölçülmedi, ek süresi yaklaşık %16–20 olabilir (hesap).
+800 px dosyası yaklaşık 93–101,5 KB olan fotoğraflar üç kez kodlanabilir. Bu dar aralık ölçülmedi, ek süresi yaklaşık %16–20 olabilir (hesap), yani sınıra yakın.
 
-> **Durma koşulu** · Uygulamanın ilk adımı bu ölçümü gerçek yükleme yolunda, üç kodlamalı aralık dahil, tek ve iki eşzamanlı yüklemeyle tekrarlar. Tek yüklemede ortanca ek süre %20’yi veya API’nin tepe belleği 260 MB’ı aşarsa iş durur ve karar sahibe döner.
+> **Durma koşulu** · Uygulamanın ilk adımı bu ölçümü gerçek yükleme yolunda, üç kodlamalı aralık dahil, tek ve iki eşzamanlı yüklemeyle tekrarlar. Eski sürüme göre tek yüklemede ortanca ek süre %20’yi, API’nin tepe belleğindeki artış 10 MiB’ı veya 4 göndericiyle alınan 503 sayısındaki artış %20’yi aşarsa iş durur ve karar sahibe döner. Tepe belleğin 260 MiB’ı geçmesi tek başına işi durdurmaz, kaydedilir.
 
 ### 2. Saklamak ve adlandırmak
 
@@ -151,14 +154,14 @@ Küçük dosya `v1/` altında `<32 onaltılık karakter>.small.webp` adını al�
 
 Fotoğraf servisi, bugünkü `cleanup` komutunun yanına bir `small` komutu kazanır. Komut kartlarda ve denemelerde kullanılan her anahtar için küçük dosya yoksa veya bozuksa üretir. Kaynak, saklı 1600 px dosyadır ve değişmez.
 
-- **Tekrar çalıştırılabilir** · Sağlam küçük dosyalara dokunmaz. Yarıda kalırsa baştan çalıştırılır. Sonunda üretilen, var olan, başarısız ve 65 KB’ı aşan dosya sayılarını yazar.
-- **Yarış** · Her fotoğrafta yükleme yolunun ortak veritabanı kilidini alır ve anahtarın hâlâ kullanıldığını yeniden denetler. Temizlikle aynı anda dosya değiştiremez.
-- **İki iş sınırı** · Komut API’den ayrı bir süreçtir, yani API’nin iki yerini paylaşmaz. Bu yüzden web durdurulmuşken çalışır. O sırada dışarıdan yükleme gelemez.
-- **Süre** · Fotoğraf başına ölçülen 105–245 ms ile 1000 fotoğraf yaklaşık 2–4 dakika sürer (hesap).
+- **Tekrar çalıştırılabilir** · Sağlam küçük dosyalara dokunmaz. Yarıda kalırsa baştan çalıştırılır. Sonunda üretilen, var olan, kayıp, başarısız ve 65 KB’ı aşan sayılarını yazar. Kayıp, 1600 px dosyası eksik veya bozuk fotoğraftır. Başarısız, depo veya işleme hatasıdır.
+- **Yarış** · Tek bir veritabanı kilidinin iki kipi var: yükleme ve `small` paylaşımlı, temizlik özel alır. `small` her fotoğrafta kilidi alır ve anahtarın hâlâ kullanıldığını yeniden denetler. Temizlikle aynı anda dosya değiştiremez.
+- **İki iş sınırı** · Komut API’den ayrı bir süreçtir, yani API’nin iki yerini paylaşmaz. Üçüncü bir görsel işi işlemciyi ve belleği zorlamasın diye web durdurulmuşken çalışır. O sırada dışarıdan yükleme gelemez. Web yanlışlıkla açık kalırsa veri bozulmaz, yarışı kilit çözer.
+- **Süre** · Fotoğraf başına ölçülen 105–245 ms ile 1000 fotoğrafın yalnız görüntü işlemesi yaklaşık 2–4 dakika sürer (hesap). Kilit ve disk yazma buna eklenir.
 
-Komut üç durumda çalışır: bu sürüme ilk geçişte, küçük dosya içermeyen bir yedekten dönünce ve eski sürüme dönüp yeniden yükseltince.
+Komut dört durumda çalışır: bu sürüme ilk geçişte, küçük dosya içermeyen bir yedekten dönünce, eski sürüme dönüp yeniden yükseltince ve pilotun 7. gününde ağır fotoğrafları saymak için. Hepsinde önce web durdurulur.
 
-**Unutulursa** · API her açılışta kullanılan anahtarları küçük dosya adlarıyla karşılaştırır. Eksik varsa günlüğe sayıyı ve çalıştırılacak komutu yazan tek bir uyarı bırakır. Görsel açmaz, dosya yolu veya anahtar yazmaz. Veritabanı veya depo henüz hazır değilse denetim atlanır, API yine açılır.
+**Unutulursa** · API her açılışta kullanılan anahtarları küçük dosya adlarıyla karşılaştırır. Eksik varsa günlüğe sayıyı, önce web’in durdurulacağını ve çalıştırılacak komutu yazan tek bir uyarı bırakır. Görsel açmaz, dosya yolu veya anahtar yazmaz. Veritabanı veya depo henüz hazır değilse denetim atlanır, API yine açılır.
 
 ### 5. Temizlik ve kesin geri alma
 
@@ -169,34 +172,38 @@ Komut üç durumda çalışır: bu sürüme ilk geçişte, küçük dosya içerm
 ### 6. İstemci
 
 - **Tek yerde adres** · [Photo](frontend/components/cards/CardPreview.tsx) bileşeni küçük boyu varsayılan olarak ister. Yalnız [inceleme ekranı](frontend/components/reviews/ReviewQueue.tsx) 1600 px istediğini açıkça belirtir. Adres kurucu, Kartlarım’daki `?v=` parametresini korur.
-- **Büyük aç** · Detaydaki kart ve deneme fotoğraflarının altına “Fotoğrafı büyük aç (yeni sekme)” bağlantısı gelir. Bugünkü parametresiz adresi yeni sekmede açar. Kart sekmesi açık kaldığı için deneme notu yerinde durur.
+- **Büyük aç** · Detaydaki kart ve deneme fotoğraflarının altına “Fotoğrafı büyük aç (yeni sekme)” bağlantısı gelir. Bugünkü parametresiz adresi yeni sekmede açar. Kart sekmesi açık kalır, sayfa yeniden yüklenmedikçe deneme notu korunur. Telefonun arka plandaki sekmeyi yeniden yükleyip yüklemediği denenmedi (9. bölüm).
 - **Erişilebilirlik** · Bağlantının dokunma alanı en az 44 px olur. Deneme fotoğrafında ekran okuyucu, denemeyi yazanın adını da duyurur. Fotoğrafın üstüne işlem konmaz ([DESIGN.md](DESIGN.md)).
-- **Hata** · Kart o sırada kapanırsa veya oturum biterse yeni sekmede sunucunun sade hata yanıtı görünür. Bu bilinçli bir sınırdır.
+- **Hata** · Kart o sırada kapanırsa veya oturum biterse yeni sekmede sunucunun sade hata yanıtı görünür.
 
 ### 7. K9 testi
 
 [Bugünkü test](frontend/e2e/performance.spec.ts) kökteki 15–26 KB’lık örnekleri kullanıyor. Yeni test, gerçek yükleme yolundan geçmiş yatay ve dikey fotoğraflarla çalışır. Fotoğraflar her koşuda aynı sonucu verecek biçimde üretilir ve küçük dosyaları 65 KB sınırına yakın olur.
 
-Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, ağırlık beklenen aralıkta. Böylece 1600 px’e sessizce dönülmesi veya fazla hafif bir örnek testi geçiremez.
+Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, ağırlık 55.000–65.000 bayt. Böylece 1600 px’e sessizce dönülmesi veya fazla hafif bir örnek testi geçiremez.
 
 ### 8. Devreye alma ve geri dönüş
 
 1. Yedek alınır, web durdurulur.
-2. Yeni API başlar ve eksik küçük dosyaları günlüğe yazar. `small` komutu çalışır, başarısız sayısı sıfır olmalıdır.
+2. Yeni API başlar ve eksik küçük dosyaları günlüğe yazar. `small` komutu çalışır, başarısız sayısı sıfır olmalıdır. Kayıp varsa işletmen doğru deponun bağlı olduğunu ve dosyanın yedekte de bulunmadığını denetler, sonra devam edebilir.
 3. Yeni web başlar.
 
 - **Sıra bozulursa** · Eski API bilinmeyen `size` parametresini yok sayar ve 1600 px gönderir. Eski web parametre göndermez. İki durumda da fotoğraflar görünür.
 - **Geri dönüş** · 1600 px dosyalar ve şema değişmediği için eski sürüm bütün fotoğrafları okur. Eski temizlik küçük dosyaları tanımaz ve silmez. Yeniden yükseltince `small` ve ardından `cleanup` çalıştırılır.
-- **Yedek** · Komutlar değişmez, çünkü yedek dizinin tamamını alır. Küçük dosya çoğu fotoğrafta en fazla 65 KB ekler. Ayrıntılı örneklerde fotoğraf başına bugünkü 540 KB’ın yaklaşık %12’si eder.
+- **Yedek** · Yedekleme komutları değişmez, çünkü yedek dizinin tamamını alır. Sınırdaki küçük dosya, bugünkü ayrıntılı örneğin 540 KB’ının yaklaşık %12’si, ölçülen en ağırı (92 KB) %17’si kadar yer ekler.
+- **Geri yükleme** · Yedekte küçük dosya yoksa bir adım eklenir. Sıra: API, `small`, web.
 
 ### 9. Riskler ve sınırlar
 
 | Risk | Etki | Önlem |
 |---|---|---|
-| Çok ağır fotoğraf kalite 55’te de 65 KB’ı aşar | O kartta 2,5 sn garanti edilmez | `small` komutu sınırı aşan dosyaları sayar. Pilotun ilk haftasında pay %5’i geçerse boy kuralı yeniden ele alınır. %5 bu taslağın önerisidir |
-| 800 px, 640 px veya kalite 55 ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir | Sahip, gerçek yükleme koduyla üretilmiş üç hâli de telefonda onaylar. Onaydan önce birleştirilmez |
+| Çok ağır fotoğraf kalite 55’te de 65 KB’ı aşar | O kartta 2,5 sn garanti edilmez | Sahip pilotun 7. gününde web’i kısa süre durdurup `small` komutunu çalıştırır. Sınırı aşanların bütün küçük dosyalara oranı %5’i geçerse boy kuralı yeniden ele alınır |
+| 800 px, 640 px veya kalite 55 ayrıntıyı bozar | Bağlantı noktası seçilemeyebilir. Detay penceresi 656 px’e kadar genişlediği için dikey fotoğraf bilgisayarda büyütülerek gösterilir | Sahip, gerçek yükleme koduyla üretilmiş üç hâli de telefonda onaylar, bilgisayarda da bakar. Ölçüt: 1600 px’te seçilen bağlantı noktası ve malzeme küçük boyda da seçilir. Onaydan önce birleştirilmez. “Büyük aç” 1600 px’i gösterir |
 | `small` komutu unutulur | Eski fotoğraflar yavaş kalır, ekranda hata görünmez | README adımı ve her API açılışında günlük uyarısı |
-| Telefon arka plandaki kart sekmesini yeniden yükler | Deneme notu kaybolabilir | Gerçek telefonda denenir. Kaybolursa karar sahibe döner |
+| Telefon arka plandaki kart sekmesini yeniden yükler | Deneme notu kaybolabilir | Kod yazılmadan önce gerçek telefonda denenir. Kaybolursa uygulama başlamaz, karar sahibe döner |
+| API’nin tepe belleği bugün 258–260 MiB | Küçük bir artış 260’ı geçirir | İlk adımda iki sürüm ölçülür. Artış 10 MiB’ı aşarsa iş durur |
+| Yükleme uzayınca iki yer daha geç boşalır | Yoğun anda daha çok yükleme 503 alır | 4 göndericiyle iki sürümün 503 sayısı karşılaştırılır. Artış %20’yi aşarsa iş durur |
+| Küçük dosya bozulur veya çalışırken eksilir | O fotoğraf uyarısız 1600 px gelir, yavaş açılır | `small` yeniden çalışınca sayılır ve düzelir. Eksik dosyayı sonraki açılış uyarısı da gösterir |
 | İki dosyadan biri silinemez | Sahipsiz dosya kalır | Sonraki temizlik siler |
 
 ## Alternatives Considered
@@ -207,10 +214,10 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 
 | Seçenek | Artısı | Rejected by author |
 |---|---|---|
-| Yalnız yükleme sırasını değiştirmek | API ve depo değişmez | 1600 px’te en iyi sonuç 4,2 sn, bütçe 2,5 sn |
+| Yalnız yükleme sırasını değiştirmek | API ve depo değişmez | Akış 1600 px’te 8,3 sn’den en iyi 4,2 sn’ye indi, bütçe 2,5 sn |
 | İki ek boy ve uygulama içi büyütme ekranı | Her ekrana özel boy | Tek boy iki ekranda da bütçeye sığdı. İkinci katman Geri, Escape ve odak davranışını yeniden tanımlatır |
 | Her fotoğrafta sabit 800 px | Tek adım, daha net | Ağır örnek 87 KB çıktı. 77 KB’lık dosya bile detayda 2632 ms ile kaldı |
-| Her fotoğrafta sabit 640 px | Hız payı en yüksek | Sahibin görsellerinde dikey fotoğraflar yumuşak kaldı, 800 px daha net |
+| Her fotoğrafta sabit 640 px | Hız payı en yüksek | Ajanın karşılaştırmasında ayrıntılar 640 px’te de seçildi, ama dikey fotoğraflar yumuşak kaldı, 800 px daha netti. Sahibin telefonda onayı bekleniyor |
 
 **Üretim yeri** · Seçilen: yüklemede üretip saklamak.
 
@@ -223,17 +230,17 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 
 | Seçenek | Artısı | Rejected by author |
 |---|---|---|
-| 480 px’e inmek | Daha çok fotoğraf sınıra sığar | Dikey 3:4 fotoğrafın genişliği 360 px’e düşer, bağlantı noktası zor seçilir |
+| 480 px’e inmek | Daha çok fotoğraf sınıra sığar | Dikey 3:4 fotoğrafın genişliği 360 px’e düşer, bağlantı noktası seçilemeyebilir. Okunabilirliği denenmedi |
 | Olduğu gibi kabul etmek | Ek iş yok | 73–109 KB’lık dosyalar bütçeyi aşma riskini taşır |
 
-**Süre sınırı** · Seçilen: hızlı kodlama ayarı.
+**Süre sınırı** · Seçilen: 1. bölümdeki üç seçim birlikte.
 
 | Seçenek | Artısı | Rejected by author |
 |---|---|---|
 | %20 sınırını ağır fotoğrafta gevşetmek | Dosyalar 4–5 KB küçük kalır | İki işlik yer daha geç boşalır, yoğun yüklemede 503 artar |
-| Boyu 1600 px dosyanın ağırlığından tahmin etmek | Her fotoğraf bir kez kodlanır | 65 KB kesin sınır olmaktan çıkar. Eşikler gerçek fotoğraflarla ayarlanmalıdır |
+| Boyu 1600 px dosyanın ağırlığından tahmin etmek | Her fotoğraf bir kez kodlanır | Küçük dosyanın ağırlığı ölçülmeden tahmin edilir, 65 KB’ı aşan fotoğraf artar. Eşikler gerçek fotoğraflarla ayarlanmalıdır |
 
-1. bölümdeki atlama bu tahminden farklıdır. Gerçek 800 px dosyaya bakar ve yalnız sığması beklenmeyen denemeyi geçer.
+Yukarıda, 1. bölümde anlatılan atlama bu tahminden farklıdır. Gerçek 800 px dosyaya bakar. Seyrek olarak sığabilecek bir denemeyi de atlayabilir.
 
 **1600 px’in açılışı** · Seçilen: yeni sekme.
 
@@ -243,7 +250,7 @@ Test süreyle birlikte gelen dosyayı da doğrular: uzun kenar en fazla 800 px, 
 
 ### Taslakta elenen seçenekler
 
-Bunları taslak eledi, sahip 29 Aralık 2026’da onayladı.
+Bunları taslak eledi, sahip 29 Aralık 2026’da onayladı. Son beş satır bağımsız incelemeden sonra eklendi.
 
 | Seçenek | Artısı | Elenme gerekçesi |
 |---|---|---|
@@ -251,6 +258,11 @@ Bunları taslak eledi, sahip 29 Aralık 2026’da onayladı.
 | Küçük dosyanın adını yeni bir veritabanı sütununda tutmak | Ad kuralı serbest kalır | Migration ve geri dönüş adımı gerekir. Ad zaten anahtardan hesaplanabiliyor |
 | Küçük boy için ayrı rotalar | Adres daha açık okunur | Kart ve deneme için iki yeni rota, aynı erişim denetimini ikinci kez taşır. Biri değişip öteki kalırsa kapalı kart açığa çıkabilir |
 | Fotoğraf görüntülenirken 1600 px’e kendiliğinden geçmek | Dokunmadan ayrıntı | Her açılışta yaklaşık 310 KB fazla veri iner |
+| Ağır fotoğrafı doğrudan 640 px, kalite 55 yapmak | Tek eşik, en fazla iki kodlama | 640 px, kalite 75’e sığan fotoğraflar da kalite 55’e inerdi |
+| Ağır fotoğrafta 800 px’i koruyup kaliteyi düşürmek | Boy değişmez | 800 px, 640 px’ten yaklaşık %56 fazla piksel taşır, sınıra inmek için kalite daha çok düşer. Denenmedi |
+| Next.js görsel iyileştirmesi | Boyları çatı üretir | Özel fotoğraf herkese açık bir iyileştirme adresine taşınmamalı ([DESIGN.md](DESIGN.md)) |
+| `small` komutunu Compose’da bir kez çalışan servis yapmak | Unutulacak adım kalmaz | İlk kurulumda tablo henüz yokken başarısız olur, her açılışta bütün küçük dosyaları tarar |
+| Açılış uyarısı olmadan yalnız README adımı | API açılışına kod eklenmez | Unutulan komut hiçbir yerde görünmez, eski fotoğraflar sessizce yavaş kalır |
 
 ## Detailed Implementation Plan
 
@@ -266,8 +278,9 @@ Beş aşama, her biri ayrı yerel commit. Her aşamanın sonunda uygulama çalı
 | 4 · İstemci | Ekranlar küçük boyu ister, “büyük aç” gelir | 2 |
 | 5 · K9 testi ve kayıtlar | Gerçekçi fotoğraflarla K9 sonucu | 1–4 |
 
+- **Ön koşul** · Kod yazılmadan önce sahip, bugünkü uygulamada gerçek telefonla dener: karta deneme notu yazar, fotoğrafı yeni sekmede açar, karta döner. Bağlantı henüz olmadığı için fotoğrafa uzun basılır. Telefonun çalışan uygulamaya erişebilmesi gerekir. Not kaybolursa 1. aşama başlamaz, karar yeniden ele alınır.
 - **Ölçümden önce yalnız 1. aşamanın kodu yazılır.** Gerçek yükleme yolu bu kod olmadan ölçülemez. Ölçüm geçmeden commit oluşturulmaz ve 2. aşamaya başlanmaz.
-- **Mevcut testler** · Aşağıda adı ve yeni beklentisi yazılı olanlar değişir ([test kuralı](docs/TESTING.md#test-yazarken)). Burada olmayan bir test kalırsa iş durur ve sahibe sorulur.
+- **Mevcut testler** · Aşağıda adı ve yeni beklentisi yazılı olanlar değişir ([test kuralı](docs/TESTING.md#test-yazarken)). Burada olmayan bir test başarısız olursa iş durur ve sahibe sorulur.
 - **Bütçeler** · Bir kontrolü geçirmek için hız bütçesi, süre veya boyut sınırı gevşetilmez.
 
 ### Aşama 1 · Üretim, depo ve durma ölçümü
@@ -296,7 +309,7 @@ aksi hâlde                               → WebP(640 px'e indir(g), 55, 2)
 - `_write(fd, guard, temp, name, data) -> BinaryIO` · `_store` içindeki bugünkü adımlar (yeni geçici dosya, `fsync`, doğrulama, `samestat`, referans denetimi, üzerine yazmadan taşıma, dizin `fsync`) buraya taşınır. Hata olursa kendi geçici ve son adını `_remove` ile siler, dosyayı kapatır.
 - `_store` · Önce 1600 px, sonra küçük dosya, aynı geçici adla sırayla yazılır. Küçük dosya yazılamazsa 1600 px de silinir. Rastgele ad yine iki kez istenir, bu yüzden bugünkü çakışma testleri değişmez.
 - `Created` · İki açık dosyayı tutar. `key_for` ve `close` arayüzü aynı kalır. Bu yüzden [cards.py](backend/app/services/cards.py) ve [trials.py](backend/app/services/trials.py) servisleri değişmez.
-- `discard_unbound` · İki dosyayı da silmeyi dener. İkisi de silindiyse `True`, aksi hâlde `False` döner. Silme hatası bugünkü gibi `StorageError` olur, kalan dosyayı temizlik alır.
+- `discard_unbound` · İki dosyayı da silmeyi dener. İkisi de silindiyse `True`, biri zaten yoksa veya değiştiyse `False` döner. Sistem hatası bugünkü gibi `StorageError` olur. İlk silme hata verse de ikincisi denenir. `False` ve `StorageError` kullanıcıya aynı 503’ü verir, kalan dosyayı temizlik alır.
 - `_candidates` ve `cleanup` · `_SMALL` adlarını da tarar. Korunan adlar, kullanılan anahtarlar ile onlardan hesaplanan küçük adlardır. **Üretimle aynı commit’te olmalı**, aksi hâlde sahipsiz küçük dosyalar birikir.
 
 #### 1.2 [`backend/tests/test_images.py`](backend/tests/test_images.py) (Modify)
@@ -316,7 +329,7 @@ aksi hâlde                               → WebP(640 px'e indir(g), 55, 2)
 
 #### 1.3 [`backend/tests/photo_cases.py`](backend/tests/photo_cases.py) (Modify)
 
-Neden: her yükleme artık iki dosya bırakır. Yalnız dosya sayıları değişir, davranış beklentileri aynı kalır.
+Neden: her yükleme artık iki dosya bırakır. Yalnız dosya sayıları değişir, davranış beklentileri aynı kalır. “Sweep”, `cleanup` çağrısıdır. Çift (silinen, başarısız) sayısıdır.
 
 | Mevcut test | Yeni beklenti |
 |---|---|
@@ -369,16 +382,19 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 | İşlem | API konteynerinde `prepare` + `store` | Tek yükleme, evet |
 | İstek | API’ye gerçek `POST /api/cards`, gövdenin gönderilmesinden 201’e kadar | Tek yükleme, evet |
 | İki eşzamanlı | İki ölçü de iki iş parçacığıyla | Hayır, kaydedilir |
+| Yoğun yükleme | 4 gönderici, 503 sayısı (aşağıda) | Evet |
 
-**Gürültü denetimi.** Eski sürümün kodu değişmediği için iki bloğu kontrol ölçümüdür. A–D’nin her birinde ve durma koşuluna giren iki ölçüde blok ortancaları karşılaştırılır. Fark, ilk bloğun %5’ini herhangi birinde aşarsa süre serisinin tamamı, iki sürümün değerleriyle birlikte atılır ve yinelenir. Atılan serinin sayıları da kaydedilir. Üç seri üst üste atılırsa ölçüm durur ve sayılar sahibe sunulur. Bellek satırları bu denetime girmez, onlarda üç tekrarın en yükseği sayılır.
+**Gürültü denetimi.** Eski sürümün kodu değişmediği için iki bloğu kontrol ölçümüdür. Beş örneğin her birinde ve durma koşuluna giren iki süre ölçüsünde blok ortancaları karşılaştırılır. Fark, ilk bloğun %5’ini herhangi birinde aşarsa süre serisinin tamamı, iki sürümün değerleriyle birlikte atılır ve yinelenir. Atılan serinin sayıları da kaydedilir. Üç seri üst üste atılırsa ölçüm durur ve sayılar sahibe sunulur. Bellek satırları bu denetime girmez, onlarda üç tekrarın en yükseği sayılır. 503 sayısının kendi denetimi var.
 
-**Bellek.** Her satırdan önce API konteyneri yeniden oluşturulur. C ve D örnekleri 1, 2 ve 8 göndericiyle 10’ar saniye sürekli gönderilir, bir okuyucu aynı anda fotoğraf okur. Üç tekrar yapılır, en yüksek değer sayılır. Değer, uvicorn sürecinin `VmHWM` satırının 1024’e bölümüdür. Bugünkü 260 MB kaydı da böyle ölçüldü (aslında MiB).
+**503 sayısı.** C örneği 4 göndericiyle gönderilir. Sıra eski, yeni, eski, yeni, her blok 3 dakika. Gönderici 201’den sonra hemen, 503’ten sonra yanıttaki `Retry-After` kadar (1 sn) bekleyip yeniden gönderir. Sürüm başına iki bloğun toplamı karşılaştırılır. Eski sürümün ikinci bloğu birincisinden %20’den fazla ayrılırsa bu seri atılır ve yinelenir. Üç seri üst üste atılırsa sayılar sahibe sunulur. Bloklar uzun, çünkü eldeki kayıtta 4 gönderende yalnız 15 adet 503 var. Bu kadar az sayıda %20’lik fark rastlantıyla da çıkar.
+
+**Bellek.** İki sürüm de aynı oturumda, aynı satırlarla ölçülür. Her satırdan önce API konteyneri yeniden oluşturulur. C ve D örnekleri 1, 2 ve 8 göndericiyle 10’ar saniye sürekli gönderilir, bir okuyucu aynı anda fotoğraf okur. Üç tekrar yapılır, her sürüm için bütün satırların en yüksek değeri sayılır. Değer, uvicorn sürecinin `VmHWM` satırının 1024’e bölümüdür. Bugünkü 260 MB kaydı da böyle ölçüldü (aslında MiB).
 
 **Karar:**
 
-- **Devam** · Atılmamış bir seride A–D’nin her birinde tek yüklemenin ortanca ek süresi iki ölçüde de ≤ %20 **ve** yeni sürümün tepe belleği ≤ 260.
+- **Devam** · Atılmamış bir seride beş örneğin her birinde tek yüklemenin ortanca ek süresi iki ölçüde de ≤ %20, yeni sürümün tepe belleği eskininkinden en fazla 10 MiB yüksek **ve** 503 sayısındaki artış ≤ %20.
 - **Dur** · Biri aşılırsa. Commit oluşturulmaz, fark çalışma ağacında kalır, iki sürümün sayıları sahibe sunulur.
-- **Bilinen risk** · Bugünkü kod zaten 258–260 ölçüldü, yani pay 0–2. Eski sürüm de 260’ı aşarsa iş yine durur. Bu durumda artışı bu değişikliğin mi yaptığı iki sayıdan görülür.
+- **260 MiB** · Bugünkü kod 258–260 ölçüldü. İki sürümden biri 260’ı aşarsa sayı pilot kaydına yazılır, iş yalnız bu yüzden durmaz.
 
 **Telefonda onay için örnekler.** Ölçüm geçince yeni kod, sahibin altı görselinden ve C, D örneklerinden küçük dosyaları üretir. Sahibin en ağır iki görselinde üç hâl de hazırlanır: 800 px kalite 75, 640 px kalite 75, 640 px kalite 55. Kural bir hâli kendiliğinden üretmezse o hâl aynı kodlayıcıyla ayrıca çıkarılır. Yanlarına karşılaştırma için 1600 px konur. Dosyalar depoya girmez, sahibe telefonda bakması için verilir.
 
@@ -391,7 +407,7 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 | [`docs/SPEC.md`](docs/SPEC.md) | “Görseller” maddesine küçük boy |
 | [`docs/data/architecture_spec.md`](docs/data/architecture_spec.md) | “Yazma ve okuma” ile yaşam döngüsünün 1. maddesi: adın anahtardan hesaplanması, iki dosyanın birlikte yazılıp silinmesi, şemanın değişmemesi |
 | [`SECURITY.md`](SECURITY.md) | “Fotoğraf yükleme”: küçük dosya da üst veri taşımaz, aynı özel depoda durur |
-| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md#kapasite) | Ölçümün iki sürümlü süre ve bellek tablosu. Disk satırı yeni toplamla güncellenir |
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md#kapasite) | Ölçümün iki sürümlü süre, bellek ve 503 tablosu. Disk satırı yeni toplamla güncellenir |
 
 **Doğrulama** · `uv run pytest tests/test_images.py tests/test_photo_persistence.py tests/test_card_creation.py tests/test_trials.py tests/test_resubmission.py`, Ruff, ty. Commit: `feat(photos): store a small copy with every upload`.
 
@@ -399,7 +415,7 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 
 | Dosya | Ne değişir | Neden |
 |---|---|---|
-| [`backend/app/services/images.py`](backend/app/services/images.py) (Modify) | `open_photo(key, *, small=False)`. Önce anahtar bugünkü gibi denetlenir. `small` ise hesaplanan ad `v1/` altında açılır. `MissingPhoto` olursa 1600 px açılır, `StorageError` olduğu gibi yükselir. Tür, bağlantı ve WebP denetimi iki dosyada da aynı yardımcıdan geçer | Eksik veya bozuk küçük dosya fotoğrafı gizlememeli |
+| [`backend/app/services/images.py`](backend/app/services/images.py) (Modify) | `open_photo(key, *, small=False)`. Önce anahtar bugünkü gibi denetlenir. `small` ise hesaplanan ad `v1/` altında açılır. `MissingPhoto` (eksik veya bozuk) olursa 1600 px açılır, `StorageError` olduğu gibi yükselir. Tür, bağlantı ve WebP denetimi iki dosyada da aynı yardımcıdan geçer | Eksik veya bozuk küçük dosya fotoğrafı gizlememeli |
 | [`backend/app/routers/cards.py`](backend/app/routers/cards.py) (Modify) | `photo` rotası `size: Literal["small"] \| None = None` alır ve `open_photo`’ya geçirir. `find` sorgusu değişmez ve önce çalışır | İki boy aynı yetkiden geçmeli |
 | [`backend/app/routers/trials.py`](backend/app/routers/trials.py) (Modify) | Aynı parametre. Sorgu ve `db.rollback()` sırası değişmez | Aynı |
 
@@ -431,39 +447,41 @@ Betik ölçümden önce kodlama sayılarını API imajında doğrular. Bir örne
 #### 3.1 [`backend/app/services/images.py`](backend/app/services/images.py) (Modify)
 
 - `_references(connection, key=None)` · `_Guard.references` içindeki sorgu dışarı alınır. `_Guard` onu denetimle birlikte çağırır. Neden: açılış denetimi kilit almadan aynı sorguyu kullanmalı.
-- `fill_small(engine) -> Filled` · `Filled`, `created`, `existing`, `failed`, `over_limit` sayılarını taşır.
+- `fill_small(engine) -> Filled` · `Filled`, `created`, `existing`, `missing`, `failed`, `over_limit` sayılarını taşır.
   1. Kullanılan anahtarlar kilitsiz okunur.
-  2. Her anahtar için yeni oturum ve işlem açılır, ortak kilit alınır, referans yeniden okunur. Artık kullanılmıyorsa atlanır ve sayılmaz.
+  2. Her anahtar için yeni oturum ve işlem açılır, kilit paylaşımlı kipte alınır, referans yeniden okunur. Artık kullanılmıyorsa atlanır ve sayılmaz.
   3. Küçük dosya sağlamsa `existing`. Yoksa veya bozuksa 1600 px açılır, yönü düzeltilir, bilgisi temizlenir ve `_encode_small` çalışır. Bozuk dosya `_remove`, yenisi `_write` ile değişir.
-  4. Kaynak eksikse veya depo hata verirse `failed` artar, sıradaki anahtara geçilir. Veritabanı hatası komutu 1 koduyla bitirir.
+  4. 1600 px dosyası eksik veya bozuksa (`MissingPhoto`) `missing`, depo veya işleme hatasında `failed` artar, sıradaki anahtara geçilir. Veritabanı hatası komutu 1 koduyla bitirir.
   5. `over_limit`, üretilen ve var olanlardan 65.000 baytı aşanları sayar.
 - `missing_small(engine) -> int` · Önce `v1/` listelenir, sonra anahtarlar okunur. Dizinde küçük adı bulunmayan anahtarları sayar. Dosya açmaz, kilit almaz.
-- `__main__` · `cleanup` yanında `small` kabul edilir. Çıktı `created=… existing=… failed=… over_limit=…`. `failed` sıfır değilse çıkış kodu 1. Başka argüman yine 2.
+- `__main__` · `cleanup` yanında `small` kabul edilir. Çıktı `created=… existing=… missing=… failed=… over_limit=…`. `missing` veya `failed` sıfır değilse çıkış kodu 1. Başka argüman yine 2.
 
 #### 3.2 [`backend/app/main.py`](backend/app/main.py) (Modify)
 
-`lifespan`, istek kabul etmeden önce `missing_small` çağırır. Sonuç sıfırdan büyükse modül günlüğüne tek bir WARNING yazar: sayı ve `python -m app.services.images small`. `StorageError`, `OSError` ve `SQLAlchemyError` yutulur, API açılır. Neden: unutulan komut ekranda görünmez.
+`lifespan`, istek kabul etmeden önce `missing_small` çağırır. Sonuç sıfırdan büyükse modül günlüğüne tek bir WARNING yazar: sayı, önce web’in durdurulacağı, README’deki adım ve `python -m app.services.images small`. `StorageError`, `OSError` ve `SQLAlchemyError` yutulur, API açılır. Neden: unutulan komut ekranda görünmez.
 
 #### 3.3 Testler
 
 - [`backend/tests/photo_cases.py`](backend/tests/photo_cases.py) (Modify)
-  - `test_fill_small` · Eksik `v1/` kartı, eksik kök kartı, eksik deneme, bozuk küçük dosya, sağlam küçük dosya, 1600 px’i olmayan kart. İlk koşu 4 / 1 / 1, ikinci koşu 0 / 5 / 1 (`created` / `existing` / `failed`). 1600 px baytları ve sağlam dosyanın inode’u değişmez. Ardından sweep `(0, 0)`.
+  - `test_fill_small` · Eksik `v1/` kartı, eksik kök kartı, eksik deneme, bozuk küçük dosya, sağlam küçük dosya, 1600 px’i olmayan kart. İlk koşu 4 / 1 / 1 / 0, ikinci koşu 0 / 5 / 1 / 0 (`created` / `existing` / `missing` / `failed`). 1600 px baytları ve sağlam dosyanın inode’u değişmez. Ardından sweep `(0, 0)`.
+  - `test_fill_small_separates_failures` · Bir fotoğrafta depo hatası verilir. `failed` 1 olur, `missing` artmaz, öteki fotoğraflar tamamlanır. Yalnız kayıp ve yalnız başarısız durumda çıkış kodu 1, ikisi de sıfırken 0.
   - `test_fill_small_counts_heavy_files` · `_SMALL_LIMIT` 1 yapılınca `over_limit`, üretilen ve var olanların toplamıdır.
   - `test_fill_small_rechecks_the_reference` · Anahtar listelendikten sonra değişirse eski anahtara dosya yazılmaz.
-  - `test_fill_small_waits_for_cleanup` · Temizlik kilidi tutarken komut bekler, sonra tamamlar.
-  - `test_missing_small` · Sayı doğru, bakım kilidi tutulurken de döner, komuttan sonra sıfır.
+  - `test_fill_small_waits_for_cleanup` · Temizlik kilidi özel kipte tutarken komut bekler, sonra tamamlar.
+  - `test_missing_small` · Sayı doğru, kilit özel kipte tutulurken de döner, komuttan sonra sıfır.
 - [`backend/tests/test_health.py`](backend/tests/test_health.py) (Modify)
-  - `test_startup_warns_about_missing_small_photos` · Sahte sayı 3 → tek uyarı, sayı ve komut var. Sıfırda uyarı yok.
+  - `test_startup_warns_about_missing_small_photos` · Sahte sayı 3 → tek uyarı. Sayı, web’i durdurma ve komut var. Sıfırda uyarı yok.
   - `test_startup_continues_when_the_photo_check_fails` · Üç hata türünde de API açılır ve `/api/health` 200 döner.
-- [`backend/tests/test_photo_persistence.py`](backend/tests/test_photo_persistence.py) (Modify) · `test_private_volume_survives_recreation` sonuna eski kurulum provası eklenir. Bütün `.small.webp` dosyaları silinir, API yeniden başlar. Günlükte tek uyarı vardır, anahtar yoktur. `size=small` 1600 px’i döndürür. `small` komutu `failed=0` ile biter, `size=small` artık küçük dosyayı döndürür, parametresiz baytlar değişmez. Ardından `cleanup` çıktısı `removed=0 failed=0` olur.
+- [`backend/tests/test_photo_persistence.py`](backend/tests/test_photo_persistence.py) (Modify) · `test_private_volume_survives_recreation` sonuna eski kurulum provası eklenir. Bütün `.small.webp` dosyaları silinir, API yeniden başlar. Günlükte tek uyarı vardır, anahtar yoktur. `size=small` 1600 px’i döndürür. `small` komutu `missing=0 failed=0` ile biter, `size=small` artık küçük dosyayı döndürür, parametresiz baytlar değişmez. Ardından `cleanup` çıktısı `removed=0 failed=0` olur.
 
 #### 3.4 Belgeler
 
 | Dosya | Değişiklik ve neden |
 |---|---|
-| [`README.md`](README.md) | **Yeni “Küçük fotoğraf boyuna geçiş” adımları** · Yedek al, `docker compose stop web`, `docker compose up -d --build --wait api`, `docker compose exec -T api python -m app.services.images small`, `failed=0` ise `docker compose up -d --build --wait web`. **`failed` sıfır değilse** web açılmaz, 1600 px dosyaları yedekle karşılaştırılır. **Geri yükleme** · Yedekte küçük dosya yoksa aynı komut. **Geri dönüş** · Eski sürüm küçük dosyaları tanımaz, yeniden yükseltince `small`, sonra `cleanup` |
+| [`README.md`](README.md) | **Yeni “Küçük fotoğraf boyuna geçiş” adımları** · Yedek al, `docker compose stop web`, `docker compose up -d --build --wait api`, `docker compose exec -T api python -m app.services.images small`, ikisi de sıfırsa `docker compose up -d --build --wait web`. **`failed` sıfır değilse** web açılmaz, depo hatası giderilip komut yinelenir. **`missing` sıfır değilse** önce doğru fotoğraf volume’unun bağlı olduğu, sonra dosyanın yedekte bulunup bulunmadığı denetlenir. Yedekte de yoksa web açılabilir, o fotoğraf bugünkü gibi 404 verir. **Geri yükleme** · Yedekte küçük dosya yoksa son `up -d --wait` yerine önce `api` başlar, `small` çalışır, sonra `web` başlar. **Pilotun 7. günü** · Web durdurulur, `small` çalışır, web açılır. Pay = `over_limit` / (`created` + `existing`). **Geri dönüş** · Eski sürüm küçük dosyaları tanımaz, yeniden yükseltince `small`, sonra `cleanup` |
 | [`docs/data/architecture_spec.md`](docs/data/architecture_spec.md) | Eski kayıtların tamamlanması, kilit ve açılış denetimi |
 | [`docs/TESTING.md`](docs/TESTING.md) | “Yarış ve kalıcılık” satırına komut ve eski kurulum provası |
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Pilotun 7. gününe ağır fotoğraf sayımı: sahibi, README adımı, payın hesabı ve %5 eşiği |
 
 **Doğrulama** · `uv run pytest tests/test_photo_persistence.py tests/test_health.py`, Ruff, ty. README adımları boş volume’lu ayrı bir projede bir kez uygulanır. Commit: `feat(photos): backfill small copies of existing photos`.
 
@@ -514,14 +532,15 @@ Bağlantı, görsel yüklenemese de kalır. [`MyCards.tsx`](frontend/components/
 
 Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
 
-#### 5.2 [`frontend/e2e/accounts.ts`](frontend/e2e/accounts.ts) (Modify)
+#### 5.2 [`frontend/e2e/accounts.ts`](frontend/e2e/accounts.ts) ve [`frontend/e2e/moderation.spec.ts`](frontend/e2e/moderation.spec.ts) (Modify)
 
 - `docker exec` çağrısı `invitations` içinden ortak bir yardımcıya alınır ve `maxBuffer` 8 MB olur. İki fotoğraf Node’un 1 MB varsayılanını aşar.
 - `samplePhotos()` yatay ve dikey JPEG’i döndürür. `createCard(page, title, photo?)` isteğe bağlı dosya alır, verilmezse bugünkü `food.webp` kalır.
+- `publish(author, reviewer, photo?)`, `moderation.spec.ts` içinden `accounts.ts` dosyasına taşınır. Kartı yükler ve onaylar. Hız testi de bunu kullanır. `moderation.spec.ts` ortak yardımcıyı içe aktarır, test beklentileri değişmez.
 
 #### 5.3 [`frontend/e2e/performance.spec.ts`](frontend/e2e/performance.spec.ts) (Modify)
 
-- **Hazırlık** · Dosya başında bir kez: yazar 12 kart yükler (yatay ve dikey sırayla), inceleyen API ile onaylar. En yeni 12 kart akışın ilk sayfasını doldurur. Bu proje en son çalıştığı için başka testin sırasını bozmaz.
+- **Hazırlık** · Dosya başında bir kez: ortak `publish` ile 12 kart yüklenir (yatay ve dikey sırayla) ve onaylanır. En yeni 12 kart akışın ilk sayfasını doldurur. Bu proje en son çalıştığı için başka testin sırasını bozmaz.
 - **Değişen mevcut testler**
 
 | Bugün | Yeni hâli |
@@ -538,7 +557,7 @@ Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
 
 | Dosya | Değişiklik ve neden |
 |---|---|
-| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Yeni K9 tablosu, K9 satırı, 1 numaralı engel ve sürüm. Elle kontrollere 800 px, 640 px ve kalite 55 için telefonda ayrıntı onayı ve korunan not |
+| [`docs/PILOT_READINESS.md`](docs/PILOT_READINESS.md) | Yeni K9 tablosu, K9 satırı, 1 numaralı engel ve sürüm. Elle kontrollere 800 px, 640 px ve kalite 55 için telefonda ayrıntı onayı, bilgisayarda bakış ve korunan not |
 | [`docs/TESTING.md`](docs/TESTING.md) | “Hız” satırındaki 15–26 KB cümlesi yeni örneklerle değişir |
 | [`docs/PLAN.md`](docs/PLAN.md) | Faz 5 ve sıra tablosunda K9’un güncel durumu |
 | [`docs/STATUS.md`](docs/STATUS.md) | En üste sonuç, karar, doğrulama, etki ve sonraki adım |
@@ -568,16 +587,16 @@ Neden: fotoğraflar her koşuda aynı olur, depoya ikili dosya eklenmez.
 | 1 Hız | 5.3, üç ekran |
 | 2 Boy kuralı | 1.2 |
 | 3 Nerede | 4. aşamanın Vitest testleri ve değişmeyen `review-queue.test.tsx` |
-| 4 Ayrıntı | 4. aşamadaki yeni sekme testi ve telefonda kontrol |
+| 4 Ayrıntı | 1. aşamadan önceki telefon denemesi, 4. aşamadaki yeni sekme testi |
 | 5 Eski fotoğraflar | 3.3 |
 | 6 Erişim | 2. aşamadaki erişim testi, `test_permissions.py` |
-| 7 Kapasite | 1.5 |
+| 7 Kapasite | 1.5: süre, bellek artışı ve 503 sayısı |
 | 8 İşletim | 3.3’teki prova, `test_sweep`, README adımlarının denenmesi |
 
 **Birleştirmeden önce sahibin yapacakları**
 
-1. 800 px, 640 px ve kalite 55 örneklerini telefonda birlikte onaylamak. Birinde bağlantı noktası veya malzeme seçilmiyorsa ama 1600 px’te seçiliyorsa boy kuralı yeniden ele alınır.
-2. Gerçek telefonda not yazıp fotoğrafı yeni sekmede açmak ve dönmek. Not kaybolursa karar yeniden ele alınır.
+1. 800 px, 640 px ve kalite 55 örneklerini telefonda birlikte onaylamak, aynı örneklere bilgisayarda da bakmak. Birinde bağlantı noktası veya malzeme seçilmiyorsa ama 1600 px’te seçiliyorsa boy kuralı yeniden ele alınır.
+2. Ön koşuldaki not denemesini gerçek bağlantıyla kısaca yinelemek. Not kaybolursa karar yeniden ele alınır.
 3. Push ve PR.
 
 ---
